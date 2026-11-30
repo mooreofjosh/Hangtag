@@ -659,13 +659,20 @@ async function pdfLines(buf){
 }
 function parseSvReport(lines){
   const n=v=>{ const m=String(v).replace(',','.').match(/-?\d+(\.\d+)?/); return m?parseFloat(m[0]):null; };
-  let distF=1, wF=1, group='', h=null, mode='', table=null;
+  let distF=1, wF=1, group='', h=null, mode='', table=null, cols=null;
+  // box table columns, read from each table's heading row (layouts differ between reports)
+  const COLS=[['angle',/\bAngles?\b/i],['site',/\bSite\b/i],['top',/\bTop Z\b/i],['bottom',/\bBottom Z\b/i],['panflex',/\bPanflex\b/i]];
+  const readCols=L=>COLS.map(([k,re])=>[k,L.search(re)]).filter(x=>x[1]>=0).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
   const hangs=[];
   const finish=()=>{
     if(!h) return;
     if(table && table.length){
+      const hasAngles = cols && cols.includes('angle') && table.every(r=>r.angle!=null);
+      h.angleFromReport=!!hasAngles;
       table.forEach((r,i)=>{
-        const ang = (h.layout==='horizontal'||i===0) ? 0 : Math.round((table[i-1].site - r.site)*100)/100;
+        // with an Angles column, box 1's value is its angle to the fly bar and the rest are inter-box angles;
+        // otherwise work the angles out from the change in site between boxes
+        const ang = h.layout==='horizontal' ? 0 : hasAngles ? r.angle : i===0 ? 0 : Math.round((table[i-1].site - r.site)*100)/100;
         h.boxes.push({model:r.type, angle:ang, panflex:r.pf||'', note:''});
       });
       if(h.svBoxKg && new Set(h.boxes.map(b=>b.model)).size===1){
@@ -675,7 +682,7 @@ function parseSvReport(lines){
       }
       hangs.push(h);
     }
-    h=null; table=null; mode='';
+    h=null; table=null; cols=null; mode='';
   };
   for(const raw of lines){
     const L=raw.trim(); let m;
@@ -711,12 +718,16 @@ function parseSvReport(lines){
     if((m=L.match(/^Total enclosure weight:\s*(-?[\d.,]+)/i))){ h.svBoxKg=Math.round(n(m[1])*wF*10)/10; continue; }
     if((m=L.match(/^(Front|Rear) motor load:\s*(-?[\d.,]+)/i))){ h.notesList.push(m[1]+' motor load: '+Math.round(n(m[2])*wF*10)/10+' kg'); continue; }
     if(/^Mechanical warnings:?$/i.test(L)){ mode='warn'; continue; }
-    if(/^#\s*Type\b/i.test(L)){ table=[]; continue; }
+    if(/^#\s*Type\b/i.test(L)){ if(!table){ table=[]; cols=readCols(L); } continue; }   // a repeated heading after a page break continues the same table
     if(table && (m=L.match(/^#(\d+)\s+(.+)$/))){
       const tok=m[2].split(' ');
       let i=0; const type=[]; while(i<tok.length && !/^-?\d+([.,]\d+)?$/.test(tok[i])) type.push(tok[i++]);
-      const site=n(tok[i]); const rest=tok.slice(i+3).join(' ').trim();
-      table.push({type:type.join(' '), site:site==null?0:site, pf:rest});
+      const nums=[]; while(i<tok.length && /^-?\d+([.,]\d+)?$/.test(tok[i])) nums.push(n(tok[i++]));
+      const numCols=(cols||['site','top','bottom']).filter(c=>c!=='panflex');
+      const row={type:type.join(' ')}; numCols.forEach((c,j)=>{ row[c]=nums[j]!=null?nums[j]:null; });
+      row.site = row.site==null?0:row.site;
+      row.pf = (!cols||cols.includes('panflex')) ? tok.slice(i).join(' ').trim() : '';
+      table.push(row);
       continue;
     }
   }
@@ -750,7 +761,10 @@ async function importReport(file, buf){
   const nb=found.reduce((a,h)=>a+h.boxes.length,0);
   const warn=found.filter(h=>h.warnings).length;
   msg.innerHTML=`<div class="msg ok">Imported <b>${plural(found.length,'hang','hangs')}</b> with <b>${plural(nb,'box','boxes')}</b> from the Soundvision report.</div>`+
-    `<div class="msg warn">Soundvision reports don’t give box 1’s angle to the fly bar, so it’s set to 0°. Check it on the Hangs tab.${warn?' '+plural(warn,'hang has','hangs have')+' mechanical warnings from Soundvision.':''}</div>`;
+    (()=>{ const noAng=found.filter(h=>!h.angleFromReport && h.layout!=='horizontal' && h.mount==='flown' && h.boxes.length>1).length;
+      const parts=[]; if(noAng) parts.push(`This report doesn’t list box angles for ${plural(noAng,'hang','hangs')}, so box 1’s angle to the fly bar is set to 0° there. Check it on the Hangs tab.`);
+      if(warn) parts.push(plural(warn,'hang has','hangs have')+' mechanical warnings from Soundvision.');
+      return parts.length?`<div class="msg warn">${parts.join(' ')}</div>`:''; })();
   save(); renderAll();
 }
 async function importFile(file){
@@ -1080,7 +1094,7 @@ function hangGeom(h){
   let ang=-(num(h.site)||0), fx=0, fy=0;   // drawing: + = front dips; Soundvision site: + = aims up
   const polys=[]; let sx=0, sy=0, kg=0; const unknown=new Set();
   h.boxes.forEach((b,i)=>{
-    const a=num(b.angle); if(i>0||a!=null) ang+=(a||0);
+    const a=num(b.angle); if(i>0) ang+=(a||0);   // box 1's angle is to the fly bar, so it doesn't turn box 1
     const r=ang*Math.PI/180, sp=specOf(b.model), H=sp.h/1000, D=sp.d/1000;
     if(!sp.known) unknown.add(b.model);
     const L=lookOf(b.model), sp2 = L.fam==='sub'?0 : L.fam==='x'?6 : (L.splay||0);
@@ -1139,9 +1153,10 @@ function hangSVG(h, w=170){
     s+=`<g transform="translate(${f(x)},${f(y)}) rotate(${q.ang.toFixed(2)})">${drawBoxSide(q.model,q.H*S,q.D*S,gid)}</g>`;
   });
   if(!ground){
-    // fly bar sits on the top of box 1 (and so follows the site angle); pickup line hangs straight down to it
-    const R1=T(g.polys[0].p[3]), F1=T(g.polys[0].p[0]);
-    const len=Math.hypot(F1[0]-R1[0],F1[1]-R1[1]), ux=(F1[0]-R1[0])/len, uy=(F1[1]-R1[1])/len, nx=uy, ny=-ux;
+    // fly bar sits on box 1, hinged at its front: tilted up from box 1 by box 1's angle; pickup line hangs straight down to it
+    const F1=T(g.polys[0].p[0]), len=g.polys[0].D*S;
+    const barA=(g.polys[0].ang-(num(h.boxes[0].angle)||0))*Math.PI/180, ux=Math.cos(barA), uy=Math.sin(barA), nx=uy, ny=-ux;
+    const R1=[F1[0]-ux*len, F1[1]-uy*len];
     const ext=6, th=5;
     const p1=[R1[0]-ux*ext, R1[1]-uy*ext], p2=[F1[0]+ux*ext, F1[1]+uy*ext];
     const bar=[p1,p2,[p2[0]+nx*th,p2[1]+ny*th],[p1[0]+nx*th,p1[1]+ny*th]];
@@ -1203,7 +1218,7 @@ function renderHangs(){
           ${['','Normal (front)','Reversed (rear)'].concat(h.orientation&&!['Normal (front)','Reversed (rear)'].includes(h.orientation)?[h.orientation]:[]).map(o=>`<option ${o===h.orientation?'selected':''} value="${esc(o)}">${o||'—'}</option>`).join('')}
         </select></label>
         <label class="f">Pickup hole<input data-f="hole" value="${esc(h.hole)}" size="5" placeholder="e.g. 7"></label>
-        <label class="f">Site ° (+ is up)<input data-f="site" type="number" step="0.1" value="${esc(h.site)}"></label>
+        <label class="f">Box 1 site ° (+ is up)<input data-f="site" type="number" step="0.1" value="${esc(h.site)}"></label>
         <label class="f">Trim (m)<input data-f="trim" type="number" step="0.01" value="${esc(h.trim)}"></label>
         <label class="f">Panflex – all boxes<select data-f="pfAll">
           <option value="">${pfSummary(h.boxes)? 'Current: '+esc(pfSummary(h.boxes)) : 'Set all…'}</option>
@@ -1265,7 +1280,7 @@ function renderReport(){
     h+=`<div class="r-hang" style="${tapeVars(x)}"><h2>${esc(x.name)} ${mountChip(x.mount)}<span class="chip"><span class="dot"></span>${tapeOf(x).n} tape</span></h2>
       <div class="r-specs">
         <div><b>Fly bar</b>${esc(x.bumper)||'—'}</div><div><b>Direction</b>${esc(x.orientation)||'—'}</div>
-        <div><b>Pickup hole</b>${esc(x.hole)||'—'}</div><div><b>Site / Trim</b>${fmtA(x.site)} / ${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</div>
+        <div><b>Pickup hole</b>${esc(x.hole)||'—'}</div><div><b>Box 1 site / Trim</b>${fmtA(x.site)} / ${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</div>
         ${x.svTotalKg?`<div><b>Weight (Soundvision)</b>${x.svTotalKg} kg${x.svBoxKg&&x.svBoxKg!==x.svTotalKg?` (boxes ${x.svBoxKg} kg)`:''}</div>`:''}
         <div style="grid-column:1/-1;color:#1971c2"><b style="color:#1971c2">Centre of gravity (estimate, boxes only)</b>${cogText(x,hangGeom(x))}</div>
         ${x.warnings?`<div style="grid-column:1/-1" class="msg warn"><b>Mechanical warning:</b> ${esc(x.warnings)}</div>`:''}
