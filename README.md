@@ -37,9 +37,9 @@ Soundvision project files (`.xmlp`) are encrypted, so only Soundvision can open 
 - box models, the site of each box (from which the angles between boxes are worked out) and Panflex settings for every module
 - trim (bottom elevation), total weight and mechanical warnings
 
-Box 1's angle to the fly bar isn't in the report, so it's set to 0°. Check it on the Hangs tab.
+Reports with an **Angles** column give every box's angle, including box 1's angle to the fly bar. Older or shorter reports without it list only each box's site, so the angles between boxes are worked out from those and box 1's angle to the fly bar is set to 0° to check by hand.
 
-Site angles follow Soundvision: positive aims up.
+Site angles follow Soundvision: positive aims up, and the hang's site is the site of box 1.
 
 Reading PDFs uses [pdf.js](https://mozilla.github.io/pdf.js/) (Apache 2.0), bundled in `vendor/`. If `index.html` is opened on its own without that folder, HANGTAG loads pdf.js from cdnjs instead, which needs an internet connection.
 
