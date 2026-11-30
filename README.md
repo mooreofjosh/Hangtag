@@ -22,8 +22,9 @@ Open `index.html` in Chrome, Edge, Safari or Firefox. There's nothing to install
 
 1. **Import & Inventory:** drop in a **Soundvision PDF report**, or click **Load demo show** to try it out.
 2. **Hangs & Angles:** check and edit anything the importer missed. Every field can be edited, and hangs can be added, duplicated and reordered.
-3. **Printout:** print the prep sheet.
-4. **Dolly Labels:** set the boxes per dolly for each model, choose a label size (1, 2, 4 or 6 per A4 page) and print.
+3. **Amplifiers:** check the amplifier count, and enter how many boxes one amp drives for any model without a figure.
+4. **Printout:** print the prep sheet.
+5. **Dolly Labels:** set the boxes per dolly for each model, choose a label size (1, 2, 4 or 6 per A4 page) and print.
 
 Your current show is remembered in the browser. Use **Save project** and **Open project** to keep a show as a `.json` file or move it to another computer.
 
