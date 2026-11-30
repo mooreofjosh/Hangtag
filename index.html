@@ -988,44 +988,118 @@ function renderInventory(){
 // ---------- Box sizes & weights (approximate — always editable on the Hangs tab) ----------
 // h = box height, d = box depth (mm), kg = weight. Check against the current L-Acoustics spec sheets.
 const SPEC_DEFAULTS={
-  'K1':{h:444,d:560,kg:106}, 'K1-SB':{h:444,d:560,kg:83}, 'K2':{h:352,d:520,kg:56}, 'K3':{h:337,d:480,kg:43},
-  'KARA II':{h:250,d:485,kg:26}, 'KARA':{h:250,d:485,kg:26}, 'KIVA II':{h:225,d:410,kg:14}, 'KIVA':{h:225,d:325,kg:13},
-  'KS28':{h:550,d:700,kg:79}, 'KS21':{h:550,d:650,kg:49}, 'SB28':{h:550,d:700,kg:93}, 'SB18':{h:500,d:700,kg:52},
+  'K1':{h:444,d:560,kg:106}, 'K1-SB':{h:444,d:560,kg:83}, 'K2':{h:352,d:520,kg:56,w:1340}, 'K3':{h:337,d:480,kg:43},
+  'KARA II':{h:250,d:485,kg:26,w:734}, 'KARA':{h:250,d:485,kg:26,w:734}, 'KIVA II':{h:225,d:410,kg:14}, 'KIVA':{h:225,d:325,kg:13},
+  'KS28':{h:550,d:700,kg:79,w:1340}, 'KS21':{h:550,d:650,kg:49}, 'SB28':{h:550,d:700,kg:93,w:1340}, 'SB18':{h:500,d:700,kg:52},
   'A15 Wide':{h:410,d:480,kg:33}, 'A15 Focus':{h:410,d:480,kg:33}, 'A15':{h:410,d:480,kg:33},
-  'A10 Wide':{h:270,d:380,kg:18}, 'A10 Focus':{h:270,d:380,kg:18}, 'A10':{h:270,d:380,kg:18}
+  'A10 Wide':{h:270,d:380,kg:18}, 'A10 Focus':{h:270,d:380,kg:18}, 'A10':{h:270,d:380,kg:18},
+  // estimates: L2/L2D sizes from Soundvision report extents, weight = report enclosure total split evenly; X8i from report dimensions
+  'L2':{h:1100,d:600,kg:153.5,w:1350,est:1}, 'L2D':{h:1100,d:600,kg:153.5,w:1350,est:1},
+  'X8i':{h:480,d:220,kg:10.8,w:240,est:1}, 'X8':{h:480,d:220,kg:10.8,w:240,est:1}
 };
 const SPEC_FALLBACK={h:350,d:500,kg:50};
 function specOf(model){
   const o=(state.specs||{})[model];
   const d=SPEC_DEFAULTS[model]||SPEC_DEFAULTS[prettyModel(model)];
   const base=d||SPEC_FALLBACK;
-  return {h:(o&&o.h>0)?o.h:base.h, d:(o&&o.d>0)?o.d:base.d, kg:(o&&o.kg>0)?o.kg:base.kg, known:!!(d||(o&&o.kg>0))};
+  return {h:(o&&o.h>0)?o.h:base.h, d:(o&&o.d>0)?o.d:base.d, kg:(o&&o.kg>0)?o.kg:base.kg, w:base.w||null,
+    known:!!(d||(o&&o.kg>0)), est:!!(d&&d.est&&!(o&&(o.h>0||o.d>0||o.kg>0)))};
 }
 
-// Geometry in metres. Origin = rear top corner of box 1; x forward (toward audience), y down.
+// ---------- How each model family looks from the side ----------
+// splay = the box's maximum inter-element angle: the back is narrower by that much, as on the real cabinets
+const LOOKS={
+  K1:{fam:'line',splay:5.5}, K1SB:{fam:'sub'}, K2:{fam:'line',splay:10}, K3:{fam:'line',splay:10}, K3I:{fam:'line',splay:10},
+  KARA:{fam:'line',splay:10}, KARAII:{fam:'line',splay:10}, KARAIII:{fam:'line',splay:10},
+  KIVA:{fam:'line',splay:15,slim:1}, KIVAII:{fam:'line',splay:15,slim:1}, KILO:{fam:'sub'},
+  A15:{fam:'a',splay:10}, A15WIDE:{fam:'a',splay:10}, A15FOCUS:{fam:'a',splay:10}, A15I:{fam:'a',splay:10},
+  A10:{fam:'a',splay:15}, A10WIDE:{fam:'a',splay:15}, A10FOCUS:{fam:'a',splay:15}, A10I:{fam:'a',splay:15},
+  L2:{fam:'l2',splay:3,curve:.03}, L2D:{fam:'l2',splay:8,curve:.07},
+  X4I:{fam:'x'}, X6I:{fam:'x'}, X8:{fam:'x'}, X8I:{fam:'x'}, X12:{fam:'x'}, X12I:{fam:'x'}, X15:{fam:'x'}, X15HIQ:{fam:'x'}, X15I:{fam:'x'}, '5XT':{fam:'x'},
+  KS28:{fam:'sub',drivers:2}, KS21:{fam:'sub',drivers:1}, KS21I:{fam:'sub',drivers:1}, SB28:{fam:'sub',drivers:2}, SB18:{fam:'sub',drivers:1},
+  SB18I:{fam:'sub',drivers:1}, SB10I:{fam:'sub',drivers:1}, SB15M:{fam:'sub',drivers:1}, KS1:{fam:'sub',drivers:1}, SYVASUB:{fam:'sub',drivers:1}, SYVALOW:{fam:'sub',drivers:1}
+};
+const lookOf = m => LOOKS[norm(m)] || {fam:'line',splay:10};
+const BOXC={body:'#26323D',panel:'#313F4C',grille:'#151C22',dot:'#2C3843',steel:'#A3AFB9',hole:'#1C252D',handle:'#161E25',edge:'#0D1317'};
+let SVG_SEQ=0;
+const svgDefs = id => `<defs><pattern id="${id}" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="${BOXC.grille}"/><circle cx="1.5" cy="1.5" r=".7" fill="${BOXC.dot}"/></pattern></defs>`;
+const rr=(x,y,w,h,r,fill)=>`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" rx="${r}" fill="${fill}"/>`;
+// one box, side view, in local px: front-top corner at (0,0), front face down the y axis, body extending back to x = -D
+function drawBoxSide(model,H,D,gid){
+  const L=lookOf(model), fam=L.fam;
+  const t = fam==='sub'||fam==='x' ? (fam==='x'? D*Math.tan(3*Math.PI/180):0) : D*Math.tan((L.splay||0)/2*Math.PI/180);
+  const sag = fam==='l2' ? (L.curve||0)*H : 0;
+  const front = sag ? `M0,0 Q${(2*sag).toFixed(1)},${(H/2).toFixed(1)} 0,${H.toFixed(1)}` : `M0,0 L0,${H.toFixed(1)}`;
+  const round = fam==='a'||fam==='x';
+  let s=`<path d="${front} L${(-D).toFixed(1)},${(H-t).toFixed(1)} L${(-D).toFixed(1)},${t.toFixed(1)} Z" fill="${BOXC.body}" stroke="${BOXC.edge}" stroke-width="${round?2.4:.9}" stroke-linejoin="round"/>`;
+  const g = Math.max(2.5, D*(fam==='x'?0.14:fam==='sub'?0.07:0.08)), tg=t*g/D;
+  // side panel recess
+  const ins=Math.min(3,H*.12);
+  if(H>8) s+=`<path d="M${(-g-ins).toFixed(1)},${(tg+ins).toFixed(1)} L${(-g-ins).toFixed(1)},${(H-tg-ins).toFixed(1)} L${(-D+ins).toFixed(1)},${(H-t-ins).toFixed(1)} L${(-D+ins).toFixed(1)},${(t+ins).toFixed(1)} Z" fill="${BOXC.panel}"/>`;
+  // front grille
+  s+=`<path d="${front} L${(-g).toFixed(1)},${(H-tg).toFixed(1)} L${(-g).toFixed(1)},${tg.toFixed(1)} Z" fill="url(#${gid})"/>`;
+  if(fam==='l2') for(let k=1;k<4;k++){ const y=H*k/4, x=sag?2*sag*(k/4)*(1-k/4)*2:0; s+=`<line x1="${(-g).toFixed(1)}" y1="${y.toFixed(1)}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="${BOXC.panel}" stroke-width=".9"/>`; }
+  if(H<9) return s;
+  // handles
+  const hh=Math.max(2,Math.min(H*.11, 5)), hw=Math.max(5,D*.2);   // recessed handle slots
+  const hxs = fam==='x' ? [] : fam==='sub' ? [-D*.32,-D*.72] : L.slim ? [-D*.55] : fam==='l2' ? [-D*.55] : [-D*.4,-D*.74];
+  const hys = fam==='l2' ? [H*.2,H*.45,H*.7] : [H/2-hh/2];
+  for(const x of hxs) for(const y of hys) s+=rr(x-hw/2,y,hw,hh,hh/2,BOXC.handle)+`<line x1="${(x-hw/2+hh/2).toFixed(1)}" y1="${(y+hh+.6).toFixed(1)}" x2="${(x+hw/2-hh/2).toFixed(1)}" y2="${(y+hh+.6).toFixed(1)}" stroke="#46566A" stroke-width=".6"/>`;
+  // rigging
+  if(fam==='line'||fam==='a'||fam==='l2'){
+    const lh=Math.max(3,Math.min(H*.2,10));
+    s+=rr(-g-4.5,1,3.2,lh,1,BOXC.steel)+rr(-g-4.5,H-1-lh,3.2,lh,1,BOXC.steel);          // front links
+    const aw=fam==='l2'?5:3.4, ay1=t+1.5, ay2=H-t-1.5;
+    s+=rr(-D+1,ay1,aw,ay2-ay1,1.2,BOXC.steel);                                         // rear angle arm
+    const nh = Math.max(1,Math.min(fam==='l2'?6:3, Math.floor((ay2-ay1)/6)));
+    for(let k=0;k<nh;k++){ const y=ay1+(ay2-ay1)*(k+.5)/nh; s+=`<circle cx="${(-D+1+aw/2).toFixed(1)}" cy="${y.toFixed(1)}" r="${Math.min(1.3,aw/3).toFixed(1)}" fill="${BOXC.hole}"/>`; }
+  } else if(fam==='x'){
+    s+=rr(-D-3,H*.3,4,H*.4,1.5,BOXC.steel);                                            // mounting bracket
+  }
+  return s;
+}
+// one box seen from the front, for side-by-side arrays (box turned on its side)
+function drawBoxFront(model,W,H,gid){
+  const L=lookOf(model);
+  let s=`<rect x="0" y="0" width="${W.toFixed(1)}" height="${H.toFixed(1)}" rx="${L.fam==='x'||L.fam==='a'?4:2}" fill="${BOXC.body}" stroke="${BOXC.edge}" stroke-width=".9"/>`;
+  const b=Math.max(2,Math.min(W,H)*.06);
+  s+=`<rect x="${b}" y="${b}" width="${(W-2*b).toFixed(1)}" height="${(H-2*b).toFixed(1)}" rx="2" fill="url(#${gid})"/>`;
+  const n = L.fam==='sub' ? (L.drivers||1) : L.fam==='x' ? 1 : 0, long=Math.max(W,H), short=Math.min(W,H);
+  for(let k=0;k<n;k++){
+    const r=Math.min(short*.38, long/(2*n)*.82), along=long*(k+.5)/n;
+    const cx = W>=H? along : W/2, cy = W>=H? H/2 : along;
+    s+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${r.toFixed(1)}" fill="none" stroke="${BOXC.dot}" stroke-width="1.4"/>`;
+    if(L.fam==='x') s+=`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${(r*.3).toFixed(1)}" fill="${BOXC.dot}"/>`;
+  }
+  return s;
+}
+
+// Geometry in metres. Origin = front top corner of box 1; x forward (toward audience), y down.
+// Boxes hinge at the front, as real line-array cabinets do; their tapered backs close up as the angle grows.
 function hangGeom(h){
   let ang=-(num(h.site)||0), fx=0, fy=0;   // drawing: + = front dips; Soundvision site: + = aims up
   const polys=[]; let sx=0, sy=0, kg=0; const unknown=new Set();
   h.boxes.forEach((b,i)=>{
     const a=num(b.angle); if(i>0||a!=null) ang+=(a||0);
-    const r=ang*Math.PI/180, sp=specOf(b.model), bh=sp.h/1000, bd=sp.d/1000;
+    const r=ang*Math.PI/180, sp=specOf(b.model), H=sp.h/1000, D=sp.d/1000;
     if(!sp.known) unknown.add(b.model);
-    const dx=-Math.sin(r), dy=Math.cos(r), vx=Math.cos(r), vy=Math.sin(r);
-    // chain along the back edge (hinge at rear) so the splay opens at the front
-    const b1=[fx,fy], b2=[fx+dx*bh,fy+dy*bh], f2=[b2[0]+vx*bd,b2[1]+vy*bd], f1=[fx+vx*bd,fy+vy*bd];
-    const c=[(b1[0]+b2[0]+f1[0]+f2[0])/4,(b1[1]+b2[1]+f1[1]+f2[1])/4];
-    polys.push({p:[f1,f2,b2,b1],i,ang,c,kg:sp.kg});
+    const L=lookOf(b.model), sp2 = L.fam==='sub'?0 : L.fam==='x'?6 : (L.splay||0);
+    const t=D*Math.tan(sp2/2*Math.PI/180);
+    const fv=[Math.cos(r),Math.sin(r)], dn=[-Math.sin(r),Math.cos(r)];
+    const at=(lx,ly)=>[fx+fv[0]*lx+dn[0]*ly, fy+fv[1]*lx+dn[1]*ly];
+    const F1=at(0,0), F2=at(0,H), R2=at(-D,H-t), R1=at(-D,t);
+    const c=at(-D/2,H/2);
+    polys.push({p:[F1,F2,R2,R1],i,ang,c,kg:sp.kg,H,D,model:b.model});
     sx+=c[0]*sp.kg; sy+=c[1]*sp.kg; kg+=sp.kg;
-    fx=b2[0]; fy=b2[1];
+    [fx,fy]=F2;
   });
   const xs=polys.flatMap(q=>q.p.map(p=>p[0])), ys=polys.flatMap(q=>q.p.map(p=>p[1]));
   const box={minX:Math.min(0,...xs),maxX:Math.max(0,...xs),minY:Math.min(0,...ys),maxY:Math.max(0,...ys)};
   const cog=kg?[sx/kg,sy/kg]:[0,0];
   const top=polys[0];
   return {polys,box,kg,cog,unknown:[...unknown],
-    // CoG relative to the top box: + = behind its front face / below its top; ground: height above floor
     cogBehindFront: top? top.p[0][0]-cog[0] : 0,
-    cogFromRear: cog[0],
+    cogFromRear: top? cog[0]-top.p[3][0] : 0,
     cogBelowTop: cog[1]-box.minY,
     cogAboveFloor: box.maxY-cog[1],
     height: box.maxY-box.minY};
@@ -1040,57 +1114,64 @@ function cogText(h,g){
 
 function hangSVG(h, w=170){
   const n=h.boxes.length; if(!n) return '';
+  const gid='grl'+(++SVG_SEQ);
   if(h.layout==='horizontal'){   // side-by-side boxes: front view, no splay angles
-    const bw=46,bh=40,gap=4,W=Math.max(n*(bw+gap)+30,190),H=bh+46;
-    let s=`<svg viewBox="0 0 ${W} ${H}" xmlns="http://www.w3.org/2000/svg" style="max-width:${w}px">`;
-    h.boxes.forEach((b,i)=>{ s+=`<rect x="${15+i*(bw+gap)}" y="14" width="${bw}" height="${bh}" fill="${i%2?'#3A4B5A':'#1F2E3B'}" rx="2"/><text x="${15+i*(bw+gap)+bw/2}" y="${14+bh/2+4}" text-anchor="middle" font-size="11" fill="#fff" font-family="sans-serif">${i+1}</text>`; });
-    if(h.mount==='ground') s+=`<line x1="5" y1="${14+bh+2}" x2="${W-5}" y2="${14+bh+2}" stroke="#8A9AA6" stroke-width="3"/>`;
-    s+=`<text x="15" y="${H-6}" font-size="10" fill="#5E6E7B" font-family="sans-serif">Side by side, front view${h.svTotalKg?' · '+h.svTotalKg+' kg':''}</text>`;
+    const dims=h.boxes.map(b=>{ const sp=specOf(b.model); return [sp.h, sp.w||sp.h*1.6]; });   // turned on its side: width = box height
+    const maxH=Math.max(...dims.map(d=>d[1])), S=Math.min(70/ (maxH/1000), 150), gap=3;
+    let x=12; const items=dims.map(([wmm,hmm],i)=>{ const W=wmm/1000*S, H=hmm/1000*S, it={x,W,H,i}; x+=W+gap; return it; });
+    const Hmax=Math.max(...items.map(i=>i.H)), Wtot=Math.max(x+10,190), Htot=Hmax+44;
+    let s=`<svg viewBox="0 0 ${Wtot.toFixed(0)} ${Htot.toFixed(0)}" xmlns="http://www.w3.org/2000/svg" style="max-width:${w}px">${svgDefs(gid)}`;
+    items.forEach(({x,W,H,i})=>{ const y=12+Hmax-H; s+=`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">${drawBoxFront(h.boxes[i].model,W,H,gid)}</g><text x="${(x+W/2).toFixed(1)}" y="${(y+H+11).toFixed(1)}" text-anchor="middle" font-size="9" fill="#5E6E7B" font-family="sans-serif">${i+1}</text>`; });
+    if(h.mount==='ground') s+=`<line x1="5" y1="${(12+Hmax+1.5).toFixed(1)}" x2="${(Wtot-5).toFixed(1)}" y2="${(12+Hmax+1.5).toFixed(1)}" stroke="#8A9AA6" stroke-width="3"/>`;
+    s+=`<text x="12" y="${(Htot-5).toFixed(1)}" font-size="10" fill="#5E6E7B" font-family="sans-serif">Side by side, front view${h.svTotalKg?' · '+h.svTotalKg+' kg':''}</text>`;
     return s+'</svg>';
   }
   const g=hangGeom(h), ground=h.mount==='ground';
-  const S=Math.max(40,Math.min(160, 360/Math.max(g.height,0.3)));   // px per metre
-  const P=([x,y])=>[x*S,y*S];
+  const S=Math.max(40,Math.min(380, 360/Math.max(g.height,0.3)));   // px per metre
   const minX=g.box.minX*S, maxX=g.box.maxX*S, minY=g.box.minY*S, maxY=g.box.maxY*S;
-  const pad=22; const W=maxX-minX+pad*2+50, H=maxY-minY+pad*2+16;
+  const pad=24; const W=maxX-minX+pad*2+50, H=maxY-minY+pad*2+16;
   const tx=-minX+pad, ty=-minY+pad;
-  const T=([x,y])=>[(x+tx).toFixed(1),(y+ty).toFixed(1)];
-  const topD=g.polys[0].p[0][0]*S;
-  let s=`<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" xmlns="http://www.w3.org/2000/svg" style="max-width:${w}px">`;
-  if(!ground){
-    // fly bar sits on box 1, tilted to the hang's site angle (Soundvision: + aims up)
-    const r=-(num(h.site)||0)*Math.PI/180, ux=Math.cos(r), uy=Math.sin(r), nx=uy, ny=-ux;   // along bar, and up from it
-    const L=topD, ext=6, th=6;
-    const p1=[tx-ux*ext, ty-uy*ext], p2=[tx+ux*(L+ext), ty+uy*(L+ext)];
-    const bar=[p1,p2,[p2[0]+nx*th,p2[1]+ny*th],[p1[0]+nx*th,p1[1]+ny*th]];
-    const t=L/2+(h.orientation&&/rev/i.test(h.orientation)?-12:12);         // pickup point along the bar
-    const pk=[tx+ux*t+nx*th, ty+uy*t+ny*th];
-    s+=`<polygon points="${bar.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="#1F2E3B"/><line x1="${pk[0].toFixed(1)}" y1="${pk[1].toFixed(1)}" x2="${pk[0].toFixed(1)}" y2="2" stroke="#D9A90F" stroke-width="2.5"/>`; }
-  g.polys.forEach(({p,i})=>{
-    const q=p.map(P);
-    s+=`<polygon points="${q.map(v=>T(v).join(',')).join(' ')}" fill="${i%2?'#3A4B5A':'#1F2E3B'}" stroke="#fff" stroke-width="1"/>`;
-    const c=T([(q[0][0]+q[1][0])/2+4,(q[0][1]+q[1][1])/2+4]);
-    const bh=Math.hypot(q[1][0]-q[0][0],q[1][1]-q[0][1]);
-    s+=`<text x="${c[0]}" y="${c[1]}" font-size="${Math.max(7,Math.min(12,bh*.6)).toFixed(1)}" fill="#B93A2E" font-weight="600" font-family="sans-serif">${fmtA(h.boxes[i].angle)}</text>`;
+  const T=([x,y])=>[x*S+tx, y*S+ty];
+  const f=v=>v.toFixed(1);
+  let s=`<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" xmlns="http://www.w3.org/2000/svg" style="max-width:${w}px">${svgDefs(gid)}`;
+  g.polys.forEach(q=>{
+    const [x,y]=T(q.p[0]);
+    s+=`<g transform="translate(${f(x)},${f(y)}) rotate(${q.ang.toFixed(2)})">${drawBoxSide(q.model,q.H*S,q.D*S,gid)}</g>`;
   });
-  if(ground) s+=`<line x1="${minX+tx-10}" y1="${maxY+ty+3}" x2="${maxX+tx+40}" y2="${maxY+ty+3}" stroke="#8A9AA6" stroke-width="3"/>`;
+  if(!ground){
+    // fly bar sits on the top of box 1 (and so follows the site angle); pickup line hangs straight down to it
+    const R1=T(g.polys[0].p[3]), F1=T(g.polys[0].p[0]);
+    const len=Math.hypot(F1[0]-R1[0],F1[1]-R1[1]), ux=(F1[0]-R1[0])/len, uy=(F1[1]-R1[1])/len, nx=uy, ny=-ux;
+    const ext=6, th=5;
+    const p1=[R1[0]-ux*ext, R1[1]-uy*ext], p2=[F1[0]+ux*ext, F1[1]+uy*ext];
+    const bar=[p1,p2,[p2[0]+nx*th,p2[1]+ny*th],[p1[0]+nx*th,p1[1]+ny*th]];
+    const tt=len/2+(h.orientation&&/rev/i.test(h.orientation)?-12:12);
+    const pk=[R1[0]+ux*tt+nx*th, R1[1]+uy*tt+ny*th];
+    s+=`<polygon points="${bar.map(q=>f(q[0])+','+f(q[1])).join(' ')}" fill="#3D4A55" stroke="${BOXC.edge}" stroke-width=".8"/><line x1="${f(pk[0])}" y1="${f(pk[1])}" x2="${f(pk[0])}" y2="2" stroke="#D9A90F" stroke-width="2.5"/>`;
+  }
+  g.polys.forEach((q,i)=>{
+    const a=T(q.p[0]), b=T(q.p[1]); const bh=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const L=lookOf(q.model), sag=L.fam==='l2'?(L.curve||0)*bh:0;
+    s+=`<text x="${f((a[0]+b[0])/2+5+sag)}" y="${f((a[1]+b[1])/2+4)}" font-size="${Math.max(7,Math.min(12,bh*.6)).toFixed(1)}" fill="#B93A2E" font-weight="600" font-family="sans-serif">${fmtA(h.boxes[i].angle)}</text>`;
+  });
+  if(ground) s+=`<line x1="${f(minX+tx-10)}" y1="${f(maxY+ty+3)}" x2="${f(maxX+tx+40)}" y2="${f(maxY+ty+3)}" stroke="#8A9AA6" stroke-width="3"/>`;
   // centre of gravity: plumb line + CoG symbol
   if(g.kg){
-    const [cx,cy]=T(P(g.cog)), r=7;
-    s+=`<line x1="${cx}" y1="${(minY+ty-10).toFixed(1)}" x2="${cx}" y2="${(maxY+ty+8).toFixed(1)}" stroke="#1971c2" stroke-width="1.2" stroke-dasharray="4 3"/>`;
+    const [cxn,cyn]=T(g.cog), cx=f(cxn), cy=f(cyn), r=7;
+    s+=`<line x1="${cx}" y1="${f(minY+ty-10)}" x2="${cx}" y2="${f(maxY+ty+8)}" stroke="#1971c2" stroke-width="1.2" stroke-dasharray="4 3"/>`;
     s+=`<g><circle cx="${cx}" cy="${cy}" r="${r}" fill="#fff" stroke="#1971c2" stroke-width="1.6"/>`+
-       `<path d="M${cx} ${cy} L${cx} ${(cy-r).toFixed(1)} A${r} ${r} 0 0 1 ${(+cx+r).toFixed(1)} ${cy} Z M${cx} ${cy} L${cx} ${(+cy+r).toFixed(1)} A${r} ${r} 0 0 1 ${(cx-r).toFixed(1)} ${cy} Z" fill="#1971c2"/></g>`;
-    s+=`<text x="${(+cx+r+3).toFixed(1)}" y="${(+cy+4).toFixed(1)}" font-size="11" font-weight="800" fill="#1971c2" stroke="#fff" stroke-width="3" paint-order="stroke" font-family="sans-serif">CoG</text>`;
-    s+=`<text x="${(minX+tx).toFixed(1)}" y="${(H-4).toFixed(1)}" font-size="10" fill="#1971c2" font-family="sans-serif">${h.svTotalKg?h.svTotalKg+' kg (Soundvision)':'≈ '+Math.round(g.kg)+' kg'+(g.unknown.length?' (?)':'')}</text>`;
+       `<path d="M${cx} ${cy} L${cx} ${f(cyn-r)} A${r} ${r} 0 0 1 ${f(cxn+r)} ${cy} Z M${cx} ${cy} L${cx} ${f(cyn+r)} A${r} ${r} 0 0 1 ${f(cxn-r)} ${cy} Z" fill="#1971c2"/></g>`;
+    s+=`<text x="${f(cxn+r+3)}" y="${f(cyn+4)}" font-size="11" font-weight="800" fill="#1971c2" stroke="#fff" stroke-width="3" paint-order="stroke" font-family="sans-serif">CoG</text>`;
+    s+=`<text x="${f(minX+tx)}" y="${f(H-4)}" font-size="10" fill="#1971c2" font-family="sans-serif">${h.svTotalKg?h.svTotalKg+' kg (Soundvision)':'≈ '+Math.round(g.kg)+' kg'+(g.unknown.length?' (?)':'')}</text>`;
   }
-  s+=`<text x="${maxX+tx-8}" y="${ty-12}" font-size="10" fill="#5E6E7B" font-family="sans-serif">FRONT →</text>`;
+  s+=`<text x="${f(maxX+tx-8)}" y="${f(ty-14)}" font-size="10" fill="#5E6E7B" font-family="sans-serif">FRONT →</text>`;
   return s+'</svg>';
 }
 
 function renderSpecs(){
   const models=[...new Set(state.hangs.flatMap(h=>h.boxes.map(b=>b.model)))];
   document.getElementById('specs').innerHTML = models.length ? '<table><thead><tr><th>Model</th><th>Height (mm)</th><th>Depth (mm)</th><th>Weight (kg)</th><th></th></tr></thead><tbody>'+
-    models.map(m=>{const sp=specOf(m);return `<tr><td><b>${esc(m)}</b>${sp.known?'':' <span class="chip unk">?</span>'}</td>
+    models.map(m=>{const sp=specOf(m);return `<tr><td><b>${esc(m)}</b>${!sp.known?' <span class="chip unk">?</span>':sp.est?' <span class="chip unk">estimate</span>':''}</td>
       <td><input type="number" data-spec="h" data-m="${esc(m)}" value="${sp.h}"></td><td><input type="number" data-spec="d" data-m="${esc(m)}" value="${sp.d}"></td>
       <td><input type="number" step="0.5" data-spec="kg" data-m="${esc(m)}" value="${sp.kg}"></td>
       <td>${(state.specs||{})[m]?`<button class="btn small" data-specreset="${esc(m)}">Reset</button>`:''}</td></tr>`;}).join('')+'</tbody></table>' : '<span class="muted">Load some PA first.</span>';
