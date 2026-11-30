@@ -1057,8 +1057,15 @@ function hangSVG(h, w=170){
   const T=([x,y])=>[(x+tx).toFixed(1),(y+ty).toFixed(1)];
   const topD=g.polys[0].p[0][0]*S;
   let s=`<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" xmlns="http://www.w3.org/2000/svg" style="max-width:${w}px">`;
-  if(!ground){ const px=tx+topD/2+(h.orientation&&/rev/i.test(h.orientation)?-12:12);
-    s+=`<rect x="${tx-6}" y="${ty-8}" width="${topD+12}" height="6" fill="#1F2E3B"/><line x1="${px}" y1="${ty-8}" x2="${px}" y2="2" stroke="#D9A90F" stroke-width="2.5"/>`; }
+  if(!ground){
+    // fly bar sits on box 1, tilted to the hang's site angle (Soundvision: + aims up)
+    const r=-(num(h.site)||0)*Math.PI/180, ux=Math.cos(r), uy=Math.sin(r), nx=uy, ny=-ux;   // along bar, and up from it
+    const L=topD, ext=6, th=6;
+    const p1=[tx-ux*ext, ty-uy*ext], p2=[tx+ux*(L+ext), ty+uy*(L+ext)];
+    const bar=[p1,p2,[p2[0]+nx*th,p2[1]+ny*th],[p1[0]+nx*th,p1[1]+ny*th]];
+    const t=L/2+(h.orientation&&/rev/i.test(h.orientation)?-12:12);         // pickup point along the bar
+    const pk=[tx+ux*t+nx*th, ty+uy*t+ny*th];
+    s+=`<polygon points="${bar.map(q=>q[0].toFixed(1)+','+q[1].toFixed(1)).join(' ')}" fill="#1F2E3B"/><line x1="${pk[0].toFixed(1)}" y1="${pk[1].toFixed(1)}" x2="${pk[0].toFixed(1)}" y2="2" stroke="#D9A90F" stroke-width="2.5"/>`; }
   g.polys.forEach(({p,i})=>{
     const q=p.map(P);
     s+=`<polygon points="${q.map(v=>T(v).join(',')).join(' ')}" fill="${i%2?'#3A4B5A':'#1F2E3B'}" stroke="#fff" stroke-width="1"/>`;
