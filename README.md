@@ -9,6 +9,7 @@ HANGTAG is a single-page web app. Import an L-Acoustics Soundvision file and it 
 - **Inventory:** how many boxes of each model are in the design, which hangs use them, which fly bars are needed, how many dollies to prep, and how many boxes need each Panflex setting.
 - **Hangs & angles:** each hang or stack, whether it's flown or ground stacked, the fly bar, which way the fly bar faces, the pickup hole, the site angle, the trim, and the splay angle and **Panflex** setting of every box. Each hang also gets a to-scale side-view drawing marked with its **centre of gravity** and approximate weight.
 - **Printout:** a full prep sheet with all of the above, ready to print or save as a PDF.
+- **Amplifiers:** how many amplified controllers the show needs, from the number of each box model and how many one controller drives. Figures from L-Acoustics' drive capacity tables are filled in for K2, KARA II, KS28, L2/L2D and SYVA LOW; enter the rest once. Amps can be shared across hangs or given to each hang separately, with spares on top.
 - **Dolly labels:** set how many boxes of each model go on a dolly. HANGTAG then prints a label for every dolly showing:
   - which hang it belongs to (e.g. *MAIN L – DOLLY 2/3*)
   - the box numbers on that dolly, with the angle and Panflex setting for each box
