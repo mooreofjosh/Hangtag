@@ -198,6 +198,7 @@
     <button data-tab="hangs"><span class="n">2</span>Hangs &amp; angles</button>
     <button data-tab="report"><span class="n">3</span>Printout</button>
     <button data-tab="dolly"><span class="n">4</span>Dolly labels</button>
+    <button data-tab="amps"><span class="n">5</span>Amplifiers</button>
   </nav>
   <div class="spacer"></div>
   <div class="head-actions">
@@ -316,6 +317,25 @@
   </div>
   <div class="labels size-quarter" id="labels"></div>
 </section>
+<!-- =============== TAB 5: AMPLIFIERS =============== -->
+<section class="tab" id="tab-amps">
+  <div class="panel">
+    <h2>Amplifiers needed</h2>
+    <div id="ampTotals"></div>
+  </div>
+  <div class="panel no-print">
+    <h2>Drive capacity</h2>
+    <p class="small muted" style="max-width:76ch">For each box model, choose the amplified controller you use and how many of those boxes one controller drives. Figures marked <i>L-Acoustics</i> come from L-Acoustics’ drive capacity tables. Check them against the current L-Acoustics Preset Guide. Blank ones need filling in.</p>
+    <div class="row" style="margin:6px 0 14px;align-items:center">
+      <label class="small"><input type="checkbox" id="ampPerHang"> Give every hang its own amplifiers (don’t share amps between hangs)</label>
+    </div>
+    <div id="driveTable"></div>
+  </div>
+  <div class="panel">
+    <h2>By hang</h2>
+    <div id="ampByHang"></div>
+  </div>
+</section>
 </main>
 
 <script>
@@ -361,7 +381,8 @@ const blankState = () => ({
   hangs:[],
   dolly:{perModel:{},labelSize:'quarter',groundOrder:'top',filter:''},
   specs:{},
-  report:{diagram:true,dolly:true,cumul:true}
+  report:{diagram:true,dolly:true,cumul:true},
+  amps:{drive:{},perHang:false,spares:{}}
 });
 let state = load() || blankState();
 let rawText = '';
@@ -856,7 +877,74 @@ const TAPES=[{n:'Red',c:'#D23B2C'},{n:'Blue',c:'#2C66CF'},{n:'Green',c:'#2B9459'
 function tapeOf(h){ if(h.tape==null||!TAPES[h.tape]) h.tape=Math.max(0,state.hangs.indexOf(h))%TAPES.length; return TAPES[h.tape]; }
 const tapeVars = h => { const t=tapeOf(h); return `--tape:${t.c};--tape-ink:${t.dark?'#1F2E3B':'#FFFFFF'}`; };
 
-function renderAll(){ renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); }
+// =====================================================================
+//  AMPLIFIERS
+// =====================================================================
+const AMP_MODELS=['LA12X','LA7.16','LA4X','LA8','LA2Xi'];
+// Enclosures per amplified controller, from L-Acoustics drive capacity tables
+// (Amplification Reference / Preset Guide). Only figures confirmed from those tables are listed here.
+const DRIVE_DEFAULTS={
+  'K2':{'LA12X':3,'LA7.16':4,'LA4X':1},
+  'KARA II':{'LA12X':6,'LA7.16':8,'LA4X':4},
+  'KS28':{'LA12X':4},
+  'L2':{'LA7.16':1}, 'L2D':{'LA7.16':1},
+  'SYVA LOW':{'LA12X':6}
+};
+const AMP_PREF=['LA12X','LA7.16','LA4X','LA8','LA2Xi'];
+function driveOf(model){
+  state.amps=state.amps||{drive:{},perHang:false,spares:{}};
+  const o=state.amps.drive[model]||{};
+  const d=DRIVE_DEFAULTS[model]||DRIVE_DEFAULTS[prettyModel(model)]||{};
+  const amp=o.amp || AMP_PREF.find(a=>d[a]) || 'LA12X';
+  const def=d[amp]||null;
+  const per=(o.per>0 && o.amp===amp)? o.per : (o.per>0 && !o.amp ? o.per : def);
+  return {amp, per: per||null, fromLA: !!def && per===def};
+}
+function ampPlan(){
+  const perHang=!!(state.amps&&state.amps.perHang);
+  const byAmp={}, byHang=[], missing=new Set();
+  const add=(amp,n)=>{ byAmp[amp]=(byAmp[amp]||0)+n; };
+  const counts={};
+  for(const h of state.hangs){
+    const row={h,items:[]};
+    const per={}; h.boxes.forEach(b=>per[b.model]=(per[b.model]||0)+1);
+    for(const [m,q] of Object.entries(per)){
+      const d=driveOf(m);
+      if(!d.per){ missing.add(m); row.items.push({m,q,amp:d.amp,n:null}); continue; }
+      const n=Math.ceil(q/d.per);
+      row.items.push({m,q,amp:d.amp,n});
+      if(perHang) add(d.amp,n); else { counts[m]=(counts[m]||0)+q; }
+    }
+    byHang.push(row);
+  }
+  if(!perHang) for(const [m,q] of Object.entries(counts)){ const d=driveOf(m); add(d.amp,Math.ceil(q/d.per)); }
+  const spares=(state.amps&&state.amps.spares)||{};
+  const total={}; for(const a of new Set([...Object.keys(byAmp),...Object.keys(spares).filter(k=>spares[k]>0)])) total[a]=(byAmp[a]||0)+(spares[a]||0);
+  return {byAmp,total,byHang,missing:[...missing],perHang,spares};
+}
+function renderAmps(){
+  const plan=ampPlan();
+  ampPerHang.checked=plan.perHang;
+  const models=[...new Set(state.hangs.flatMap(h=>h.boxes.map(b=>b.model)))];
+  const tot=document.getElementById('ampTotals');
+  if(!models.length){ tot.innerHTML='<p class="muted">Load a show first. Amplifier counts are worked out from the boxes in your hangs.</p>'; driveTable.innerHTML=''; ampByHang.innerHTML=''; return; }
+  const amps=Object.keys(plan.total);
+  tot.innerHTML = (amps.length? `<div class="kpis" style="border:0;padding:4px 0 10px;margin:0">${amps.map(a=>`<div class="kpi"><div class="v">${plan.total[a]}</div><div class="l">${esc(a)}${plan.spares[a]?` (incl. ${plan.spares[a]} spare)`:''}</div></div>`).join('')}</div>`:'')+
+    (plan.missing.length?`<div class="msg warn">Not counted yet: <b>${plan.missing.map(esc).join(', ')}</b>. Enter how many of each one amplifier drives in the drive capacity table below.</div>`:'')+
+    `<p class="small muted" style="margin:10px 0 0">${plan.perHang?'Each hang has its own amplifiers.':'Amplifiers are shared between hangs: boxes of the same model are added up across the show before dividing.'} Spare amplifiers can be added in the table below.</p>`;
+  driveTable.innerHTML='<table><thead><tr><th>Box model</th><th class="num">Boxes</th><th>Amplifier</th><th class="num">Boxes per amp</th><th>Source</th></tr></thead><tbody>'+
+    models.map(m=>{ const d=driveOf(m), q=state.hangs.reduce((a,h)=>a+h.boxes.filter(b=>b.model===m).length,0);
+      return `<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td>
+      <td><select data-dm="${esc(m)}" data-df="amp">${AMP_MODELS.map(a=>`<option ${a===d.amp?'selected':''}>${a}</option>`).join('')}</select></td>
+      <td class="num"><input type="number" min="1" max="64" data-dm="${esc(m)}" data-df="per" value="${d.per||''}" placeholder="?" style="width:78px"></td>
+      <td class="small">${d.per? (d.fromLA?'<i>L-Acoustics</i>':'Entered by you') : '<span style="color:var(--red);font-weight:600">Needs a number</span>'}</td></tr>`; }).join('')+
+    '</tbody></table>'+
+    `<h3 style="margin-top:18px">Spares</h3><div class="row">${[...new Set([...Object.keys(plan.byAmp),...AMP_MODELS.filter(a=>plan.spares[a]>0)])].map(a=>`<label class="f">${esc(a)} spares<input type="number" min="0" max="20" data-spare="${esc(a)}" value="${plan.spares[a]||0}"></label>`).join('')||'<span class="muted small">Set drive capacities first.</span>'}</div>`;
+  ampByHang.innerHTML='<table><thead><tr><th>Hang</th><th>Boxes</th><th>'+(plan.perHang?'Amplifiers':'Amplifiers if on its own')+'</th></tr></thead><tbody>'+
+    plan.byHang.map(({h,items})=>`<tr style="${tapeVars(h)}"><td><span class="dot"></span> <b>${esc(h.name)}</b></td><td>${items.map(i=>i.q+'× '+esc(i.m)).join(', ')}</td><td>${items.map(i=>i.n==null?`<span class="muted">${esc(i.m)}: not set</span>`:`${i.n}× ${esc(i.amp)}`).join(', ')}</td></tr>`).join('')+'</tbody></table>'+
+    (plan.perHang?'':'<p class="small muted" style="margin:8px 0 0">The totals above share amps between hangs, so they can be lower than these added together.</p>');
+}
+function renderAll(){ renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); }
 
 function renderProject(){
   const p=state.project;
@@ -872,7 +960,8 @@ function renderInventory(){
     <div class="kpi"><div class="v">${Object.keys(boxes).length}</div><div class="l">Box models</div></div>
     <div class="kpi"><div class="v">${state.hangs.length}</div><div class="l">Hangs / stacks</div></div>
     <div class="kpi"><div class="v">${state.hangs.filter(h=>h.mount==='flown').length} / ${state.hangs.filter(h=>h.mount==='ground').length}</div><div class="l">Flown / Ground</div></div>
-    <div class="kpi"><div class="v">${dollyCount}</div><div class="l">Dollies to prep</div></div>`;
+    <div class="kpi"><div class="v">${dollyCount}</div><div class="l">Dollies to prep</div></div>
+    <div class="kpi"><div class="v">${(()=>{const pl=ampPlan();const t=Object.values(pl.total).reduce((a,b)=>a+b,0);return t+(pl.missing.length?'+':'');})()}</div><div class="l">Amplifiers</div></div>`;
   if(!total){ document.getElementById('inventory').innerHTML='<p class="muted">No PA loaded yet. Import a Soundvision file or load the demo.</p>'; return; }
   let html='<table><thead><tr><th>Model</th><th class="num">Qty</th><th>Used in</th><th class="num">Per dolly</th><th class="num">Dollies</th></tr></thead><tbody>';
   for(const [m,q] of Object.entries(boxes).sort((a,b)=>b[1]-a[1])){
@@ -1070,6 +1159,10 @@ function renderReport(){
     for(const r of pfr) h+=`<tr><td>${esc(r.model)}</td><td><b>${esc(r.pf||'not set')}</b></td><td class="num"><b>${r.q}</b></td><td class="small">${r.where}</td></tr>`;
     h+='</tbody></table>';
   }
+  { const pl=ampPlan(); if(Object.keys(pl.total).length||pl.missing.length){
+    h+='<h3>Amplifiers</h3><table><thead><tr><th>Amplifier</th><th class="num">Qty</th></tr></thead><tbody>'+Object.entries(pl.total).map(([a,q])=>`<tr><td>${esc(a)}${pl.spares[a]?` <span class="muted small">(incl. ${pl.spares[a]} spare)</span>`:''}</td><td class="num"><b>${q}</b></td></tr>`).join('')+'</tbody></table>'+
+      (pl.missing.length?`<p class="small" style="color:var(--red)">Not counted: ${pl.missing.map(esc).join(', ')} (drive capacity not set).</p>`:'')+
+      `<p class="small muted" style="margin:4px 0 0">${pl.perHang?'Each hang on its own amplifiers.':'Amplifiers shared between hangs.'}</p>`; } }
   h+='<h3 style="margin-top:16px">Hang summary</h3><table><thead><tr><th>Hang</th><th>Mount</th><th>Boxes</th><th>Fly bar</th><th>Direction</th><th>Hole</th><th>Panflex</th><th class="num">Site</th><th class="num">Trim</th></tr></thead><tbody>';
   for(const x of state.hangs){
     const mix=Object.entries(x.boxes.reduce((a,b)=>(a[b.model]=(a[b.model]||0)+1,a),{})).map(([m,q])=>q+'× '+m).join(', ');
@@ -1218,6 +1311,16 @@ document.getElementById('specs').addEventListener('click',e=>{
 // Report options
 [['rIncDiagram','diagram'],['rIncDolly','dolly'],['rIncCumul','cumul']].forEach(([id,k])=>document.getElementById(id).onchange=e=>{state.report[k]=e.target.checked;save();renderReport();});
 // Dolly options
+document.getElementById('driveTable').addEventListener('change',e=>{
+  const t=e.target; state.amps=state.amps||{drive:{},perHang:false,spares:{}};
+  if(t.dataset.spare){ state.amps.spares[t.dataset.spare]=Math.max(0,parseInt(t.value)||0); }
+  else if(t.dataset.dm){ const m=t.dataset.dm, cur=Object.assign({},state.amps.drive[m]);
+    if(t.dataset.df==='amp'){ cur.amp=t.value; delete cur.per; }
+    else { const v=parseInt(t.value); if(v>0){ cur.per=v; cur.amp=driveOf(m).amp; } else delete cur.per; }
+    state.amps.drive[m]=cur; }
+  save(); setTimeout(renderAll,0);
+});
+document.getElementById('ampPerHang').addEventListener('change',e=>{ state.amps=state.amps||{drive:{},perHang:false,spares:{}}; state.amps.perHang=e.target.checked; save(); renderAll(); });
 perDollyEl.addEventListener('change',e=>{ const m=e.target.dataset.pm; if(!m) return; state.dolly.perModel[m]=Math.max(1,parseInt(e.target.value)||1); save(); renderAll(); });
 labelSize.onchange=()=>{state.dolly.labelSize=labelSize.value;save();renderDolly();};
 groundOrder.onchange=()=>{state.dolly.groundOrder=groundOrder.value;save();renderAll();};
