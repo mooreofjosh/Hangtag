@@ -397,7 +397,7 @@
       <button class="btn primary printBtn" data-print="report">Print / Save as PDF</button>
       <button class="btn" id="btnXlsx" title="Hang sheet with outlines and colours: opens in Google Sheets and Excel">Export hang sheet (Excel, for Google Sheets)</button>
       <button class="btn small" id="btnCsv" title="Same sheet as plain text, without outlines or colours">CSV</button>
-      <label class="small">Hangs across <input type="number" id="csvAcross" min="1" max="12" value="4" style="width:60px"></label>
+      <label class="small">Hangs across <input type="number" id="csvAcross" min="1" max="12" value="1" style="width:60px"></label>
       <label><input type="checkbox" id="rIncDiagram" checked> Side-view diagrams</label>
       <label><input type="checkbox" id="rIncDolly" checked> Dolly plan</label>
       <label><input type="checkbox" id="rIncCumul" checked> Site of each box</label>
@@ -930,7 +930,7 @@ function parseSvReport(lines){
   hangs.forEach(h=>{ if(cnt[h.name]>1 && h.group) h.name=h.name+' ('+h.group.split(' › ').pop()+')'; });
   hangs.meta=meta;
   hangs.forEach(h=>{
-    if(h.pickups){ const f=h.pickups.front, r=h.pickups.rear; h.hole = f&&r ? f+' front, '+r+' rear' : (f||r||''); delete h.pickups; }
+    if(h.pickups){ const f=h.pickups.front, r=h.pickups.rear; h.hole = f||r||''; h.holeRear = f&&r ? r : ''; h.points = f&&r ? 2 : 1; delete h.pickups; }
     const parts=[];
     if(h.group) parts.push('Group: '+h.group);
     if(h.config) parts.push(h.config);
@@ -1408,7 +1408,17 @@ function renderStickers(){
     return `<div class="stk" data-key="${esc(ampKey(a))}">${band}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?outHtml:''}</div>`;
   }).join('')+`<div class="stk-foot"><span>${esc(state.project.name||'')}</span><span>Rack ${si+1}</span></div></div>`).join('')+'</div>';
 }
-function renderAll(){ renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); }
+// pickup points: 1 motor = one pickup hole; 2 motors = front and rear pickup holes (from the report's "# motors" and pickup positions)
+function fixHoles(h){   // shows saved before this kept both in one text: "1 front, 21 rear"
+  const m=String(h.hole||'').match(/^\s*(\S+)\s*front\s*,\s*(\S+)\s*rear\s*$/i);
+  if(m){ h.hole=m[1]; h.holeRear=m[2]; h.points=2; }
+}
+const pickPts = h => h.points || ((h.holeRear!=null&&h.holeRear!=='') || h.motors>=2 ? 2 : 1);
+function holeList(h){   // [[label, value]]
+  return pickPts(h)===2 ? [['Front pickup hole',h.hole||''],['Rear pickup hole',h.holeRear||'']] : [['Pickup hole',h.hole||'']];
+}
+const holeText = h => pickPts(h)===2 ? ((h.hole||h.holeRear) ? `Front ${h.hole||'—'} · Rear ${h.holeRear||'—'}` : '') : (h.hole||'');
+function renderAll(){ state.hangs.forEach(fixHoles); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); }
 
 function renderProject(){
   const p=state.project;
@@ -1696,7 +1706,9 @@ function renderHangs(){
         <label class="f">Fly bar direction<select data-f="orientation">
           ${['','Normal (front)','Reversed (rear)'].concat(h.orientation&&!['Normal (front)','Reversed (rear)'].includes(h.orientation)?[h.orientation]:[]).map(o=>`<option ${o===h.orientation?'selected':''} value="${esc(o)}">${o||'—'}</option>`).join('')}
         </select></label>
-        <label class="f">Pickup hole<input data-f="hole" value="${esc(h.hole)}" size="5" placeholder="e.g. 7"></label>
+        ${h.mount!=='ground'?`<label class="f" title="Motors / rigging points on the fly bar (from the Soundvision report)">Pickup points<select data-f="points"><option value="1" ${pickPts(h)===1?'selected':''}>1 point</option><option value="2" ${pickPts(h)===2?'selected':''}>2 points</option></select></label>`:''}
+        ${pickPts(h)===2?`<label class="f">Front pickup hole<input data-f="hole" value="${esc(h.hole)}" placeholder="e.g. 1"></label><label class="f">Rear pickup hole<input data-f="holeRear" value="${esc(h.holeRear||'')}" placeholder="e.g. 21"></label>`
+          :`<label class="f">Pickup hole<input data-f="hole" value="${esc(h.hole)}" placeholder="e.g. 7"></label>`}
         <label class="f" title="Site angle of box 1, as in Soundvision: + aims up">Box 1 site ° (+ up)<input data-f="site" type="number" step="0.1" value="${esc(h.site)}"></label>
         <label class="f">Trim (m)<input data-f="trim" type="number" step="0.01" value="${esc(h.trim)}"></label>
         ${h.mount==='ground'?`<label class="f" title="Across the stage: 0 is the centre line (from Soundvision)">X (m)<input data-f="posX" type="number" step="0.01" value="${h.posX==null?'':esc(h.posX)}"></label>
@@ -1845,7 +1857,7 @@ function renderReport(){
   const CPr=cablePlan();
   for(const x of shown()){
     const mix=Object.entries(x.boxes.reduce((a,b)=>(a[b.model]=(a[b.model]||0)+1,a),{})).map(([m,q])=>q+'× '+m).join(', ');
-    h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(x.bumper)||'—'}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(x.hole)||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes,x))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td>${(()=>{ const r=CPr.rows.find(r=>r.h===x); return r?`<td class="num">${r.loom}</td><td class="num" title="${esc(Object.entries(r.links).map(([m,n])=>n+'× '+m).join(', '))}">${r.linkTotal}</td>`:'<td></td><td></td>'; })()}</tr>`;
+    h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(x.bumper)||'—'}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(holeText(x))||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes,x))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td>${(()=>{ const r=CPr.rows.find(r=>r.h===x); return r?`<td class="num">${r.loom}</td><td class="num" title="${esc(Object.entries(r.links).map(([m,n])=>n+'× '+m).join(', '))}">${r.linkTotal}</td>`:'<td></td><td></td>'; })()}</tr>`;
   }
   h+='</tbody></table>';
   for(const x of shown()){
@@ -1856,7 +1868,7 @@ function renderReport(){
     h+=`<div class="r-hang" style="${tapeVars(x)}"><h2>${esc(x.name)} ${mountChip(x.mount)}<span class="chip"><span class="dot"></span>${tapeOf(x).n} tape</span></h2>
       <div class="r-specs">
         <div><b>Fly bar</b>${esc(x.bumper)||'—'}</div><div><b>Direction</b>${esc(x.orientation)||'—'}</div>
-        <div><b>Pickup hole</b>${esc(x.hole)||'—'}</div><div><b>Box 1 site / Trim</b>${fmtA(x.site)} / ${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</div>
+        ${holeList(x).map(([l,v])=>`<div><b>${l}</b>${esc(v)||'—'}</div>`).join('')}<div><b>Box 1 site / Trim</b>${fmtA(x.site)} / ${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</div>
         ${x.svTotalKg?`<div><b>Weight (Soundvision)</b>${x.svTotalKg} kg${x.svBoxKg&&x.svBoxKg!==x.svTotalKg?` (boxes ${x.svBoxKg} kg)`:''}</div>`:''}
         <div style="grid-column:1/-1;color:#1971c2"><b style="color:#1971c2">Centre of gravity (estimate, boxes only)</b>${cogText(x,hangGeom(x))}</div>
         ${x.warnings?`<div style="grid-column:1/-1" class="msg warn"><b>Mechanical warning:</b> ${esc(x.warnings)}</div>`:''}
@@ -1904,7 +1916,7 @@ function renderDolly(){
           <div><small>Mount</small>${mountTxt}</div>
           <div><small>Tape</small>${tapeOf(h).n}</div>
         </div>
-        ${isTop && (h.bumper||h.hole||h.orientation) ? `<div class="bumper"><div><small>${h.mount==='ground'?'Base':'Fly bar'}</small>${esc(h.bumper||'Not set')}</div>${h.orientation?`<div><small>Direction</small>${esc(h.orientation)}</div>`:''}${h.hole?`<div><small>Pickup hole</small>${esc(h.hole)}</div>`:''}</div>`:''}
+        ${isTop && (h.bumper||h.hole||h.orientation) ? `<div class="bumper"><div><small>${h.mount==='ground'?'Base':'Fly bar'}</small>${esc(h.bumper||'Not set')}</div>${h.orientation?`<div><small>Direction</small>${esc(h.orientation)}</div>`:''}${holeList(h).filter(([l,v])=>v).map(([l,v])=>`<div><small>${l}</small>${esc(v)}</div>`).join('')}</div>`:''}
         ${isTop && h.warnings ? `<div class="l-warn">⚠ ${esc(h.warnings)}</div>`:''}
         <table><tbody>${rows}</tbody></table>
         <div class="l-foot"><span>${LOGO_SVG}${esc(state.project.name)}</span><span>${esc(state.project.date)}</span></div>
@@ -1968,6 +1980,7 @@ hangsEl.addEventListener('change',e=>{
     const anyPF=h.boxes.some(b=>supportsPF(b.model));
     h.boxes.forEach(b=>{ if(!anyPF || supportsPF(b.model)) b.panflex=v; });
   }
+  else if(e.target.dataset.f==='points'){ h.points=+e.target.value; if(h.points===1) h.holeRear=''; }
   else if(e.target.dataset.f){ const f=e.target.dataset.f; h[f]=(f==='posX'||f==='posY')?(e.target.value===''?null:parseFloat(e.target.value)):(f==='site'||f==='trim')?(e.target.value===''?'':parseFloat(e.target.value)):e.target.value; }
   const row=e.target.closest('[data-b]');
   if(row && e.target.dataset.bf==='ampIp'){
@@ -2275,7 +2288,7 @@ function csvCell(v){ v=v==null?'':String(v); return /[",\n\r]/.test(v) ? '"'+v.r
 // The hang sheet as a grid of cells with styles; CSV uses the values, Excel also the styles.
 const DOLLY_FILLS=['#D8CBA0','#E8483B','#F5A623','#F2E15B','#4CAF50','#3F7FDB','#9B59B6','#E05A9A'];
 function buildGrid(){
-  const hangs=shown(), across=Math.max(1,parseInt(csvAcross.value)||4);
+  const hangs=shown(), across=Math.max(1,parseInt(csvAcross.value)||1);
   // BAR numbers take the colour of the amp each box is on (its cable colour, or the colour set for that amp)
   const AA=ampAssign(), CABS=ampCables(AA.list);
   const ampFill=(h,b)=>{ const e=AA.byBox.get(b); if(!e||e.ip==null) return null;
@@ -2285,41 +2298,42 @@ function buildGrid(){
   const put=(r,c,v,st)=>{ cells[r+','+c]={v:v==null?'':v, st:Object.assign({},st||{})}; };
   const outline=(r1,c1,r2,c2)=>boxes.push([r1,c1,r2,c2]);
   const p=state.project;
-  put(R,0,p.name||'HANGTAG',{bold:1,size:14}); put(R,1,p.venue||''); put(R,2,p.date||''); R+=2;
+  put(R,0,p.name||'HANGTAG',{bold:1,size:14}); put(R,4,[p.venue,p.date].filter(Boolean).join(' · ')); R+=2;
   const labels=['Frame Height','Bottom Height','Front Weight','Rear Weight','Total Weight','Frame Angle','Bottom Angle','Array Length','Pickup Hole'];
   const units=['M','M',"KG's","KG's","KG's",'Degrees','Degrees','M',''];
+  // Each hang is a fold-in-half block: the angle table on the left, the hang's figures on the right,
+  // with a narrow fold column between. Every hang (or row of hangs) starts a new printed page.
+  const W=7, breaks=[];
   for(let start=0; start<hangs.length; start+=across){
-    const band=hangs.slice(start,start+across), F=band.map(hangFigures);
-    const top=R;
-    labels.forEach((l,i)=>put(top+1+i,0,l,{bold:1,align:'right'}));
-    outline(top+1,0,top+labels.length,0);
+    const band=hangs.slice(start,start+across), top=R;
     band.forEach((h,k)=>{
-      const c=1+3*k, t=tapeOf(h), f=F[k];
-      put(top,c,h.name,{bold:1,size:13,fill:t.c,color:t.dark?'#1F2E3B':'#FFFFFF',align:'center'}); put(top,c+1,'',{fill:t.c}); put(top,c+2,'',{fill:t.c});
-      merges.push([top,c,top,c+2]);
-      const vals=[f.frame,f.bottom,f.front,f.rear,f.total,f.frameAngle,f.bottomAngle,f.length,h.hole||''];
-      vals.forEach((v,i)=>{ put(top+1+i,c,''); put(top+1+i,c+1,v,{align:'center',bold:i===5||i===6}); put(top+1+i,c+2,units[i],{align:'center',small:1}); });
-      outline(top,c,top+labels.length,c+2);
-    });
-    R=top+labels.length+2;
-    const hdr=R;
-    band.forEach((h,k)=>{
-      const c=1+3*k;
-      put(hdr,c,'',{}); put(hdr,c+1,'Type',{bold:1,align:'center'}); put(hdr,c+2,'Angle',{bold:1,align:'center'});
+      const c=k*(W+1), t=tapeOf(h), f=hangFigures(h), nameSt={bold:1,size:13,fill:t.c,color:t.dark?'#1F2E3B':'#FFFFFF',align:'center'};
+      // left half: angles to set
+      put(top,c,h.name,nameSt); put(top,c+1,'',{fill:t.c}); put(top,c+2,'',{fill:t.c}); merges.push([top,c,top,c+2]);
       const hole=/rev/i.test(h.orientation||'')?'HOLE B':/norm/i.test(h.orientation||'')?'HOLE A':'';
-      put(hdr+1,c,'BAR',{bold:1,align:'center'}); put(hdr+1,c+1,h.bumper||(h.mount==='ground'?'Ground stack':''),{bold:1,align:'center'}); put(hdr+1,c+2,hole,{bold:1,align:'center'});
-      const dollyOf={}; dolliesFor(h).forEach((d,di)=>d.boxes.forEach(b=>dollyOf[b.pos]=di));
+      put(top+1,c,'',{}); put(top+1,c+1,'Type',{bold:1,align:'center'}); put(top+1,c+2,'Angle',{bold:1,align:'center'});
+      put(top+2,c,'BAR',{bold:1,align:'center'}); put(top+2,c+1,h.bumper||(h.mount==='ground'?'Ground stack':''),{bold:1,align:'center'}); put(top+2,c+2,hole,{bold:1,align:'center'});
       h.boxes.forEach((b,i)=>{
-        const r=hdr+2+i, fill=DOLLY_FILLS[(dollyOf[i+1]||0)%DOLLY_FILLS.length];
+        const r=top+3+i;
         const type=[b.model,pfShort(b.panflex,h)].filter(Boolean).join(' ')+(b.cardioid?' (cardioid, faces back)':'');
         put(r,c,i+1,Object.assign({bold:1,align:'center'},ampFill(h,b)||{}));
         put(r,c+1,type,{align:'center',color:b.cardioid?'#B93A2E':null,bold:!!b.cardioid});
         put(r,c+2,h.layout==='horizontal'?'':(num(b.angle)==null?'':num(b.angle)),{align:'center'});
       });
-      outline(hdr,c,hdr+1+Math.max(1,h.boxes.length),c+2);
+      outline(top,c,top+2+Math.max(1,h.boxes.length),c+2);
+      // fold line
+      put(top,c+3,'fold',{small:1,color:'#8A97A3',align:'center'});
+      // right half: heights, weights and the rest
+      put(top,c+4,h.name,nameSt); put(top,c+5,'',{fill:t.c}); put(top,c+6,'',{fill:t.c}); merges.push([top,c+4,top,c+6]);
+      const vals=[f.frame,f.bottom,f.front,f.rear,f.total,f.frameAngle,f.bottomAngle,f.length], HL=holeList(h);
+      const L=[...labels.slice(0,8),...HL.map(x=>x[0].replace(/\b\w/g,c=>c.toUpperCase()))], V=[...vals,...HL.map(x=>x[1])], U=[...units.slice(0,8),...HL.map(()=>'')];
+      L.forEach((l,i)=>{ put(top+1+i,c+4,l,{bold:1,align:'right'}); put(top+1+i,c+5,V[i],{align:'center',bold:i===5||i===6}); put(top+1+i,c+6,U[i],{align:'center',small:1}); });
+      outline(top,c+4,top+L.length,c+6);
     });
-    const n=Math.max(...band.map(h=>h.boxes.length));
-    R=hdr+2+n+2;
+    const last=top+Math.max(...band.map(h=>8+holeList(h).length), ...band.map(h=>2+Math.max(1,h.boxes.length)));
+    band.forEach((h,k)=>put(last,k*(W+1)+3,'fold',{small:1,color:'#8A97A3',align:'center'}));
+    R=last+2;
+    if(start+across<hangs.length) breaks.push(R-1);
   }
   // thin lines inside every outlined block, medium around it
   for(const [r1,c1,r2,c2] of boxes) for(let r=r1;r<=r2;r++) for(let c=c1;c<=c2;c++){
@@ -2328,8 +2342,9 @@ function buildGrid(){
     st.bt = r===r1?'medium':'thin'; st.bb = r===r2?'medium':'thin';
     st.bl = c===c1?'medium':'thin'; st.br = c===c2?'medium':'thin';
   }
-  const nCols=1+3*Math.min(across,Math.max(1,hangs.length));
-  return {cells,merges,nRows:R,nCols};
+  const nCols=Math.min(across,Math.max(1,hangs.length))*(W+1)-1;
+  const widths=[]; for(let c=0;c<nCols;c++) widths.push([7,24,10,4,17,14,10,3][c%(W+1)]);
+  return {cells,merges,nRows:R,nCols,widths,breaks};
 }
 function buildCsv(){
   const g=buildGrid(), out=[];
@@ -2365,13 +2380,13 @@ const xesc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,
 const colName=c=>{ let s=''; c++; while(c){ const m=(c-1)%26; s=String.fromCharCode(65+m)+s; c=Math.floor((c-1)/26); } return s; };
 function buildXlsx(){
   const g=buildGrid();
-  const fonts=['<font><sz val="10"/><name val="Arial"/></font>'], fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],
+  const fonts=['<font><sz val="13"/><name val="Arial"/></font>'], fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],
         borders=['<border><left/><right/><top/><bottom/><diagonal/></border>'], xfs=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
   const idx=(list,x)=>{ let i=list.indexOf(x); if(i<0){ list.push(x); i=list.length-1; } return i; };
   const argb=h=>'FF'+h.replace('#','').toUpperCase();
   const styleId=st=>{
     if(!st||!Object.keys(st).length) return 0;
-    const font=idx(fonts,`<font>${st.bold?'<b/>':''}<sz val="${st.size||(st.small?9:10)}"/>${st.color?`<color rgb="${argb(st.color)}"/>`:''}<name val="Arial"/></font>`);
+    const font=idx(fonts,`<font>${st.bold?'<b/>':''}<sz val="${(st.size||(st.small?9:10))+3}"/>${st.color?`<color rgb="${argb(st.color)}"/>`:''}<name val="Arial"/></font>`);
     const fill=st.fill?idx(fills,`<fill><patternFill patternType="solid"><fgColor rgb="${argb(st.fill)}"/><bgColor indexed="64"/></patternFill></fill>`):0;
     const side=(tag,v)=>v?`<${tag} style="${v}"><color rgb="FF000000"/></${tag}>`:`<${tag}/>`;
     const border=(st.bl||st.br||st.bt||st.bb)?idx(borders,`<border>${side('left',st.bl)}${side('right',st.br)}${side('top',st.bt)}${side('bottom',st.bb)}<diagonal/></border>`):0;
@@ -2388,11 +2403,11 @@ function buildXlsx(){
       else if(typeof v==='number' && isFinite(v)) cx+=`<c r="${ref}"${sid?` s="${sid}"`:''}><v>${v}</v></c>`;
       else cx+=`<c r="${ref}"${sid?` s="${sid}"`:''} t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
     }
-    if(cx) rowsXml+=`<row r="${r+1}">${cx}</row>`;
+    if(cx) rowsXml+=`<row r="${r+1}" ht="21" customHeight="1">${cx}</row>`;
   }
-  const widths=[]; for(let c=0;c<g.nCols;c++) widths.push(c===0?16:((c-1)%3===0?7:((c-1)%3===1?24:10)));
+  const widths=g.widths.map(w=>Math.round(w*1.45*10)/10);
   const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsXml}</sheetData>${g.merges.length?`<mergeCells count="${g.merges.length}">${g.merges.map(([r1,c1,r2,c2])=>`<mergeCell ref="${colName(c1)}${r1+1}:${colName(c2)}${r2+1}"/>`).join('')}</mergeCells>`:''}<pageSetup orientation="landscape"/></worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsXml}</sheetData>${g.merges.length?`<mergeCells count="${g.merges.length}">${g.merges.map(([r1,c1,r2,c2])=>`<mergeCell ref="${colName(c1)}${r1+1}:${colName(c2)}${r2+1}"/>`).join('')}</mergeCells>`:''}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>${g.breaks.length?`<rowBreaks count="${g.breaks.length}" manualBreakCount="${g.breaks.length}">${g.breaks.map(r=>`<brk id="${r+1}" max="16383" man="1"/>`).join('')}</rowBreaks>`:''}</worksheet>`;
   const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const enc=new TextEncoder(), F=(name,x)=>({name,data:enc.encode(x)});
