@@ -155,6 +155,7 @@
 
   /* ---------- Dolly labels ---------- */
   .labels{display:grid;gap:14px}
+  .labels .lpage{display:contents}
   .labels.size-full,.labels.size-half{grid-template-columns:1fr}
   .labels.size-quarter,.labels.size-sixth{grid-template-columns:1fr 1fr}
   .label{border:2px solid var(--ink);border-radius:10px;background:#fff;overflow:hidden;page-break-inside:avoid;break-inside:avoid;display:flex;flex-direction:column;-webkit-print-color-adjust:exact;print-color-adjust:exact}
@@ -260,11 +261,28 @@
     main{padding:0;max-width:none}
     .report{border:0;padding:0}
     .panel{border:0;padding:0}
-    .labels{gap:6mm}
-    .labels.size-full .label{height:270mm;page-break-after:always}
-    .labels.size-half .label{height:132mm}
-    .labels.size-quarter .label{height:132mm}
-    .labels.size-sixth .label{height:86mm}
+    /* each sheet is one page, a little shorter than A4's printable area so browser headers/footers
+       and phone print margins can't push part of a label onto the next page */
+    .labels,.labels.size-quarter,.labels.size-sixth{display:block}
+    .labels .lpage{display:grid;gap:6mm;height:252mm;grid-template-columns:1fr;grid-auto-rows:1fr;align-content:start;break-after:page;page-break-after:always;break-inside:avoid;page-break-inside:avoid;overflow:hidden}
+    .labels .lpage:last-child{break-after:auto;page-break-after:auto}
+    .labels.size-full .lpage{grid-template-rows:1fr}
+    .labels.size-half .lpage{grid-template-rows:repeat(2,1fr)}
+    .labels.size-quarter .lpage{grid-template-columns:1fr 1fr;grid-template-rows:repeat(2,1fr)}
+    .labels.size-sixth .lpage{grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,1fr)}
+    .labels .label{height:auto;min-height:0}
+    .label.size-quarter .l-band{padding:7px 12px 5px} .label.size-quarter .l-hang{font-size:30px} .label.size-quarter .l-dolly{font-size:22px}
+    .label.size-quarter .l-body{padding:6px 12px 7px} .label.size-quarter .l-facts{margin-bottom:6px;gap:2px 10px} .label.size-quarter .l-facts div{font-size:13.5px}
+    .label.size-quarter .bumper{gap:2px 14px;padding:5px 10px;margin-bottom:6px;font-size:13px}
+    .label.size-quarter table td{padding:3px 5px;font-size:13px} .label.size-quarter table td.ang{font-size:24px}
+    .label.size-quarter table td:nth-child(3),.label.size-sixth table td:nth-child(3){white-space:nowrap;font-size:11.5px}
+    .label.size-quarter .l-foot{padding-top:4px;font-size:11px}
+    .labels.size-sixth .lpage{gap:4mm}
+    .label.size-sixth .l-band{padding:5px 12px 4px} .label.size-sixth .l-hang{font-size:24px} .label.size-sixth .l-dolly{font-size:18px}
+    .label.size-sixth .l-body{padding:4px 10px 5px} .label.size-sixth .l-facts{margin-bottom:4px;gap:2px 10px} .label.size-sixth .l-facts div{font-size:12px} .label.size-sixth .l-facts small{font-size:10px}
+    .label.size-sixth .bumper{gap:2px 12px;padding:3px 8px;margin-bottom:4px;font-size:11.5px} .label.size-sixth .bumper small{font-size:9.5px}
+    .label.size-sixth table td{padding:2px 5px;font-size:12px} .label.size-sixth table td.ang{font-size:18px}
+    .label.size-sixth .l-foot{padding-top:3px;font-size:10px} .label.size-sixth .l-foot svg{width:12px;height:12px}
   }
 </style>
 </head>
@@ -1803,10 +1821,10 @@ function renderDolly(){
   labelFilter.innerHTML='<option value="">All hangs</option>'+shown().map(h=>`<option value="${h.id}" ${h.id===d.filter?'selected':''}>${esc(h.name)}</option>`).join('');
 
   const L=document.getElementById('labels'); L.className='labels size-'+d.labelSize;
-  let out='', total=0, sum=[];
+  let out='', total=0; const labs=[], byModel=new Map();
   for(const h of shown()){
     const ds=dolliesFor(h); total+=ds.length;
-    sum.push(`<span class="chip" style="${tapeVars(h)}"><span class="dot"></span>${esc(h.name)}: ${plural(ds.length,'dolly','dollies')}</span>`);
+    ds.forEach(dl=>{ const m=byModel.get(dl.model)||{d:0,b:0,p:0}; m.d++; m.b+=dl.boxes.length; if(dl.boxes.length<perDolly(dl.model)) m.p++; byModel.set(dl.model,m); });   // dollies per box type
     if(d.filter && h.id!==d.filter) continue;
     ds.forEach((dl,i)=>{
       const first=dl.boxes[0];
@@ -1820,7 +1838,7 @@ function renderDolly(){
         return `<tr class="${link?'link':''} ${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}${link?'↑ box '+(b.pos-1)+', dolly above':b.pos===1?(h.mount==='ground'?(h.bumper?'to base':'top box'):'to fly bar'):'to box '+(b.pos-1)}</td>${dPF?`<td class="pf">${b.panflex?(b.panflex.includes('|')?'PF<br>'+b.panflex.split('|').map(x=>esc(pfText(h,x.trim(),1))).join('<br>'):'PF '+esc(pfText(h,b.panflex,1))):'—'}</td>`:''}<td class="ang">${fmtA(b.angle)}</td></tr>`;
       }).join('');
       const mountTxt=(h.mount==='flown'?'Flown':h.mount==='ground'?'Ground stack':'Not set')+(h.hf?', '+esc(h.hf):'');
-      out+=`<div class="label size-${d.labelSize}" style="${tapeVars(h)}">
+      labs.push(`<div class="label size-${d.labelSize}" style="${tapeVars(h)}">
         <div class="l-band"><div><div class="l-hang">${esc(h.name)}</div>${h.group?`<div class="l-group">${esc(h.group)}</div>`:''}</div><div class="l-dolly">Dolly ${i+1} of ${ds.length}</div></div>
         <div class="l-body">
         <div class="l-facts">
@@ -1834,12 +1852,15 @@ function renderDolly(){
         <table><tbody>${rows}</tbody></table>
         <div class="l-foot"><span>${LOGO_SVG}${esc(state.project.name)}</span><span>${esc(state.project.date)}</span></div>
         </div>
-      </div>`;
+      </div>`);
     });
   }
+  // one sheet per printed page, so a label is never split across two pages (each sheet starts a new page)
+  const per={full:1,half:2,quarter:4,sixth:6}[d.labelSize]||4;
+  for(let k=0;k<labs.length;k+=per) out+=`<div class="lpage">${labs.slice(k,k+per).join('')}</div>`;
   L.innerHTML=out || '<div class="panel muted">No dollies yet.</div>';
   const nh=state.hangs.filter(h=>h.hidden).length;
-  dollySummary.innerHTML = shown().length? `<p style="margin:0 0 8px"><b>${plural(total,'dolly','dollies')} in total</b>${nh?` <span class="muted small">(${plural(nh,'hidden stack','hidden stacks')} left out)</span>`:''}</p>`+sum.join(''):'';
+  dollySummary.innerHTML = shown().length? `<p style="margin:0 0 8px"><b>${plural(total,'dolly','dollies')} in total</b>${nh?` <span class="muted small">(${plural(nh,'hidden stack','hidden stacks')} left out)</span>`:''}</p>`+[...byModel].map(([m,x])=>`<span class="chip"><span><b>${esc(m)}</b>: ${plural(x.d,'dolly','dollies')} <span class="muted">· ${x.b} boxes${x.p?` · ${x.p} not full`:''}</span></span></span>`).join(''):'';
 }
 const perDollyEl=document.getElementById('perDolly');
 
