@@ -96,6 +96,21 @@
   .hang{position:relative;padding-left:34px}
   .hang::before{content:"";position:absolute;left:0;top:0;bottom:0;width:12px;background:var(--tape);border-radius:11px 0 0 11px;box-shadow:inset -1px 0 0 rgba(0,0,0,.12)}
   .hang-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  /* drag to reorder: grab the grip; while dragging, every card folds to its title bar */
+  .hang .grip{position:absolute;left:13px;top:16px;width:20px;height:34px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:var(--steel);font-size:20px;line-height:1;cursor:grab;touch-action:none;user-select:none;padding:0}
+  .hang .grip:hover{background:var(--line-soft);color:var(--ink)}
+  .hang.hidden-hang .grip{top:50%;transform:translateY(-50%)}
+  #hangs.reordering{grid-template-columns:1fr;gap:8px;user-select:none}
+  #hangs.reordering .hang > :not(.hang-head):not(.grip){display:none}
+  #hangs.reordering .hang{padding-top:10px;padding-bottom:10px}
+  #hangs.reordering .hang-head{margin:0;pointer-events:none}
+  #hangs.reordering .hang-head input.name{font-size:24px}
+  #hangs .hang.dragging{opacity:.35}
+  #hangs .hang.just-moved{box-shadow:0 0 0 3px var(--signal);transition:box-shadow .6s}
+  #hangs .hang.drop-before{box-shadow:0 -5px 0 var(--signal),0 -5px 0 1px var(--signal-deep)}
+  #hangs .hang.drop-after{box-shadow:0 5px 0 var(--signal),0 5px 0 1px var(--signal-deep)}
+  .hang-ghost{position:fixed;left:0;top:0;z-index:100;pointer-events:none;display:flex;align-items:center;gap:10px;padding:10px 18px 10px 12px;background:#fff;border-radius:10px;border-left:10px solid var(--tape);box-shadow:0 12px 32px rgba(31,46,59,.35);font:800 22px/1 var(--display);transform-origin:left center;cursor:grabbing}
+  .hang-ghost small{font:500 13px var(--body);color:var(--steel)}
   .hang-head input.name{font:800 32px/1 var(--display);flex:1;min-width:180px;border-color:transparent;padding:4px 8px;margin-left:-9px}
   .hang-head input.name:hover{border-color:var(--line)}
   .hidden-hang{opacity:.7;padding-top:12px;padding-bottom:12px}
@@ -1623,7 +1638,7 @@ function renderHangs(){
   const AA=ampAssign(), CP=cablePlan();
   el.innerHTML = `<datalist id="pfList">${PF_OPTIONS.map(o=>`<option value="${o}">`).join('')}</datalist><datalist id="modelList">${models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>` + state.hangs.map((h,hi)=>{
     const total=h.boxes.reduce((a,b)=>a+(num(b.angle)||0),0);
-    if(h.hidden) return `<div class="panel hang hidden-hang" data-h="${hi}" style="${tapeVars(h)}">
+    if(h.hidden) return `<div class="panel hang hidden-hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder" aria-label="Drag to reorder">⠿</button>
       <div class="hang-head" style="margin:0">
         <b class="hidden-name">${esc(h.name)}</b>${h.group?`<span class="chip">${esc(h.group)}</span>`:''}
         <span class="chip unk">Hidden</span><span class="small muted">${h.boxes.length}× ${esc([...new Set(h.boxes.map(b=>b.model))].join(' + '))} · not counted</span>
@@ -1631,7 +1646,7 @@ function renderHangs(){
         <button class="btn small primary" data-act="show">Show</button>
         <button class="btn small danger" data-act="del">Delete</button>
       </div></div>`;
-    return `<div class="panel hang" data-h="${hi}" style="${tapeVars(h)}">
+    return `<div class="panel hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder" aria-label="Drag to reorder">⠿</button>
       <div class="hang-head">
         <input class="name" data-f="name" value="${esc(h.name)}" aria-label="Hang name">
         ${h.group?`<span class="chip">${esc(h.group)}</span>`:''}${mountChip(h.mount)}${h.hf?`<span class="chip">${esc(h.hf)}</span>`:''}
@@ -1945,6 +1960,57 @@ document.getElementById('cableColours').addEventListener('change',e=>{
   const v=e.target.value.trim(); if(v) state.cableColours[d][f]=v; else delete state.cableColours[d][f];
   save(); setTimeout(renderAll,0);
 });
+// drag hang cards by their grip to reorder the stacks; cards fold to their title bars while dragging
+(function(){
+  const box=document.getElementById('hangs'); let drag=null, scrollT=null;
+  const clear=()=>box.querySelectorAll('.drop-before,.drop-after').forEach(e=>e.classList.remove('drop-before','drop-after'));
+  box.addEventListener('pointerdown',e=>{
+    const g=e.target.closest('[data-grip]'); if(!g || e.button>0) return;
+    e.preventDefault();
+    const card=g.closest('[data-h]');
+    drag={card,i:+card.dataset.h,x:e.clientX,y:e.clientY,started:false,ghost:null,target:null,after:false,id:e.pointerId};
+  });
+  const place=(x,y)=>{
+    drag.ghost.style.transform=`translate(${x+14}px,${y-20}px)`;
+    clear(); drag.target=null;
+    const cards=[...box.querySelectorAll('.hang')].filter(c=>c!==drag.card); if(!cards.length) return;
+    let t=cards.find(c=>{ const r=c.getBoundingClientRect(); return y<r.bottom; });
+    let after=false;
+    if(!t){ t=cards[cards.length-1]; after=true; }
+    else { const r=t.getBoundingClientRect(); after = y>r.top+r.height/2; }
+    drag.target=t; drag.after=after; t.classList.add(after?'drop-after':'drop-before');
+  };
+  window.addEventListener('pointermove',e=>{
+    if(!drag || e.pointerId!==drag.id) return;
+    if(!drag.started){ if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<5) return;
+      drag.started=true;
+      const h=state.hangs[drag.i];
+      const gh=document.createElement('div'); gh.className='hang-ghost'; gh.setAttribute('style',tapeVars(h));
+      gh.innerHTML=`${esc(h.name)} <small>${h.boxes.length}× ${esc([...new Set(h.boxes.map(b=>b.model))].join(' + '))}</small>`;
+      document.body.appendChild(gh); drag.ghost=gh;
+      box.classList.add('reordering'); drag.card.classList.add('dragging');
+      // keep the grabbed card under the pointer once everything folds up
+      const r=drag.card.getBoundingClientRect(); window.scrollBy(0, r.top+r.height/2-e.clientY);
+      scrollT=setInterval(()=>{ if(!drag) return; const m=70, y=drag.ly;
+        const v = y<m ? -Math.ceil((m-y)/4) : y>innerHeight-m ? Math.ceil((y-innerHeight+m)/4) : 0;
+        if(v){ window.scrollBy(0,v); place(drag.lx,drag.ly); } },16);
+    }
+    e.preventDefault(); drag.lx=e.clientX; drag.ly=e.clientY;
+    place(e.clientX,e.clientY);
+  },{passive:false});
+  const end=e=>{
+    if(!drag || (e && e.pointerId!==drag.id)) return;
+    const d=drag; drag=null; clearInterval(scrollT); clear();
+    if(d.ghost) d.ghost.remove();
+    box.classList.remove('reordering'); d.card.classList.remove('dragging');
+    if(!d.started || !d.target || e.type==='pointercancel') return;
+    const moved=state.hangs[d.i], rest=state.hangs.filter((_,k)=>k!==d.i);
+    let k=rest.indexOf(state.hangs[+d.target.dataset.h]); if(d.after) k++;
+    rest.splice(k,0,moved); state.hangs=rest; save(); renderAll();
+    const c=box.querySelector(`[data-h="${k}"]`); if(c){ c.scrollIntoView({block:'center'}); c.classList.add('just-moved'); setTimeout(()=>c.classList.remove('just-moved'),900); }
+  };
+  window.addEventListener('pointerup',end); window.addEventListener('pointercancel',end);
+})();
 // drag stickers in the preview to set their order (which rack and position each prints in); IP numbers don't change
 (function(){
   const box=document.getElementById('stickers'); let drag=null;
