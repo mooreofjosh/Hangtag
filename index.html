@@ -1127,9 +1127,9 @@ function renderStickers(){
   el.innerHTML=`<div class="stk-sheet size-${esc(o.size)}">`+strips.map((amps,si)=>`<div class="stk-strip">`+amps.map(a=>{
     const byH=[]; a.boxes.forEach(x=>{ let g=byH.find(g=>g.h===x.h); if(!g) byH.push(g={h:x.h,pos:[],models:new Set()}); g.pos.push(x.pos); g.models.add(x.b.model); });
     const one=byH.length===1, h0=byH[0].h;
-    // top: amp number on the left; title: stack name / cable number from the loom (e.g. "K2 L/1")
+    // top: amp number on the left; title: stack name - cable number from the loom (e.g. "K2 L-1")
     const band = `<div class="stk-band${one?'':' multi'}" style="${one?tapeVars(h0):''}"><span class="stk-amp">${a.ip}</span><span class="stk-model">${esc(a.amp)}</span></div>`;
-    const title = byH.map(g=>`${esc(g.h.name)}/${cable.get(a.ip+'|'+g.h.id)}`).join('<br>');
+    const title = byH.map(g=>`${esc(g.h.name)}-${cable.get(a.ip+'|'+g.h.id)}`).join('<br>');
     const boxes=byH.map(g=>`${[...g.models].map(esc).join(' + ')} <span>· ${one?'':esc(g.h.name)+' '}box${g.pos.length>1?'es':''} ${ranges(g.pos)}</span>`).join('<br>');
     return `<div class="stk">${band}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?'<div class="stk-ab"><div>A</div><div>B</div></div>':''}</div>`;
   }).join('')+`<div class="stk-foot"><span>${esc(state.project.name||'')}</span><span>Rack ${si+1}</span></div></div>`).join('')+'</div>';
