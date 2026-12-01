@@ -102,8 +102,15 @@
   .hidden-hang .hidden-name{font:800 22px/1 var(--display)}
   .tapes{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:-4px 0 14px}
   .tapes span{font-size:13px;color:var(--steel);margin-right:4px}
-  .tapes button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:var(--c);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
-  .tapes button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+  .tape-btn{display:inline-flex;align-items:center;gap:8px;font:600 14px var(--body);padding:5px 12px 5px 6px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}
+  .tape-btn:hover{background:#F2F4F6}
+  .tape-btn i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+  .tape-btn span{color:var(--steel);font-size:11px}
+  #tapePop{position:absolute;z-index:30;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(31,46,59,.2);width:250px}
+  #tapePresets{display:grid;grid-template-columns:repeat(5,32px);gap:8px;margin:6px 0 12px}
+  #tapePresets button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(0,0,0,.2);background:var(--c);cursor:pointer;padding:0}
+  #tapePresets button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+  #tapePop input[type=color]{width:40px;height:34px;padding:2px;border-radius:6px}
   .hang-body{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:16px}
   .hang-body svg{width:100%;height:auto;background:#F4F6F7;border:1px solid var(--line-soft);border-radius:10px}
   .boxes td{padding:5px 6px}
@@ -263,6 +270,14 @@
 </header>
 
 <div id="toast"></div>
+<div id="tapePop" class="no-print" hidden role="dialog" aria-label="Tape colour">
+  <div style="font-weight:700;margin-bottom:2px" id="tapeTitle">Tape colour</div>
+  <div class="small muted">Presets</div>
+  <div id="tapePresets"></div>
+  <div class="small muted" style="margin-bottom:4px">Or any colour</div>
+  <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap"><input type="color" id="tapeColour"><input id="tapeName" style="width:120px" placeholder="Name"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn small primary" id="tapeDone">Done</button></div>
+</div>
 <main>
 <!-- =============== TAB 1: IMPORT / INVENTORY =============== -->
 <section class="tab active" id="tab-import">
@@ -1029,7 +1044,9 @@ const mountChip = m => m==='flown'?'<span class="chip flown">Flown</span>':m==='
 const plural=(n,a,b)=>n+' '+(n===1?a:b);
 // ---------- Spike-tape colours: one per hang, carried onto its card, printout and dolly labels ----------
 const TAPES=[{n:'Red',c:'#D23B2C'},{n:'Blue',c:'#2C66CF'},{n:'Green',c:'#2B9459'},{n:'Orange',c:'#EC7A1C'},{n:'Violet',c:'#7A4FC6'},{n:'Yellow',c:'#F5C431',dark:1},{n:'Pink',c:'#DB4F93'},{n:'Teal',c:'#14918F'},{n:'White',c:'#FFFFFF',dark:1},{n:'Brown',c:'#8A5A35'}];
-function tapeOf(h){ if(h.tape==null||!TAPES[h.tape]) h.tape=Math.max(0,state.hangs.indexOf(h))%TAPES.length; return TAPES[h.tape]; }
+function tapeOf(h){
+  const cu=h.tapeCustom; if(cu && /^#[0-9a-f]{6}$/i.test(cu.c||'')) return {n:cu.n||'Custom', c:cu.c, dark:inkOn(cu.c)!=='#FFFFFF', custom:true};
+  if(h.tape==null||!TAPES[h.tape]) h.tape=Math.max(0,state.hangs.indexOf(h))%TAPES.length; return TAPES[h.tape]; }
 const tapeVars = h => { const t=tapeOf(h); return `--tape:${t.c};--tape-ink:${t.dark?'#1F2E3B':'#FFFFFF'}`; };
 
 // =====================================================================
@@ -1594,7 +1611,7 @@ function renderHangs(){
         <button class="btn small danger" data-act="del">Delete</button>
       </div>
       ${h.warnings?`<div class="msg warn" style="margin:0 0 12px"><b>Soundvision mechanical warning:</b> ${esc(h.warnings)}</div>`:''}
-      <div class="tapes"><span>Tape colour</span>${TAPES.map((t,ti)=>`<button type="button" data-tape="${ti}" style="--c:${t.c}" title="${t.n}" aria-label="${t.n} tape" aria-pressed="${h.tape===ti}"></button>`).join('')}<span style="margin-left:4px">${tapeOf(h).n}</span></div>
+      <div class="tapes"><span>Tape colour</span><button type="button" class="tape-btn" data-tapeopen="${hi}" title="Change the tape colour"><i style="background:${tapeOf(h).c}"></i>${esc(tapeOf(h).n)} <span aria-hidden="true">▾</span></button></div>
       <div class="row" style="margin-bottom:14px">
         <label class="f">Mount<select data-f="mount">
           <option value="flown" ${h.mount==='flown'?'selected':''}>Flown</option>
@@ -1825,7 +1842,7 @@ hangsEl.addEventListener('click',e=>{
   const card=e.target.closest('[data-h]'); if(!card) return;
   const i=+card.dataset.h, h=state.hangs[i];
   const a=e.target.dataset.act, ba=e.target.dataset.bact;
-  if(e.target.dataset.tape!=null){ h.tape=+e.target.dataset.tape; save(); renderAll(); return; }
+  const tb=e.target.closest('[data-tapeopen]'); if(tb){ openTapePop(+tb.dataset.tapeopen, tb); return; }
   if(a==='del'){ if(!armed(e.target,'Click again to delete')) return; state.hangs.splice(i,1); }
   else if(a==='hide') h.hidden=true;
   else if(a==='show') delete h.hidden;
@@ -1917,6 +1934,31 @@ document.getElementById('cableColours').addEventListener('change',e=>{
   window.addEventListener('pointerup',end); window.addEventListener('pointercancel',end);
   document.getElementById('btnStkOrderReset').addEventListener('click',()=>{ if(state.stickers) delete state.stickers.order; save(); renderStickers(); flash('Stickers are back in amp number order.'); });
 })();
+// tape colour window for a hang: presets plus any colour
+let tapeIdx=null;
+function openTapePop(hi, btn){
+  tapeIdx=hi; const h=state.hangs[hi], t=tapeOf(h), pop=document.getElementById('tapePop');
+  tapeTitle.textContent='Tape colour for '+h.name;
+  tapePresets.innerHTML=TAPES.map((x,i)=>`<button type="button" data-tp="${i}" style="--c:${x.c}" title="${x.n}" aria-label="${x.n}" aria-pressed="${!t.custom&&h.tape===i}"></button>`).join('');
+  tapeColour.value=t.c; tapeName.value=t.n;
+  pop.hidden=false;
+  const r=btn.getBoundingClientRect();
+  pop.style.left=Math.max(8,Math.min(r.left+window.scrollX, window.scrollX+document.documentElement.clientWidth-pop.offsetWidth-8))+'px';
+  pop.style.top=(r.bottom+window.scrollY+6)+'px';
+}
+function tapeChanged(){ save(); renderAll(); if(tapeIdx!=null){ const h=state.hangs[tapeIdx], t=tapeOf(h);
+  tapePresets.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(!t.custom&&h.tape===i))); } }
+document.getElementById('tapePresets').addEventListener('click',e=>{
+  const b=e.target.closest('[data-tp]'); if(!b||tapeIdx==null) return;
+  const h=state.hangs[tapeIdx]; h.tape=+b.dataset.tp; delete h.tapeCustom; tapeColour.value=TAPES[h.tape].c; tapeName.value=TAPES[h.tape].n; tapeChanged();
+});
+tapeColour.addEventListener('input',()=>{ if(tapeIdx==null) return; const h=state.hangs[tapeIdx];
+  const preset=TAPES.find(x=>x.n===tapeName.value); h.tapeCustom={c:tapeColour.value, n: (!tapeName.value.trim()||preset)?'Custom':tapeName.value.trim()}; tapeName.value=h.tapeCustom.n; tapeChanged(); });
+tapeName.addEventListener('change',()=>{ if(tapeIdx==null) return; const h=state.hangs[tapeIdx], t=tapeOf(h);
+  h.tapeCustom={c:t.c, n:tapeName.value.trim()||'Custom'}; tapeChanged(); });
+tapeDone.addEventListener('click',()=>{ document.getElementById('tapePop').hidden=true; tapeIdx=null; });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ document.getElementById('tapePop').hidden=true; tapeIdx=null; } });
+document.addEventListener('pointerdown',e=>{ const pop=document.getElementById('tapePop'); if(!pop.hidden && !pop.contains(e.target) && !e.target.closest('[data-tapeopen]')){ pop.hidden=true; tapeIdx=null; } });
 // click a sticker's band to change that amp's colour
 let acpIp=null, acpDef='';
 document.getElementById('stickers').addEventListener('click',e=>{
