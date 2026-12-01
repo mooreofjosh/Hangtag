@@ -24,7 +24,7 @@ Open `index.html` in Chrome, Edge, Safari or Firefox. There's nothing to install
 2. **Hangs & Angles:** check and edit anything the importer missed. Every field can be edited, and hangs can be added, duplicated, reordered, or **hidden** (left out of the inventory, amps, printout and labels without deleting them).
 3. **Amplifiers:** check the amplifier count, and enter how many boxes one amp drives for any model without a figure.
 4. **Dolly Labels:** set the boxes per dolly for each model, choose a label size (1, 2, 4 or 6 per A4 page) and print.
-5. **Printout:** print the prep sheet, or **Export for Google Sheets (CSV)**: one block per hang with frame and bottom height, front/rear/total weight, frame and bottom angle, array length and pickup hole, then `BAR | Type | Angle` starting with the fly bar and its hole (e.g. `K2 110` = K2 with Panflex 110°). Set how many hangs go across before the next band starts. In Google Sheets: File › Import › Upload.
+5. **Printout:** print the prep sheet, or **Export hang sheet** as an Excel file (opens in Google Sheets with File › Import, or in Excel) with outlined blocks, stack names in their tape colour and BAR numbers coloured by dolly. A plain **CSV** of the same sheet is also available: one block per hang with frame and bottom height, front/rear/total weight, frame and bottom angle, array length and pickup hole, then `BAR | Type | Angle` starting with the fly bar and its hole (e.g. `K2 110` = K2 with Panflex 110°). Set how many hangs go across before the next band starts. In Google Sheets: File › Import › Upload.
 
 Your current show is remembered in the browser. Use **Save project** and **Open project** to keep a show as a `.json` file or move it to another computer.
 
