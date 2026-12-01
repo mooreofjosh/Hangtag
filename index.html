@@ -173,6 +173,8 @@
   .stk:last-of-type{border-bottom:0}
   .stk-band{background:var(--tape);color:var(--tape-ink);font:900 calc(var(--w)*.13)/1.05 var(--display);padding:1.6mm 2mm;text-transform:none;word-break:break-word}
   .stk-band{border-bottom:.3mm solid #000}
+  .amp-col input[type=color]{width:30px;height:28px;padding:1px;border-radius:6px;vertical-align:middle}
+  .amp-col input{padding:4px 6px;font-size:13px;vertical-align:middle}
   .cable-sw input[type=color]{width:34px;height:32px;padding:2px;border-radius:6px}
   .stk-band{display:flex;justify-content:space-between;align-items:baseline;gap:1mm}
   .stk-amp{font:900 calc(var(--w)*.2)/1 var(--display)}
@@ -1113,12 +1115,17 @@ function renderAmps(){
   const A=ampAssign();
   ampNet.value=ampNet(); ampFirst.value=ampFirst();
   const CAB=ampCables(A.list);
-  ampList.innerHTML = A.list.length ? (A.short?`<div class="msg err" style="margin:0 0 12px"><b>Not enough addresses:</b> ${plural(A.short,'amp needs','amps need')} a number above 254. Lower the first amp number or use fewer amps.</div>`:'')+'<table><thead><tr><th>Amp</th><th>Cable</th><th>Amplifier</th><th>Boxes</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
+  ampList.innerHTML = A.list.length ? (A.short?`<div class="msg err" style="margin:0 0 12px"><b>Not enough addresses:</b> ${plural(A.short,'amp needs','amps need')} a number above 254. Lower the first amp number or use fewer amps.</div>`:'')+'<table><thead><tr><th>Amp</th><th>Cable &amp; colour</th><th>Amplifier</th><th>Boxes</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
     A.list.map(a=>{
       const byH={}; a.boxes.forEach(x=>{ (byH[x.h.name]=byH[x.h.name]||{h:x.h,pos:[]}).pos.push(x.pos); });
       const where=Object.values(byH).map(({h,pos})=>`<span style="${tapeVars(h)}"><span class="dot"></span> ${esc(h.name)}</span> <span class="muted">box${pos.length>1?'es':''} ${pos.join(', ')}</span>`).join('<br>');
       const warn = a.over ? `<span style="color:var(--red);font-weight:700">Over capacity: ${a.per} max</span>` : a.mixed ? `<span style="color:var(--red);font-weight:700">Mixed models</span>` : '';
-      return `<tr><td>${a.ip==null?'<b style="color:var(--red)">—</b>':`<b style="font-size:17px">${a.ip}</b><div class="small muted">${esc(fullIp(a.ip))}</div>`}</td><td class="small">${a.ip==null?'':[...new Set(a.boxes.map(x=>x.h))].map(h=>{ const k=CAB.get(a.ip+'|'+h.id), c=cableColour(k); return `<span style="white-space:nowrap"><span class="dot" style="--tape:${c.c}"></span> ${esc(h.name)}-${k} <span class="muted">${esc(c.name)}</span></span>`; }).join('<br>')}</td><td>${esc(a.label)}${a.auto?'':' <span class="chip unk">typed</span>'}</td><td class="small">${a.models.map(esc).join(' + ')}<br>${where}</td><td class="num">${a.boxes.length}${a.per?' / '+a.per:''}</td><td class="small">${warn}</td></tr>`;
+      return `<tr><td>${a.ip==null?'<b style="color:var(--red)">—</b>':`<b style="font-size:17px">${a.ip}</b><div class="small muted">${esc(fullIp(a.ip))}</div>`}</td><td class="small">${a.ip==null?'':(()=>{
+        const hs=[...new Set(a.boxes.map(x=>x.h))], ov=ampColourOverride(a.ip);
+        const first=cableColour(CAB.get(a.ip+'|'+hs[0].id)), cur=ov||first;
+        const names=hs.map(h=>`${esc(h.name)}-${CAB.get(a.ip+'|'+h.id)}`).join('<br>');
+        return `<div style="margin-bottom:4px">${names}</div><span class="amp-col" style="white-space:nowrap"><input type="color" data-ac="${a.ip}" value="${cur.c}" title="Colour for amp ${a.ip}"><input data-acn="${a.ip}" data-defname="${esc(first.name)}" value="${esc(cur.name)}" style="width:80px" title="Colour name printed on the sticker">${ov?` <button class="btn small" data-acr="${a.ip}" title="Back to the cable colour (${esc(first.name)})">↺</button> <span class="chip unk">custom</span>`:''}</span>`;
+      })()}</td><td>${esc(a.label)}${a.auto?'':' <span class="chip unk">typed</span>'}</td><td class="small">${a.models.map(esc).join(' + ')}<br>${where}</td><td class="num">${a.boxes.length}${a.per?' / '+a.per:''}</td><td class="small">${warn}</td></tr>`;
     }).join('')+'</tbody></table>' : '<p class="muted">No boxes have an amp yet. Set drive capacities above.</p>';
   ampByHang.innerHTML='<table><thead><tr><th>Hang</th><th>Boxes</th><th>'+(plan.perHang?'Amplifiers':'Amplifiers if on its own')+'</th></tr></thead><tbody>'+
     plan.byHang.map(({h,items})=>`<tr style="${tapeVars(h)}"><td><span class="dot"></span> <b>${esc(h.name)}</b></td><td>${items.map(i=>i.q+'× '+esc(i.m)).join(', ')}</td><td>${items.map(i=>i.n==null?`<span class="muted">${esc(i.m)}: not set</span>`:`${i.n}× ${esc(i.amp)}`).join(', ')}</td></tr>`).join('')+'</tbody></table>'+
@@ -1131,6 +1138,9 @@ function cableColour(k){
   const d=((k%10)+10)%10, o=(state.cableColours||{})[d]||{}, def=CABLE_DEFAULT[d];
   return {name:o.n||def[0], c:/^#[0-9a-f]{6}$/i.test(o.c||'')?o.c:def[1], digit:d};
 }
+// a colour you set for one amp (by its number) wins over the cable colour
+function ampColourOverride(ip){ const o=(state.ampColours||{})[ip]; return o && /^#[0-9a-f]{6}$/i.test(o.c||'') ? {name:o.n||'Custom', c:o.c, custom:true} : null; }
+function ampColourFor(ip, cableNo){ return ampColourOverride(ip) || cableColour(cableNo); }
 function inkOn(hex){ const n=parseInt(hex.slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255; return (0.299*r+0.587*g+0.114*b)/255>0.62?'#1F2E3B':'#FFFFFF'; }
 // cable number of each stack on each amp: a stack's amps numbered from its top box down
 function ampCables(list){
@@ -1167,7 +1177,7 @@ function renderCables(){
   el.innerHTML='<table><thead><tr><th>Hang</th><th class="num">Loom cables</th><th class="num">Links</th><th>Links by model</th><th>From each amp</th></tr></thead><tbody>'+
     rows.map(r=>`<tr style="${tapeVars(r.h)}"><td><span class="dot"></span> <b>${esc(r.h.name)}</b>${r.unassigned?`<div class="small" style="color:var(--red)">${plural(r.unassigned,'box has','boxes have')} no amp yet</div>`:''}</td>
       <td class="num"><b>${r.loom}</b></td><td class="num"><b>${r.linkTotal}</b></td><td class="small">${linksText(r.links)}</td>
-      <td class="small">${r.amps.map(x=>{ const c=cableColour(x.cable); return `<span style="white-space:nowrap"><span class="dot" style="--tape:${c.c}"></span> ${esc(r.h.name)}-${x.cable} · IP:${x.a.ip} · box${x.pos.length>1?'es':''} ${ranges(x.pos)} → ${plural(x.links,'link','links')}</span>`; }).join('<br>')}</td></tr>`).join('')+
+      <td class="small">${r.amps.map(x=>{ const c=ampColourFor(x.a.ip,x.cable); return `<span style="white-space:nowrap"><span class="dot" style="--tape:${c.c}"></span> ${esc(r.h.name)}-${x.cable} · IP:${x.a.ip} · box${x.pos.length>1?'es':''} ${ranges(x.pos)} → ${plural(x.links,'link','links')}</span>`; }).join('<br>')}</td></tr>`).join('')+
     `<tr><td><b>Total</b></td><td class="num"><b>${tot.loom}</b></td><td class="num"><b>${tot.linkTotal}</b></td><td class="small" colspan="2"><b>${linksText(tot.links)}</b></td></tr></tbody></table>`+
     (tot.unassigned?`<p class="small" style="color:var(--red);margin:8px 0 0">${plural(tot.unassigned,'box isn’t','boxes aren’t')} counted because ${tot.unassigned===1?'its model has':'their models have'} no drive capacity yet.</p>`:'')+
     '<p class="small muted" style="margin:8px 0 0">One loom cable runs from each amp up to the hang. Each further box on the same amp needs a link from the box above it, so an amp driving 3 boxes needs 1 loom cable and 2 links. Spares not included.</p>';
@@ -1193,7 +1203,8 @@ function renderStickers(){
     const one=byH.length===1, h0=byH[0].h;
     // top: amp number on the left; title: stack name - cable number from the loom (e.g. "K2 L-1")
     // band in the colour of the cable this amp feeds (a shared amp feeding cables of different colours gets stripes)
-    const cols=[...new Map(byH.map(g=>{ const c=cableColour(cable.get(a.ip+'|'+g.h.id)); return [c.c,c]; })).values()];
+    const ov=ampColourOverride(a.ip);
+    const cols= ov ? [ov] : [...new Map(byH.map(g=>{ const c=cableColour(cable.get(a.ip+'|'+g.h.id)); return [c.c,c]; })).values()];
     const bg = cols.length===1 ? cols[0].c : `linear-gradient(90deg,${cols.map((c,i)=>`${c.c} ${i*100/cols.length}% ${(i+1)*100/cols.length}%`).join(',')})`;
     const ink = inkOn(cols[0].c);
     const band = `<div class="stk-band" style="background:${bg};color:${ink}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${cols.map(c=>esc(c.name)).join(' / ')}</span></div>`;
@@ -1733,6 +1744,19 @@ document.getElementById('cableColours').addEventListener('change',e=>{
   state.cableColours=state.cableColours||{}; state.cableColours[d]=Object.assign({},state.cableColours[d]);
   const v=e.target.value.trim(); if(v) state.cableColours[d][f]=v; else delete state.cableColours[d][f];
   save(); setTimeout(renderAll,0);
+});
+document.getElementById('ampList').addEventListener('change',e=>{
+  const ipC=e.target.dataset.ac, ipN=e.target.dataset.acn; if(ipC==null && ipN==null) return;
+  const ip=ipC??ipN; state.ampColours=state.ampColours||{};
+  const row=e.target.closest('tr'), nameEl=row.querySelector('[data-acn]'), col=row.querySelector('[data-ac]').value;
+  let name=nameEl.value.trim();
+  if(ipC!=null && name===nameEl.dataset.defname) name='Custom';   // new colour, old cable name: don't print a wrong colour name
+  state.ampColours[ip]={c:col, n:name||'Custom'};
+  save(); setTimeout(renderAll,0);
+});
+document.getElementById('ampList').addEventListener('click',e=>{
+  const ip=e.target.dataset.acr; if(ip==null) return;
+  if(state.ampColours) delete state.ampColours[ip]; save(); renderAll(); flash(`Amp ${ip} is back to its cable colour.`);
 });
 document.getElementById('btnCableReset').addEventListener('click',()=>{ delete state.cableColours; save(); renderAll(); flash('Cable colours are back to the resistor colour code.'); });
 ['stkRack','stkSize','stkAB'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
