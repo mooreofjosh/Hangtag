@@ -293,7 +293,6 @@
     </div>
   </div>
 
-  <div class="kpis" id="kpis"></div>
 
   <div class="panel">
     <h2>PA inventory</h2>
@@ -1335,7 +1334,7 @@ function renderInventory(){
   const missingAll=[...new Set(all.flatMap(h=>h.boxes.map(b=>b.model)))].some(m=>!driveOf(m).per);
   const ampsAll=ampsFor(all), ampsShown=ampsFor(shown());
   const note=(n,word)=>hid.length&&n?`<div class="small muted">incl. ${n} hidden</div>`:'';
-  kpis.innerHTML=`
+  const kpEl=document.getElementById('kpis'); if(kpEl) kpEl.innerHTML=`
     <div class="kpi"><div class="v">${nBoxes(all)}</div><div class="l">Total boxes</div>${note(nBoxes(hid),'')}</div>
     <div class="kpi"><div class="v">${new Set(all.flatMap(h=>h.boxes.map(b=>b.model))).size}</div><div class="l">Box models</div></div>
     <div class="kpi"><div class="v">${all.length}</div><div class="l">Hangs / stacks</div>${note(hid.length,'')}</div>
