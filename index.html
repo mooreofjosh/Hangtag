@@ -172,7 +172,8 @@
   .stk{height:var(--h);overflow:hidden;display:flex;flex-direction:column;border-bottom:.8mm solid #000;break-inside:avoid;page-break-inside:avoid}
   .stk:last-of-type{border-bottom:0}
   .stk-band{background:var(--tape);color:var(--tape-ink);font:900 calc(var(--w)*.13)/1.05 var(--display);padding:1.6mm 2mm;text-transform:none;word-break:break-word}
-  .stk-band.multi{background:#1F2E3B;color:#fff;font-size:calc(var(--w)*.085)}
+  .stk-band{border-bottom:.3mm solid #000}
+  .cable-sw input[type=color]{width:34px;height:32px;padding:2px;border-radius:6px}
   .stk-band{display:flex;justify-content:space-between;align-items:baseline;gap:1mm}
   .stk-amp{font:900 calc(var(--w)*.2)/1 var(--display)}
   .stk-model{font:700 calc(var(--w)*.075)/1 var(--body);opacity:.9}
@@ -384,6 +385,10 @@
       <label class="small"><input type="checkbox" id="stkAB" checked> A | B boxes to write in</label>
       <button class="btn primary printBtn" data-print="stickers">Print amp stickers</button>
       <span class="small muted" style="max-width:52ch">One strip per rack, one section per amp, in amp number order. Stick each strip on the rack door beside its amps.</span>
+    </div>
+    <div class="no-print" style="margin:0 0 14px">
+      <div class="small" style="margin-bottom:6px"><b>Cable colours</b> <span class="muted">Each sticker is coloured like the cable it feeds: a stack’s cables are numbered from its top box down. Resistor colour code by default.</span> <button class="btn small" id="btnCableReset">Reset to resistor colours</button></div>
+      <div class="row" id="cableColours" style="gap:10px"></div>
     </div>
     <div id="stickers"></div>
   </div>
@@ -1099,16 +1104,40 @@ function renderAmps(){
     `<h3 style="margin-top:18px">Spares</h3><div class="row">${[...new Set([...Object.keys(plan.byAmp),...AMP_MODELS.filter(a=>plan.spares[a]>0)])].map(a=>`<label class="f">${esc(a)} spares<input type="number" min="0" max="20" data-spare="${esc(a)}" value="${plan.spares[a]||0}"></label>`).join('')||'<span class="muted small">Set drive capacities first.</span>'}</div>`;
   const A=ampAssign();
   ampNet.value=ampNet(); ampFirst.value=ampFirst();
-  ampList.innerHTML = A.list.length ? (A.short?`<div class="msg err" style="margin:0 0 12px"><b>Not enough addresses:</b> ${plural(A.short,'amp needs','amps need')} a number above 254. Lower the first amp number or use fewer amps.</div>`:'')+'<table><thead><tr><th>Amp</th><th>Amplifier</th><th>Boxes</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
+  const CAB=ampCables(A.list);
+  ampList.innerHTML = A.list.length ? (A.short?`<div class="msg err" style="margin:0 0 12px"><b>Not enough addresses:</b> ${plural(A.short,'amp needs','amps need')} a number above 254. Lower the first amp number or use fewer amps.</div>`:'')+'<table><thead><tr><th>Amp</th><th>Cable</th><th>Amplifier</th><th>Boxes</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
     A.list.map(a=>{
       const byH={}; a.boxes.forEach(x=>{ (byH[x.h.name]=byH[x.h.name]||{h:x.h,pos:[]}).pos.push(x.pos); });
       const where=Object.values(byH).map(({h,pos})=>`<span style="${tapeVars(h)}"><span class="dot"></span> ${esc(h.name)}</span> <span class="muted">box${pos.length>1?'es':''} ${pos.join(', ')}</span>`).join('<br>');
       const warn = a.over ? `<span style="color:var(--red);font-weight:700">Over capacity: ${a.per} max</span>` : a.mixed ? `<span style="color:var(--red);font-weight:700">Mixed models</span>` : '';
-      return `<tr><td>${a.ip==null?'<b style="color:var(--red)">—</b>':`<b style="font-size:17px">${a.ip}</b><div class="small muted">${esc(fullIp(a.ip))}</div>`}</td><td>${esc(a.label)}${a.auto?'':' <span class="chip unk">typed</span>'}</td><td class="small">${a.models.map(esc).join(' + ')}<br>${where}</td><td class="num">${a.boxes.length}${a.per?' / '+a.per:''}</td><td class="small">${warn}</td></tr>`;
+      return `<tr><td>${a.ip==null?'<b style="color:var(--red)">—</b>':`<b style="font-size:17px">${a.ip}</b><div class="small muted">${esc(fullIp(a.ip))}</div>`}</td><td class="small">${a.ip==null?'':[...new Set(a.boxes.map(x=>x.h))].map(h=>{ const k=CAB.get(a.ip+'|'+h.id), c=cableColour(k); return `<span style="white-space:nowrap"><span class="dot" style="--tape:${c.c}"></span> ${esc(h.name)}-${k} <span class="muted">${esc(c.name)}</span></span>`; }).join('<br>')}</td><td>${esc(a.label)}${a.auto?'':' <span class="chip unk">typed</span>'}</td><td class="small">${a.models.map(esc).join(' + ')}<br>${where}</td><td class="num">${a.boxes.length}${a.per?' / '+a.per:''}</td><td class="small">${warn}</td></tr>`;
     }).join('')+'</tbody></table>' : '<p class="muted">No boxes have an amp yet. Set drive capacities above.</p>';
   ampByHang.innerHTML='<table><thead><tr><th>Hang</th><th>Boxes</th><th>'+(plan.perHang?'Amplifiers':'Amplifiers if on its own')+'</th></tr></thead><tbody>'+
     plan.byHang.map(({h,items})=>`<tr style="${tapeVars(h)}"><td><span class="dot"></span> <b>${esc(h.name)}</b></td><td>${items.map(i=>i.q+'× '+esc(i.m)).join(', ')}</td><td>${items.map(i=>i.n==null?`<span class="muted">${esc(i.m)}: not set</span>`:`${i.n}× ${esc(i.amp)}`).join(', ')}</td></tr>`).join('')+'</tbody></table>'+
     (plan.perHang?'':'<p class="small muted" style="margin:8px 0 0">Small fills share amps, so the total can be lower than these added together.</p>');
+}
+// Cable colours by cable number in a stack's loom: resistor colour code (1 brown … 9 white, 10 black, 11 brown again…)
+const CABLE_DEFAULT={1:['Brown','#7B4A2A'],2:['Red','#D32F2F'],3:['Orange','#F57C00'],4:['Yellow','#FBC02D'],5:['Green','#2E7D32'],
+  6:['Blue','#1565C0'],7:['Violet','#7B1FA2'],8:['Grey','#8A8A8A'],9:['White','#FFFFFF'],0:['Black','#111111']};
+function cableColour(k){
+  const d=((k%10)+10)%10, o=(state.cableColours||{})[d]||{}, def=CABLE_DEFAULT[d];
+  return {name:o.n||def[0], c:/^#[0-9a-f]{6}$/i.test(o.c||'')?o.c:def[1], digit:d};
+}
+function inkOn(hex){ const n=parseInt(hex.slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255; return (0.299*r+0.587*g+0.114*b)/255>0.62?'#1F2E3B':'#FFFFFF'; }
+// cable number of each stack on each amp: a stack's amps numbered from its top box down
+function ampCables(list){
+  const cable=new Map();
+  for(const h of shown()){
+    list.filter(a=>a.ip!=null && a.boxes.some(x=>x.h===h))
+        .sort((a,b)=>Math.min(...a.boxes.filter(x=>x.h===h).map(x=>x.pos))-Math.min(...b.boxes.filter(x=>x.h===h).map(x=>x.pos)))
+        .forEach((a,i)=>cable.set(a.ip+'|'+h.id,i+1));
+  }
+  return cable;
+}
+function renderCableColours(){
+  const el=document.getElementById('cableColours'); if(!el) return;
+  el.innerHTML=[1,2,3,4,5,6,7,8,9,10].map(k=>{ const c=cableColour(k);
+    return `<label class="f cable-sw">Cable ${k}<span class="row" style="gap:4px;flex-wrap:nowrap"><input type="color" data-cd="${c.digit}" data-cf="c" value="${c.c}"><input data-cd="${c.digit}" data-cf="n" value="${esc(c.name)}" style="width:74px"></span></label>`; }).join('');
 }
 const ranges=ns=>{ const a=[...ns].sort((x,y)=>x-y), out=[]; for(let i=0;i<a.length;i++){ let j=i; while(j+1<a.length&&a[j+1]===a[j]+1) j++; out.push(j>i?a[i]+'–'+a[j]:String(a[i])); i=j; } return out.join(', '); };
 function renderStickers(){
@@ -1117,26 +1146,26 @@ function renderStickers(){
   const o=state.stickers; stkRack.value=o.rack; stkSize.value=o.size; stkAB.checked=o.ab!==false;
   const list=ampAssign().list.filter(a=>a.ip!=null);
   if(!list.length){ el.innerHTML='<p class="muted">No amps yet. Set drive capacities above.</p>'; return; }
-  const cable=new Map();
-  for(const h of shown()){
-    list.filter(a=>a.boxes.some(x=>x.h===h))
-        .sort((a,b)=>Math.min(...a.boxes.filter(x=>x.h===h).map(x=>x.pos))-Math.min(...b.boxes.filter(x=>x.h===h).map(x=>x.pos)))
-        .forEach((a,i)=>cable.set(a.ip+'|'+h.id,i+1));
-  }
+  const cable=ampCables(list);
+  renderCableColours();
   const per=Math.max(1,parseInt(o.rack)||3), strips=[];
   for(let i=0;i<list.length;i+=per) strips.push(list.slice(i,i+per));
   el.innerHTML=`<div class="stk-sheet size-${esc(o.size)}">`+strips.map((amps,si)=>`<div class="stk-strip">`+amps.map(a=>{
     const byH=[]; a.boxes.forEach(x=>{ let g=byH.find(g=>g.h===x.h); if(!g) byH.push(g={h:x.h,pos:[],models:new Set()}); g.pos.push(x.pos); g.models.add(x.b.model); });
     const one=byH.length===1, h0=byH[0].h;
     // top: amp number on the left; title: stack name - cable number from the loom (e.g. "K2 L-1")
-    const band = `<div class="stk-band${one?'':' multi'}" style="${one?tapeVars(h0):''}"><span class="stk-amp">${a.ip}</span><span class="stk-model">${esc(a.amp)}</span></div>`;
+    // band in the colour of the cable this amp feeds (a shared amp feeding cables of different colours gets stripes)
+    const cols=[...new Map(byH.map(g=>{ const c=cableColour(cable.get(a.ip+'|'+g.h.id)); return [c.c,c]; })).values()];
+    const bg = cols.length===1 ? cols[0].c : `linear-gradient(90deg,${cols.map((c,i)=>`${c.c} ${i*100/cols.length}% ${(i+1)*100/cols.length}%`).join(',')})`;
+    const ink = inkOn(cols[0].c);
+    const band = `<div class="stk-band" style="background:${bg};color:${ink}"><span class="stk-amp">${a.ip}</span><span class="stk-model">${cols.map(c=>esc(c.name)).join(' / ')}</span></div>`;
     const title = byH.map(g=>`${esc(g.h.name)}-${cable.get(a.ip+'|'+g.h.id)}`).join(one?'':' · ');
     // a shared amp (small fills) gets one compact line instead of a line per stack
     const allModels=[...new Set(byH.flatMap(g=>[...g.models]))];
     const boxes = one
       ? byH.map(g=>`${[...g.models].map(esc).join(' + ')} <span>· box${g.pos.length>1?'es':''} ${ranges(g.pos)}</span>`).join('<br>')
       : `${allModels.map(esc).join(' + ')} <span>· ${byH.every(g=>g.pos.length===1)?'1 box each':byH.map(g=>g.pos.length).join(' + ')+' boxes'}</span>`;
-    return `<div class="stk">${band}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?'<div class="stk-ab"><div>A</div><div>B</div></div>':''}</div>`;
+    return `<div class="stk">${band}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?'<div class="stk-ab"><div>A</div><div>B</div></div>':''}</div>`;
   }).join('')+`<div class="stk-foot"><span>${esc(state.project.name||'')}</span><span>Rack ${si+1}</span></div></div>`).join('')+'</div>';
 }
 function renderAll(){ renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); }
@@ -1660,6 +1689,13 @@ document.getElementById('btnAmpReset').addEventListener('click',e=>{
   if(!armed(e.target,'Click again to reset typed IPs')) return;
   state.hangs.forEach(h=>h.boxes.forEach(b=>delete b.ampIp)); save(); renderAll(); flash('All boxes are back on automatic amp IPs.');
 });
+document.getElementById('cableColours').addEventListener('change',e=>{
+  const d=e.target.dataset.cd, f=e.target.dataset.cf; if(d==null) return;
+  state.cableColours=state.cableColours||{}; state.cableColours[d]=Object.assign({},state.cableColours[d]);
+  const v=e.target.value.trim(); if(v) state.cableColours[d][f]=v; else delete state.cableColours[d][f];
+  save(); setTimeout(renderAll,0);
+});
+document.getElementById('btnCableReset').addEventListener('click',()=>{ delete state.cableColours; save(); renderAll(); flash('Cable colours are back to the resistor colour code.'); });
 ['stkRack','stkSize','stkAB'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
   state.stickers={rack:Math.max(1,parseInt(stkRack.value)||3), size:stkSize.value, ab:stkAB.checked}; save(); renderStickers();
 }));
