@@ -240,6 +240,13 @@
   body.print-only-stickers #tab-amps > .panel:not(#stickerPanel){display:none !important}
   body.print-only-stickers #stickerPanel{border:0;padding:0}
   body.print-only-stickers #stickerPanel h2{display:none}
+  .sheet-pick{margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft)}
+  .sheet-pick-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
+  .sheet-picks{display:flex;flex-wrap:wrap;gap:6px}
+  .sheet-picks label{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 8px;border:1px solid var(--line);border-radius:999px;font-size:13.5px;font-weight:600;cursor:pointer;user-select:none;background:#fff}
+  .sheet-picks label .dot{width:10px;height:10px;border-radius:50%;background:var(--tape);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+  .sheet-picks label:has(input:not(:checked)){color:var(--steel);background:#F2F4F6;text-decoration:line-through}
+  .sheet-picks input{margin:0}
   .subplan{width:100%;height:auto;display:block;margin:4px 0 2px;font-family:var(--body);break-inside:avoid;page-break-inside:avoid}
   .subplan .sp-d{font-weight:800;font-size:17px;fill:#1F2E3B} .subplan .sp-g{font-size:12px;fill:#5E6E7B}
   .subplan .sp-l{font-weight:700;font-size:13px;fill:#1F2E3B} .subplan .sp-m{font-size:11.5px;fill:#5E6E7B}
@@ -402,6 +409,11 @@
       <label><input type="checkbox" id="rIncDolly" checked> Dolly plan</label>
       <label><input type="checkbox" id="rIncCumul" checked> Site of each box</label>
       <label><input type="checkbox" id="rIncSubs" checked> Sub placement</label>
+    </div>
+    <div class="sheet-pick">
+      <div class="sheet-pick-h"><b>Stacks on the hang sheet</b> <span class="small muted" id="sheetPickCount"></span>
+        <button class="btn small" id="sheetAll" type="button">All</button><button class="btn small" id="sheetNone" type="button">None</button><button class="btn small" id="sheetFlown" type="button">Flown only</button><button class="btn small" id="sheetGround" type="button">Ground only</button></div>
+      <div class="sheet-picks" id="sheetPicks"></div>
     </div>
   </div>
   <div class="report" id="report"></div>
@@ -1832,7 +1844,16 @@ function subSpacingHtml(){
   return `<div class="subplace"><h3>Sub placement (ground)</h3>`+out.join('')+
     `<p class="small muted" style="margin:6px 0 0">Seen from above. Distances are centre to centre: from the centre of the stage to the centre of the first block, then from each block’s centre to the next. The small figure under each distance is the gap between the boxes, as a check (≈ where the block size is the HANGTAG default rather than from Soundvision).${skipped.length?` ${skipped.map(esc).join(', ')} ${skipped.length>1?'aren’t':'isn’t'} in a line across the stage, so ${skipped.length>1?'they’re':'it’s'} not included.`:''}</p></div>`;
 }
+// which stacks go on the exported hang sheet: everything shown, minus the ones unticked (kept by id)
+const sheetHangs = () => shown().filter(h=>!(state.sheetOff||[]).includes(h.id));
+function renderSheetPicks(){
+  const el=document.getElementById('sheetPicks'); if(!el) return;
+  const hs=shown(), off=state.sheetOff||[];
+  el.innerHTML=hs.map(h=>`<label style="${tapeVars(h)}"><input type="checkbox" data-sheet="${h.id}" ${off.includes(h.id)?'':'checked'}><span class="dot"></span>${esc(h.name)}</label>`).join('') || '<span class="small muted">Load a show first.</span>';
+  sheetPickCount.textContent = hs.length ? `${sheetHangs().length} of ${hs.length}` : '';
+}
 function renderReport(){
+  renderSheetPicks();
   const p=state.project, {boxes,rig}=inventory(), o=state.report;
   rIncDiagram.checked=o.diagram; rIncDolly.checked=o.dolly; rIncCumul.checked=o.cumul; rIncSubs.checked=o.subs!==false;
   let h=`<div class="rep-brand">${LOGO_SVG}HANGTAG</div><h1>${esc(p.name||'PA Prep Sheet')}</h1>
@@ -2288,7 +2309,7 @@ function csvCell(v){ v=v==null?'':String(v); return /[",\n\r]/.test(v) ? '"'+v.r
 // The hang sheet as a grid of cells with styles; CSV uses the values, Excel also the styles.
 const DOLLY_FILLS=['#D8CBA0','#E8483B','#F5A623','#F2E15B','#4CAF50','#3F7FDB','#9B59B6','#E05A9A'];
 function buildGrid(){
-  const hangs=shown(), across=Math.max(1,parseInt(csvAcross.value)||1);
+  const hangs=sheetHangs(), across=Math.max(1,parseInt(csvAcross.value)||1);
   // BAR numbers take the colour of the amp each box is on (its cable colour, or the colour set for that amp)
   const AA=ampAssign(), CABS=ampCables(AA.list);
   const ampFill=(h,b)=>{ const e=AA.byBox.get(b); if(!e||e.ip==null) return null;
@@ -2420,12 +2441,23 @@ function buildXlsx(){
     F('xl/styles.xml',styles)
   ]);
 }
+document.getElementById('sheetPicks').addEventListener('change',e=>{
+  const id=e.target.dataset.sheet; if(!id) return;
+  const off=new Set(state.sheetOff||[]); if(e.target.checked) off.delete(id); else off.add(id);
+  state.sheetOff=[...off]; save(); renderSheetPicks();
+});
+sheetAll.onclick=()=>{ state.sheetOff=[]; save(); renderSheetPicks(); };
+sheetNone.onclick=()=>{ state.sheetOff=shown().map(h=>h.id); save(); renderSheetPicks(); };
+sheetFlown.onclick=()=>{ state.sheetOff=shown().filter(h=>h.mount!=='flown').map(h=>h.id); save(); renderSheetPicks(); };
+sheetGround.onclick=()=>{ state.sheetOff=shown().filter(h=>h.mount!=='ground').map(h=>h.id); save(); renderSheetPicks(); };
 document.getElementById('btnCsv').onclick=()=>{
   if(!shown().length){ flash('Load a show first.'); return; }
+  if(!sheetHangs().length){ flash('Tick at least one stack for the hang sheet.'); return; }
   offerFile(fileBase()+' - hang sheet.csv', '﻿'+buildCsv());
 };
 document.getElementById('btnXlsx').onclick=()=>{
   if(!shown().length){ flash('Load a show first.'); return; }
+  if(!sheetHangs().length){ flash('Tick at least one stack for the hang sheet.'); return; }
   offerFile(fileBase()+' - hang sheet.xlsx', buildXlsx());
 };
 // ---------- Hosted-viewer helpers: confirm, downloads, printing ----------
