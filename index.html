@@ -146,6 +146,9 @@
   .label table td:first-child{white-space:nowrap}
   .label table td.pf{font-weight:700;white-space:nowrap}
   .label table tr.link td{background:var(--signal-tint)}
+  .label table tr.card td{background:#FBE3E0}
+  .l-card{color:#B93A2E;white-space:nowrap}
+  .l-group{font-size:13px;font-weight:600;opacity:.85;margin-top:3px}
   .l-foot{margin-top:auto;padding-top:8px;font-size:12px;color:var(--steel);display:flex;justify-content:space-between;align-items:center;gap:8px}
   .l-foot svg{width:16px;height:16px;vertical-align:-3px;margin-right:5px}
   .label.size-full .l-hang{font-size:72px} .label.size-full .l-dolly{font-size:48px}
@@ -663,17 +666,21 @@ function parseSvReport(lines){
   // box table columns, read from each table's heading row (layouts differ between reports)
   const COLS=[['angle',/\bAngles?\b/i],['site',/\bSite\b/i],['top',/\bTop Z\b/i],['bottom',/\bBottom Z\b/i],['panflex',/\bPanflex\b/i]];
   const readCols=L=>COLS.map(([k,re])=>[k,L.search(re)]).filter(x=>x[1]>=0).sort((a,b)=>a[1]-b[1]).map(x=>x[0]);
-  const hangs=[];
+  const hangs=[]; const meta={};
+  let groups=[], lastWasGroup=false;   // groups nest: a "1. Group" straight after a group heading is inside it
   const finish=()=>{
     if(!h) return;
     if(table && table.length){
-      const hasAngles = cols && cols.includes('angle') && table.every(r=>r.angle!=null);
+      // box 1's Angles cell can be blank (no angle to a bumper): it is then 0
+      const hasAngles = cols && cols.includes('angle') && table.slice(1).every(r=>r.angle!=null);
       h.angleFromReport=!!hasAngles;
       table.forEach((r,i)=>{
         // with an Angles column, box 1's value is its angle to the fly bar and the rest are inter-box angles;
         // otherwise work the angles out from the change in site between boxes
-        const ang = h.layout==='horizontal' ? 0 : hasAngles ? r.angle : i===0 ? 0 : Math.round((table[i-1].site - r.site)*100)/100;
-        h.boxes.push({model:r.type, angle:ang, panflex:r.pf||'', note:''});
+        const ang = h.layout==='horizontal' ? 0 : hasAngles ? (r.angle==null?0:r.angle) : i===0 ? 0 : Math.round((table[i-1].site - r.site)*100)/100;
+        // "KS28_C": a KS28 set up cardioid, i.e. turned to face the back
+        const card=/_C$/i.test(r.type), model=card? r.type.replace(/_C$/i,'') : r.type;
+        h.boxes.push({model, angle:ang, panflex:r.pf||'', note: card?'Cardioid: faces the back':'', cardioid:card||undefined, svNum:r.svNum});
       });
       if(h.svBoxKg && new Set(h.boxes.map(b=>b.model)).size===1){
         const m=h.boxes[0].model, per=Math.round(h.svBoxKg/h.boxes.length*10)/10;
@@ -688,8 +695,14 @@ function parseSvReport(lines){
     const L=raw.trim(); let m;
     if((m=L.match(/^Distance unit:\s*(\S+)/i))){ distF=/^f/i.test(m[1])?0.3048:1; continue; }
     if((m=L.match(/^Weight unit:\s*(\S+)/i))){ wF=/^lb/i.test(m[1])?0.4536:1; continue; }
-    if((m=L.match(/^\d+\.\s*Group:\s*(.+)$/i))){ finish(); group=m[1].trim(); continue; }
-    if((m=L.match(/^\d+\.\s*Source:\s*(.+)$/i))){ finish(); h=newHang(m[1].trim()); h.group=group; h.mount='unknown'; h.notesList=[]; mode='phys'; continue; }
+    if((m=L.match(/^File name:\s*(.+)$/i))){ meta.file=m[1].trim(); continue; }
+    if((m=L.match(/^Date:\s*(\d{4})[\/.-](\d{1,2})[\/.-](\d{1,2})/i))){ meta.date=m[1]+'-'+m[2].padStart(2,'0')+'-'+m[3].padStart(2,'0'); continue; }
+    if((m=L.match(/^(\d+)\.\s*Group:\s*(.+)$/i))){
+      finish(); const num=+m[1], name=m[2].trim().replace(/[\\\/]+$/,'').trim();
+      if(lastWasGroup && num===1) groups.push({num,name});
+      else { let k=groups.length-1; while(k>=0 && groups[k].num!==num-1) k--; groups = k<0 ? [{num,name}] : groups.slice(0,k).concat({num,name}); }
+      group=groups.map(g=>g.name).join(' › '); lastWasGroup=true; continue; }
+    if((m=L.match(/^\d+\.\s*Source:\s*(.+)$/i))){ finish(); lastWasGroup=false; h=newHang(m[1].trim()); h.group=group; h.mount='unknown'; h.notesList=[]; mode='phys'; continue; }
     if(!h) continue;
     if(/^\d+\.\s*\d+\.\s*Acoustic configuration/i.test(L)){ mode='acoustic'; table=table||[]; continue; }
     if(mode==='acoustic') continue;
@@ -700,7 +713,11 @@ function parseSvReport(lines){
     if((m=L.match(/^Configuration:\s*(.+)$/i))){
       const v=m[1].toLowerCase(); h.config=m[1].trim();
       h.mount=/stack|ground|floor/.test(v)?'ground':/flown|fly|hang/.test(v)?'flown':'unknown';
-      h.layout=/horizontal/.test(v)?'horizontal':'vertical'; continue; }
+      h.layout=/horizontal/.test(v)?'horizontal':'vertical';
+      const hf=v.match(/\bhf (left|right|up|down)\b/); if(hf) h.hf='HF '+hf[1];
+      continue; }
+    if((m=L.match(/^#\s*fixations:\s*(\d+)/i))){ h.notesList.push(plural(+m[1],'fixation point','fixation points')); continue; }
+    if(/fixation position/i.test(L)) continue;
     // "L2-BAR hole A": the letter is the bar's orientation (A = normal, B = reversed)
     if((m=L.match(/^Bumper:\s*(.+)$/i))){ const b=m[1].trim(), hm=b.match(/^(.*?)\s+hole\s+(\S+)\s*$/i);
       if(hm){ h.bumper=hm[1]; const o=hm[2].toUpperCase(); h.orientation = o==='A'?'Normal (front)' : o==='B'?'Reversed (rear)' : 'Hole '+hm[2]; } else h.bumper=b; continue; }
@@ -720,11 +737,14 @@ function parseSvReport(lines){
     if(/^Mechanical warnings:?$/i.test(L)){ mode='warn'; continue; }
     if(/^#\s*Type\b/i.test(L)){ if(!table){ table=[]; cols=readCols(L); } continue; }   // a repeated heading after a page break continues the same table
     if(table && (m=L.match(/^#(\d+)\s+(.+)$/))){
+      const svNum=+m[1];
       const tok=m[2].split(' ');
       let i=0; const type=[]; while(i<tok.length && !/^-?\d+([.,]\d+)?$/.test(tok[i])) type.push(tok[i++]);
       const nums=[]; while(i<tok.length && /^-?\d+([.,]\d+)?$/.test(tok[i])) nums.push(n(tok[i++]));
       const numCols=(cols||['site','top','bottom']).filter(c=>c!=='panflex');
-      const row={type:type.join(' ')}; numCols.forEach((c,j)=>{ row[c]=nums[j]!=null?nums[j]:null; });
+      // blank cells come first in a row (e.g. box 1's Angles), so line the numbers up from the right
+      const off=Math.max(0,numCols.length-nums.length);
+      const row={type:type.join(' '), svNum}; numCols.forEach((c,j)=>{ const v=nums[j-off]; row[c]= j>=off && v!=null ? v : null; });
       row.site = row.site==null?0:row.site;
       row.pf = (!cols||cols.includes('panflex')) ? tok.slice(i).join(' ').trim() : '';
       table.push(row);
@@ -732,11 +752,19 @@ function parseSvReport(lines){
     }
   }
   finish();
+  // drop a root group shared by every source (e.g. "All")
+  const roots=new Set(hangs.map(h=>(h.group||'').split(' › ')[0]));
+  if(roots.size===1 && hangs.every(h=>(h.group||'').includes(' › '))) hangs.forEach(h=>{ h.group=h.group.split(' › ').slice(1).join(' › '); });
+  // the same source name in two groups: add the group so labels can be told apart
+  const cnt={}; hangs.forEach(h=>cnt[h.name]=(cnt[h.name]||0)+1);
+  hangs.forEach(h=>{ if(cnt[h.name]>1 && h.group) h.name=h.name+' ('+h.group.split(' › ').pop()+')'; });
+  hangs.meta=meta;
   hangs.forEach(h=>{
     if(h.pickups){ const f=h.pickups.front, r=h.pickups.rear; h.hole = f&&r ? f+' front, '+r+' rear' : (f||r||''); delete h.pickups; }
     const parts=[];
     if(h.group) parts.push('Group: '+h.group);
     if(h.config) parts.push(h.config);
+    if(h.boxes.some(b=>b.cardioid)) parts.push(plural(h.boxes.filter(b=>b.cardioid).length,'cardioid box','cardioid boxes')+' (facing the back)');
     if(h.motors) parts.push(plural(h.motors,'motor','motors'));
     parts.push(...h.notesList);
     if(h.azimuth) parts.push('Azimuth '+h.azimuth+'°');
@@ -757,7 +785,9 @@ async function importReport(file, buf){
   if(!found.length){ msg.innerHTML='<div class="msg err"><b>The report opened, but no boxes were listed under its sources.</b> Check the raw data explorer below.</div>'; return; }
   if(appendImport.checked) state.hangs.push(...found); else state.hangs=found;
   state.project.source=file.name;
-  if(!state.project.name) state.project.name=file.name.replace(/\.[^.]+$/,'').replace(/^soundvision_report_?/i,'Soundvision report ');
+  const meta=found.meta||{};
+  if(!state.project.name) state.project.name = meta.file ? meta.file.replace(/\.xmlp?$/i,'') : file.name.replace(/\.[^.]+$/,'').replace(/^soundvision_report_?/i,'Soundvision report ');
+  if(meta.date) state.project.date=meta.date;
   const nb=found.reduce((a,h)=>a+h.boxes.length,0);
   const warn=found.filter(h=>h.warnings).length;
   msg.innerHTML=`<div class="msg ok">Imported <b>${plural(found.length,'hang','hangs')}</b> with <b>${plural(nb,'box','boxes')}</b> from the Soundvision report.</div>`+
@@ -816,7 +846,7 @@ function inventory(){
   const boxes={}, rig={};
   for(const h of state.hangs){
     for(const b of h.boxes){ const m=b.model||'?'; boxes[m]=(boxes[m]||0)+1; }
-    if(h.bumper){ rig[h.bumper]=(rig[h.bumper]||0)+1; }
+    if(h.bumper){ for(const part of String(h.bumper).split('+')){ const m=part.trim().match(/^(\d+)\s*x\s*(.+)$/i), q=m?+m[1]:1, item=(m?m[2]:part).trim().replace(/^MBAR$/i,'M-BAR'); if(item) rig[item]=(rig[item]||0)+q; } }   // "K2-BUMP + 1xK2-BAR" → 1 K2-BUMP, 1 K2-BAR
   }
   return {boxes,rig};
 }
@@ -981,7 +1011,8 @@ function renderInventory(){
   for(const [m,q] of Object.entries(boxes).sort((a,b)=>b[1]-a[1])){
     const where=state.hangs.filter(h=>h.boxes.some(b=>b.model===m)).map(h=>`${esc(h.name)} ×${h.boxes.filter(b=>b.model===m).length}`).join(', ');
     const d=state.hangs.reduce((a,h)=>a+dolliesFor(h).filter(x=>x.model===m).length,0);
-    html+=`<tr><td><b>${esc(m)}</b></td><td class="num"><b>${q}</b></td><td class="small">${where}</td><td class="num">${perDolly(m)}</td><td class="num">${d}</td></tr>`;
+    const nCard=state.hangs.reduce((a,h)=>a+h.boxes.filter(b=>b.model===m&&b.cardioid).length,0);
+    html+=`<tr><td><b>${esc(m)}</b>${nCard?`<div class="small muted">${nCard} set cardioid</div>`:''}</td><td class="num"><b>${q}</b></td><td class="small">${where}</td><td class="num">${perDolly(m)}</td><td class="num">${d}</td></tr>`;
   }
   html+='</tbody></table>';
   const pfRows=pfTable();
@@ -992,7 +1023,7 @@ function renderInventory(){
   }
   if(Object.keys(rig).length){
     html+='<h3 style="margin-top:14px">Fly bars / bumpers</h3><table><thead><tr><th>Item</th><th class="num">Qty</th><th>Used in</th></tr></thead><tbody>';
-    for(const [m,q] of Object.entries(rig)) html+=`<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td><td class="small">${state.hangs.filter(h=>h.bumper===m).map(h=>esc(h.name)).join(', ')}</td></tr>`;
+    for(const [m,q] of Object.entries(rig)) html+=`<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td><td class="small">${state.hangs.filter(h=>h.bumper && String(h.bumper).replace(/MBAR/i,'M-BAR').split('+').some(p=>p.trim().replace(/^\d+\s*x\s*/i,'')===m)).map(h=>esc(h.name)).join(', ')}</td></tr>`;
     html+='</tbody></table>';
   }
   document.getElementById('inventory').innerHTML=html;
@@ -1009,7 +1040,10 @@ const SPEC_DEFAULTS={
   'A10 Wide':{h:270,d:380,kg:18}, 'A10 Focus':{h:270,d:380,kg:18}, 'A10':{h:270,d:380,kg:18},
   // estimates: L2/L2D sizes from Soundvision report extents, weight = report enclosure total split evenly; X8i from report dimensions
   'L2':{h:1100,d:600,kg:153.5,w:1350,est:1}, 'L2D':{h:1100,d:600,kg:153.5,w:1350,est:1},
-  'X8i':{h:480,d:220,kg:10.8,w:240,est:1}, 'X8':{h:480,d:220,kg:10.8,w:240,est:1}
+  'X8i':{h:480,d:220,kg:10.8,w:240,est:1}, 'X8':{h:480,d:220,kg:10.8,w:240,est:1},
+  // estimates from Soundvision report dimensions and weights
+  'SYVA':{h:1300,d:220,kg:21,w:140,est:1}, 'SYVA LOW':{h:335,d:350,kg:29,w:850,est:1},
+  'ARCS WIDE':{h:360,d:420,kg:36,w:760,est:1}, 'ARCS FOCUS':{h:360,d:420,kg:36,w:760,est:1}
 };
 const SPEC_FALLBACK={h:350,d:500,kg:50};
 function specOf(model){
@@ -1030,6 +1064,7 @@ const LOOKS={
   A10:{fam:'a',splay:15}, A10WIDE:{fam:'a',splay:15}, A10FOCUS:{fam:'a',splay:15}, A10I:{fam:'a',splay:15},
   L2:{fam:'l2',splay:3,curve:.03}, L2D:{fam:'l2',splay:8,curve:.07},
   X4I:{fam:'x'}, X6I:{fam:'x'}, X8:{fam:'x'}, X8I:{fam:'x'}, X12:{fam:'x'}, X12I:{fam:'x'}, X15:{fam:'x'}, X15HIQ:{fam:'x'}, X15I:{fam:'x'}, '5XT':{fam:'x'},
+  SYVA:{fam:'x'}, ARCSWIDE:{fam:'a',splay:4}, ARCSFOCUS:{fam:'a',splay:4}, ARCSII:{fam:'a',splay:4}, ARCS:{fam:'a',splay:4},
   KS28:{fam:'sub',drivers:2}, KS21:{fam:'sub',drivers:1}, KS21I:{fam:'sub',drivers:1}, SB28:{fam:'sub',drivers:2}, SB18:{fam:'sub',drivers:1},
   SB18I:{fam:'sub',drivers:1}, SB10I:{fam:'sub',drivers:1}, SB15M:{fam:'sub',drivers:1}, KS1:{fam:'sub',drivers:1}, SYVASUB:{fam:'sub',drivers:1}, SYVALOW:{fam:'sub',drivers:1}
 };
@@ -1088,6 +1123,13 @@ function drawBoxFront(model,W,H,gid){
   return s;
 }
 
+// the back of a box, for cardioid boxes turned round in a side-by-side array
+function drawBoxBack(W,H){
+  const s=Math.min(W,H);
+  return `<rect x="0" y="0" width="${W.toFixed(1)}" height="${H.toFixed(1)}" rx="2" fill="#3A4855" stroke="${BOXC.edge}" stroke-width=".9"/>`+
+    `<rect x="${(W*.2).toFixed(1)}" y="${(H*.2).toFixed(1)}" width="${(W*.6).toFixed(1)}" height="${(H*.6).toFixed(1)}" rx="2" fill="none" stroke="#5A6A78" stroke-width="1"/>`+
+    `<path d="M${(W*.5+s*.18).toFixed(1)} ${(H*.5-s*.12).toFixed(1)} A${(s*.2).toFixed(1)} ${(s*.2).toFixed(1)} 0 1 0 ${(W*.5+s*.2).toFixed(1)} ${(H*.5+s*.06).toFixed(1)}" fill="none" stroke="#F5C431" stroke-width="1.6"/>`;
+}
 // Geometry in metres. Origin = front top corner of box 1; x forward (toward audience), y down.
 // Boxes hinge at the front, as real line-array cabinets do; their tapered backs close up as the angle grows.
 function hangGeom(h){
@@ -1135,7 +1177,8 @@ function hangSVG(h, w=170){
     let x=12; const items=dims.map(([wmm,hmm],i)=>{ const W=wmm/1000*S, H=hmm/1000*S, it={x,W,H,i}; x+=W+gap; return it; });
     const Hmax=Math.max(...items.map(i=>i.H)), Wtot=Math.max(x+10,190), Htot=Hmax+44;
     let s=`<svg viewBox="0 0 ${Wtot.toFixed(0)} ${Htot.toFixed(0)}" xmlns="http://www.w3.org/2000/svg" style="max-width:${w}px">${svgDefs(gid)}`;
-    items.forEach(({x,W,H,i})=>{ const y=12+Hmax-H; s+=`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">${drawBoxFront(h.boxes[i].model,W,H,gid)}</g><text x="${(x+W/2).toFixed(1)}" y="${(y+H+11).toFixed(1)}" text-anchor="middle" font-size="9" fill="#5E6E7B" font-family="sans-serif">${i+1}</text>`; });
+    items.forEach(({x,W,H,i})=>{ const y=12+Hmax-H, card=h.boxes[i].cardioid;
+      s+=`<g transform="translate(${x.toFixed(1)},${y.toFixed(1)})">${card?drawBoxBack(W,H):drawBoxFront(h.boxes[i].model,W,H,gid)}</g><text x="${(x+W/2).toFixed(1)}" y="${(y+H+11).toFixed(1)}" text-anchor="middle" font-size="9" fill="${card?'#B93A2E':'#5E6E7B'}" font-weight="${card?700:400}" font-family="sans-serif">${i+1}${card?' C':''}</text>`; });
     if(h.mount==='ground') s+=`<line x1="5" y1="${(12+Hmax+1.5).toFixed(1)}" x2="${(Wtot-5).toFixed(1)}" y2="${(12+Hmax+1.5).toFixed(1)}" stroke="#8A9AA6" stroke-width="3"/>`;
     s+=`<text x="12" y="${(Htot-5).toFixed(1)}" font-size="10" fill="#5E6E7B" font-family="sans-serif">Side by side, front view${h.svTotalKg?' · '+h.svTotalKg+' kg':''}</text>`;
     return s+'</svg>';
@@ -1150,7 +1193,8 @@ function hangSVG(h, w=170){
   let s=`<svg viewBox="0 0 ${W.toFixed(0)} ${H.toFixed(0)}" xmlns="http://www.w3.org/2000/svg" style="max-width:${w}px">${svgDefs(gid)}`;
   g.polys.forEach(q=>{
     const [x,y]=T(q.p[0]);
-    s+=`<g transform="translate(${f(x)},${f(y)}) rotate(${q.ang.toFixed(2)})">${drawBoxSide(q.model,q.H*S,q.D*S,gid)}</g>`;
+    const flip=h.boxes[q.i]&&h.boxes[q.i].cardioid ? ` translate(${f(-q.D*S)},0) scale(-1,1)` : '';
+    s+=`<g transform="translate(${f(x)},${f(y)}) rotate(${q.ang.toFixed(2)})${flip}">${drawBoxSide(q.model,q.H*S,q.D*S,gid)}</g>`;
   });
   if(!ground){
     // fly bar sits on box 1, hinged at its front: tilted up from box 1 by box 1's angle; pickup line hangs straight down to it
@@ -1201,7 +1245,7 @@ function renderHangs(){
     return `<div class="panel hang" data-h="${hi}" style="${tapeVars(h)}">
       <div class="hang-head">
         <input class="name" data-f="name" value="${esc(h.name)}" aria-label="Hang name">
-        ${mountChip(h.mount)}
+        ${h.group?`<span class="chip">${esc(h.group)}</span>`:''}${mountChip(h.mount)}${h.hf?`<span class="chip">${esc(h.hf)}</span>`:''}
         <button class="btn small" data-act="up" aria-label="Move up">↑</button><button class="btn small" data-act="down" aria-label="Move down">↓</button>
         <button class="btn small" data-act="dup">Duplicate</button>
         <button class="btn small danger" data-act="del">Delete</button>
@@ -1313,12 +1357,14 @@ function renderDolly(){
       const dPF=dl.boxes.some(b=>b.panflex);
       const rows=dl.boxes.map((b,j)=>{
         const link = j===0 && b.pos>1;
-        if(h.layout==='horizontal') return `<tr><td>Box ${b.pos}</td><td>${esc(b.model)}</td><td class="small">side by side</td>${dPF?`<td class="pf">${b.panflex?'PF '+esc(b.panflex):'—'}</td>`:''}<td class="ang">—</td></tr>`;
-        return `<tr class="${link?'link':''}"><td>Box ${b.pos}</td><td>${esc(b.model)}</td><td class="small">${link?'↑ box '+(b.pos-1)+', dolly above':b.pos===1?(h.mount==='ground'?(h.bumper?'to base':'top box'):'to fly bar'):'to box '+(b.pos-1)}</td>${dPF?`<td class="pf">${b.panflex?(b.panflex.includes('|')?'PF<br>'+b.panflex.split('|').map(x=>esc(x.trim())).join('<br>'):'PF '+esc(b.panflex)):'—'}</td>`:''}<td class="ang">${fmtA(b.angle)}</td></tr>`;
+        const bn=`Box ${b.pos}${b.svNum&&b.svNum!==b.pos?` <span class="small muted">(#${b.svNum})</span>`:''}`;
+        const card=b.cardioid?`<b class="l-card">↺ Cardioid: faces back</b><br>`:'';
+        if(h.layout==='horizontal') return `<tr class="${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}side by side</td>${dPF?`<td class="pf">${b.panflex?'PF '+esc(b.panflex):'—'}</td>`:''}<td class="ang">—</td></tr>`;
+        return `<tr class="${link?'link':''} ${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}${link?'↑ box '+(b.pos-1)+', dolly above':b.pos===1?(h.mount==='ground'?(h.bumper?'to base':'top box'):'to fly bar'):'to box '+(b.pos-1)}</td>${dPF?`<td class="pf">${b.panflex?(b.panflex.includes('|')?'PF<br>'+b.panflex.split('|').map(x=>esc(x.trim())).join('<br>'):'PF '+esc(b.panflex)):'—'}</td>`:''}<td class="ang">${fmtA(b.angle)}</td></tr>`;
       }).join('');
-      const mountTxt=h.mount==='flown'?'Flown':h.mount==='ground'?'Ground stack':'Not set';
+      const mountTxt=(h.mount==='flown'?'Flown':h.mount==='ground'?'Ground stack':'Not set')+(h.hf?', '+esc(h.hf):'');
       out+=`<div class="label size-${d.labelSize}" style="${tapeVars(h)}">
-        <div class="l-band"><div class="l-hang">${esc(h.name)}</div><div class="l-dolly">Dolly ${i+1} of ${ds.length}</div></div>
+        <div class="l-band"><div><div class="l-hang">${esc(h.name)}</div>${h.group?`<div class="l-group">${esc(h.group)}</div>`:''}</div><div class="l-dolly">Dolly ${i+1} of ${ds.length}</div></div>
         <div class="l-body">
         <div class="l-facts">
           <div><small>Load</small>${dl.boxes.length}× ${esc(dl.model)}</div>
