@@ -218,6 +218,8 @@
   body.print-only-stickers #tab-amps > .panel:not(#stickerPanel){display:none !important}
   body.print-only-stickers #stickerPanel{border:0;padding:0}
   body.print-only-stickers #stickerPanel h2{display:none}
+  .walks{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+  .walk-h{font:800 18px/1.2 var(--display);margin:4px 0 4px}
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;max-width:90vw}
   #toast.show{opacity:1}
   @media (prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -354,7 +356,7 @@
       <label><input type="checkbox" id="rIncDiagram" checked> Side-view diagrams</label>
       <label><input type="checkbox" id="rIncDolly" checked> Dolly plan</label>
       <label><input type="checkbox" id="rIncCumul" checked> Site of each box</label>
-      <label><input type="checkbox" id="rIncSubs" checked> Sub spacing</label>
+      <label><input type="checkbox" id="rIncSubs" checked> Sub placement</label>
     </div>
   </div>
   <div class="report" id="report"></div>
@@ -1675,11 +1677,28 @@ function subSpacing(){
 }
 function subSpacingHtml(){
   const G=subSpacing(); if(!G.length) return '';
-  return `<h3>Sub spacing (ground)</h3>`+G.map(S=>`${G.length>1?`<div style="font-weight:700;margin:10px 0 4px">${esc(S.name)}</div>`:''}<table><thead><tr><th class="num">Block</th><th>Stack</th><th class="num">X (m)</th><th class="num">Y (m)</th><th class="num">Centre to next block</th><th class="num">Gap to next (edge to edge)</th><th class="num">From centre line</th></tr></thead><tbody>`+
-    S.rows.map(r=>`<tr style="${tapeVars(r.h)}"><td class="num">${r.i}</td><td><span class="dot"></span> <b>${esc(r.h.name)}</b> <span class="small muted">${r.h.boxes.length}× ${esc(r.h.boxes[0].model)}</span></td><td class="num">${r.x}</td><td class="num">${r.y==null?'—':r.y}</td>
-      <td class="num">${r.toNext==null?'—':`<b>${r.toNext} m</b> <span class="small muted">to ${esc(r.next.name)}</span>`}</td><td class="num">${r.gap==null?'—':r.gap+' m'}</td><td class="num">${r.fromCentre===S.closest[0].fromCentre?`<b>${r.fromCentre} m</b>`:r.fromCentre+' m'}</td></tr>`).join('')+
-    `</tbody></table><p style="margin:6px 0 0"><b>Centre of stage to the closest block:</b> ${S.closest.map(r=>`${esc(r.h.name)} ${r.fromCentre} m`).join(', ')}${S.spread!=null?` · <b>Outer block to outer block:</b> ${S.spread} m`:''}</p>`).join('')+
-    `<p class="small muted" style="margin:4px 0 0">Measured to the centre of each block, from Soundvision positions. Centre of stage is the centre line, X = 0. Gaps use each block’s width from the report.</p>`;
+  const r2=v=>Math.round(v*100)/100;
+  const out=[], skipped=[];
+  for(const S of G){
+    const hs=S.rows.map(r=>r.h);
+    const ys=hs.map(h=>h.posY||0);
+    if(Math.max(...ys)-Math.min(...ys)>2){ skipped.push(S.name); continue; }   // not in a line across the stage
+    const sides=[hs.filter(h=>h.posX>0).sort((a,b)=>a.posX-b.posX), hs.filter(h=>h.posX<0).sort((a,b)=>b.posX-a.posX)];
+    const onCentre=hs.filter(h=>h.posX===0);
+    const sideName=list=>{ const n=list.map(h=>h.name), m=n[0].match(/\b([LR])\b/i)||n[0].match(/([LR])+\s*$/i); return m?(m[1].toUpperCase()==='L'?'L side':'R side'):''; };
+    const walk=list=>{ const steps=[]; let prev=null;
+      list.forEach(h=>{ const d = prev ? r2(Math.hypot(h.posX-prev.posX,(h.posY||0)-(prev.posY||0))) : r2(Math.abs(h.posX));
+        const gap = prev && h.svWidth && prev.svWidth ? r2(d-h.svWidth/2-prev.svWidth/2) : (!prev && h.svWidth ? r2(Math.abs(h.posX)-h.svWidth/2) : null);
+        steps.push({from:prev?prev.name:'Centre of stage', to:h, d, gap, first:!prev}); prev=h; });
+      return steps; };
+    const tables=sides.filter(l=>l.length).map(list=>{ const st=walk(list), nm=sideName(list);
+      return `<div class="walk"><div class="walk-h">${esc(nm||'Side')}</div><table><thead><tr><th>From</th><th>To</th><th class="num">Distance</th><th class="num small">Gap between boxes</th></tr></thead><tbody>`+
+        st.map(x=>`<tr><td>${esc(x.from)}</td><td style="${tapeVars(x.to)}"><span class="dot"></span> <b>${esc(x.to.name)}</b> <span class="small muted">${x.to.boxes.length}× ${esc(x.to.boxes[0].model)}</span></td><td class="num"><b style="font-size:1.15em">${x.d} m</b></td><td class="num small muted">${x.gap==null?'—':x.gap+' m'+(x.first?' from centre':'')}</td></tr>`).join('')+'</tbody></table></div>'; }).join('');
+    out.push(`${G.length>1?`<div style="font-weight:700;margin:10px 0 4px">${esc(S.name)}</div>`:''}${onCentre.length?`<p style="margin:0 0 6px"><b>${onCentre.map(h=>esc(h.name)).join(', ')}</b> sits on the centre of the stage.</p>`:''}<div class="walks">${tables}</div>`);
+  }
+  if(!out.length) return '';
+  return `<h3>Sub placement (ground)</h3>`+out.join('')+
+    `<p class="small muted" style="margin:6px 0 0">Distances are centre to centre: from the centre of the stage to the centre of the first block, then from each block’s centre to the next block’s centre. The gap is the space between the boxes, as a check.${skipped.length?` ${skipped.map(esc).join(', ')} ${skipped.length>1?'aren’t':'isn’t'} in a line across the stage, so ${skipped.length>1?'they’re':'it’s'} not included.`:''}</p>`;
 }
 function renderReport(){
   const p=state.project, {boxes,rig}=inventory(), o=state.report;
@@ -1718,7 +1737,6 @@ function renderReport(){
       <div class="r-specs">
         <div><b>Fly bar</b>${esc(x.bumper)||'—'}</div><div><b>Direction</b>${esc(x.orientation)||'—'}</div>
         <div><b>Pickup hole</b>${esc(x.hole)||'—'}</div><div><b>Box 1 site / Trim</b>${fmtA(x.site)} / ${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</div>
-        <div><b>Position X / Y${x.posZ!=null?' / Z':''}</b>${x.posX!=null?`${x.posX} / ${x.posY!=null?x.posY:'—'}${x.posZ!=null?' / '+x.posZ:''} m`:'—'}${x.azimuth?` · azimuth ${x.azimuth}°`:''}</div>
         ${x.svTotalKg?`<div><b>Weight (Soundvision)</b>${x.svTotalKg} kg${x.svBoxKg&&x.svBoxKg!==x.svTotalKg?` (boxes ${x.svBoxKg} kg)`:''}</div>`:''}
         <div style="grid-column:1/-1;color:#1971c2"><b style="color:#1971c2">Centre of gravity (estimate, boxes only)</b>${cogText(x,hangGeom(x))}</div>
         ${x.warnings?`<div style="grid-column:1/-1" class="msg warn"><b>Mechanical warning:</b> ${esc(x.warnings)}</div>`:''}
