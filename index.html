@@ -390,6 +390,11 @@
       <button class="btn small" id="btnAmpReset">Reset all to automatic</button>
       <span class="small muted" style="max-width:60ch">Boxes show just the last part of the amp’s IP. Amps are numbered up from the first amp, filled by drive capacity. Change any box’s amp on the Hangs &amp; angles tab; typed numbers are kept, and the rest fill in around them.</span>
     </div>
+    <div class="row no-print" style="margin:0 0 12px;align-items:flex-end;gap:8px">
+      <label class="f">Add a spare amp<select id="spareModel"></select></label>
+      <button class="btn small" id="btnAddSpare">Add spare</button>
+      <span class="small muted" style="max-width:56ch">Spares get the next free numbers. Type a spare’s number in the list to slot it into the rack there; the working amps renumber around it.</span>
+    </div>
     <div id="ampList"></div>
   </div>
   <div class="panel" id="stickerPanel">
@@ -1068,6 +1073,15 @@ function ampAssign(hangsArg){
     const a=amps.get(ip); a.models.add(b.model); a.boxes.push({h,b,pos:i+1});
     byBox.set(b,{ip,amp:a.amp,auto:false});
   }});
+  // spare amps (Spares counts per amp model): a spare with a typed number takes that slot, so working amps
+  // number around it; the others take the next free numbers after the working amps
+  const spareList=[]; const sp=(state.amps&&state.amps.spares)||{}, spIps=(state.amps&&state.amps.spareIps)||{};
+  for(const [model,n] of Object.entries(sp)) for(let i=0;i<(+n||0);i++){
+    const key=model+'|'+i, typed=octOf(spIps[key]);
+    const e={ip:null,amp:model,label:'',models:new Set(),boxes:[],per:null,auto:true,spare:true,spareKey:key,spareNo:i+1,clash:false};
+    if(typed!=null && !amps.has(typed)){ e.ip=typed; e.auto=false; amps.set(typed,e); }
+    else { e.clash = typed!=null; spareList.push(e); }
+  }
   // the rest are filled in order, following the drive capacity:
   // a hang that fills at least one amp gets its own amps for all its boxes (left and right never share);
   // hangs smaller than one amp share amps with other small hangs of the same model, without being split
@@ -1091,8 +1105,10 @@ function ampAssign(hangsArg){
       }
     }
   }
+  spareList.forEach(e=>{ e.ip=freeIp(); if(e.ip==null) short++; amps.set(e.ip==null?'nonesp'+e.spareKey:e.ip,e); });
   const list=[...amps.values()].sort((a,b)=>(a.ip==null?999:a.ip)-(b.ip==null?999:b.ip));
-  list.forEach(a=>{ typeCount[a.amp]=(typeCount[a.amp]||0)+1; a.label=a.amp+' '+typeCount[a.amp]; a.models=[...a.models];
+  list.forEach(a=>{ if(a.spare){ a.label=a.amp+' spare '+a.spareNo; a.models=[]; a.over=false; a.mixed=false; return; }
+    typeCount[a.amp]=(typeCount[a.amp]||0)+1; a.label=a.amp+' '+typeCount[a.amp]; a.models=[...a.models];
     a.over = a.per && a.models.length===1 && a.boxes.length>a.per; a.mixed=a.models.length>1; });
   list.forEach(a=>a.boxes.forEach(x=>{ const e=byBox.get(x.b); if(e) e.label=a.label; }));
   return {byBox,list,short};
@@ -1116,7 +1132,7 @@ function ampPlan(){
   }
   if(!perHang) for(const [m,q] of Object.entries(counts)){ const d=driveOf(m); add(d.amp,Math.ceil(q/d.per)); }
   const spares=(state.amps&&state.amps.spares)||{};
-  const used={}; ampAssign().list.forEach(a=>used[a.amp]=(used[a.amp]||0)+1);
+  const used={}; ampAssign().list.filter(a=>!a.spare).forEach(a=>used[a.amp]=(used[a.amp]||0)+1);
   const total={}; for(const a of new Set([...Object.keys(used),...Object.keys(spares).filter(k=>spares[k]>0)])) total[a]=(used[a]||0)+(spares[a]||0);
   return {byAmp,total,byHang,missing:[...missing],perHang,spares};
 }
@@ -1140,9 +1156,17 @@ function renderAmps(){
     `<h3 style="margin-top:18px">Spares</h3><div class="row">${[...new Set([...Object.keys(plan.byAmp),...AMP_MODELS.filter(a=>plan.spares[a]>0)])].map(a=>`<label class="f">${esc(a)} spares<input type="number" min="0" max="20" data-spare="${esc(a)}" value="${plan.spares[a]||0}"></label>`).join('')||'<span class="muted small">Set drive capacities first.</span>'}</div>`;
   const A=ampAssign();
   ampNet.value=ampNet(); ampFirst.value=ampFirst();
+  spareModel.innerHTML=AMP_MODELS.map(m=>`<option ${m===(A.list.find(a=>!a.spare)||{amp:'LA12X'}).amp?'selected':''}>${m}</option>`).join('');
   const CAB=ampCables(A.list);
   ampList.innerHTML = A.list.length ? (A.short?`<div class="msg err" style="margin:0 0 12px"><b>Not enough addresses:</b> ${plural(A.short,'amp needs','amps need')} a number above 254. Lower the first amp number or use fewer amps.</div>`:'')+'<table><thead><tr><th>Amp</th><th>Cable &amp; colour</th><th>Output</th><th>Amplifier</th><th>Boxes</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
     A.list.map(a=>{
+      if(a.spare){
+        const ov=ampColourOverride(a.ip);
+        return `<tr class="spare-row"><td><input type="number" min="1" max="254" class="ampip${a.auto?' auto':''}" data-spip="${esc(a.spareKey)}" value="${a.ip==null?'':a.ip}" title="${a.auto?'Next free number: type one to slot this spare in there':'Typed by you: clear to go back to the next free number'}">${a.ip==null?'':`<div class="small muted">${esc(fullIp(a.ip))}</div>`}${a.clash?'<div class="small" style="color:var(--red)">That number is taken</div>':''}</td>
+          <td class="small">${a.ip==null?'':`<span class="amp-col" style="white-space:nowrap"><input type="color" data-ac="${a.ip}" value="${(ov||{c:'#5E6E7B'}).c}"><input data-acn="${a.ip}" data-defname="Spare" value="${esc((ov||{name:'Spare'}).name)}" style="width:80px">${ov?` <button class="btn small" data-acr="${a.ip}">↺</button>`:''}</span>`}</td>
+          <td class="small">—</td><td>${esc(a.label)} <span class="chip">spare</span></td><td class="small muted">Spare</td><td class="num">—</td>
+          <td><button class="btn small danger" data-sprm="${esc(a.spareKey)}" title="Remove this spare">×</button></td></tr>`;
+      }
       const byH={}; a.boxes.forEach(x=>{ (byH[x.h.name]=byH[x.h.name]||{h:x.h,pos:[]}).pos.push(x.pos); });
       const where=Object.values(byH).map(({h,pos})=>`<span style="${tapeVars(h)}"><span class="dot"></span> ${esc(h.name)}</span> <span class="muted">box${pos.length>1?'es':''} ${pos.join(', ')}</span>`).join('<br>');
       const ports=ampOutputs(a).map(o=>o.port);
@@ -1248,6 +1272,12 @@ function renderStickers(){
   const per=Math.max(1,parseInt(o.rack)||3), strips=[];
   for(let i=0;i<list.length;i+=per) strips.push(list.slice(i,i+per));
   el.innerHTML=`<div class="stk-sheet size-${esc(o.size)}">`+strips.map((amps,si)=>`<div class="stk-strip">`+amps.map(a=>{
+    if(a.spare){
+      const ov=ampColourOverride(a.ip), c=ov||{c:'#5E6E7B',name:'Spare'};
+      return `<div class="stk stk-spare"><div class="stk-band" data-amp="${a.ip}" data-defname="Spare" title="Click to change this amp’s colour" style="background:${c.c};color:${inkOn(c.c)}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${esc(c.name)}</span></div>
+        <div class="stk-title">SPARE</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes"><span>Spare amp, nothing patched</span></div>
+        ${o.ab!==false?'<div class="stk-ab"><div><div class="stk-out-lbl">NL4 A</div></div><div><div class="stk-out-lbl">NL4 B</div></div></div>':''}</div>`;
+    }
     const byH=[]; a.boxes.forEach(x=>{ let g=byH.find(g=>g.h===x.h); if(!g) byH.push(g={h:x.h,pos:[],models:new Set()}); g.pos.push(x.pos); g.models.add(x.b.model); });
     const one=byH.length===1, h0=byH[0].h;
     // top: amp number on the left; title: stack name - cable number from the loom (e.g. "K2 L-1")
@@ -1287,7 +1317,7 @@ function renderInventory(){
   const all=state.hangs, hid=all.filter(h=>h.hidden);
   const nBoxes=hs=>hs.reduce((a,h)=>a+h.boxes.length,0), nDollies=hs=>hs.reduce((a,h)=>a+dolliesFor(h).length,0);
   const ampsFor=hs=>{ const A=ampAssign(hs), sp=(state.amps&&state.amps.spares)||{};
-    return A.list.length+Object.values(sp).reduce((a,b)=>a+(+b||0),0); };
+    return A.list.filter(a=>!a.spare).length+Object.values(sp).reduce((a,b)=>a+(+b||0),0); };
   const missingAll=[...new Set(all.flatMap(h=>h.boxes.map(b=>b.model)))].some(m=>!driveOf(m).per);
   const ampsAll=ampsFor(all), ampsShown=ampsFor(shown());
   const note=(n,word)=>hid.length&&n?`<div class="small muted">incl. ${n} hidden</div>`:'';
@@ -1861,6 +1891,23 @@ document.getElementById('ampList').addEventListener('change',e=>{
   if(ipC!=null && name===nameEl.dataset.defname) name='Custom';   // new colour, old cable name: don't print a wrong colour name
   state.ampColours[ip]={c:col, n:name||'Custom'};
   save(); setTimeout(renderAll,0);
+});
+function spareStore(){ state.amps=state.amps||{drive:{},perHang:false,spares:{}}; state.amps.spares=state.amps.spares||{}; state.amps.spareIps=state.amps.spareIps||{}; return state.amps; }
+document.getElementById('btnAddSpare').addEventListener('click',()=>{
+  const st=spareStore(), m=spareModel.value; st.spares[m]=(+st.spares[m]||0)+1; save(); renderAll(); flash(`Spare ${m} added.`);
+});
+document.getElementById('ampList').addEventListener('change',e=>{
+  const key=e.target.dataset.spip; if(key==null) return;
+  const st=spareStore(), v=e.target.value.trim(), n=octOf(v);
+  if(!v) delete st.spareIps[key]; else if(n==null){ flash('Type the last part of the IP, a number from 1 to 254.'); } else st.spareIps[key]=String(n);
+  save(); setTimeout(renderAll,0);
+});
+document.getElementById('ampList').addEventListener('click',e=>{
+  const key=e.target.dataset.sprm; if(key==null) return;
+  const st=spareStore(), [m,iS]=key.split('|'), i=+iS, n=+st.spares[m]||0;
+  for(let j=i;j<n-1;j++){ const nx=st.spareIps[m+'|'+(j+1)]; if(nx!=null) st.spareIps[m+'|'+j]=nx; else delete st.spareIps[m+'|'+j]; }
+  delete st.spareIps[m+'|'+(n-1)]; st.spares[m]=Math.max(0,n-1); if(!st.spares[m]) delete st.spares[m];
+  save(); renderAll(); flash(`Spare ${m} removed.`);
 });
 document.getElementById('ampList').addEventListener('click',e=>{
   const ip=e.target.dataset.acr; if(ip==null) return;
