@@ -173,6 +173,10 @@
   .stk:last-of-type{border-bottom:0}
   .stk-band{background:var(--tape);color:var(--tape-ink);font:900 calc(var(--w)*.13)/1.05 var(--display);padding:1.6mm 2mm;text-transform:none;word-break:break-word}
   .stk-band{border-bottom:.3mm solid #000}
+  @media screen{ #stickers .stk-band{cursor:pointer} #stickers .stk-band:hover{outline:2px solid var(--signal);outline-offset:-2px} }
+  #stickerPanel{position:relative}
+  #ampColPop{position:absolute;z-index:20;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(31,46,59,.18)}
+  #ampColPop input[type=color]{width:40px;height:34px;padding:2px;border-radius:6px}
   .amp-col input[type=color]{width:30px;height:28px;padding:1px;border-radius:6px;vertical-align:middle}
   .amp-col input{padding:4px 6px;font-size:13px;vertical-align:middle}
   .cable-sw input[type=color]{width:34px;height:32px;padding:2px;border-radius:6px}
@@ -392,6 +396,17 @@
     <div class="no-print" style="margin:0 0 14px">
       <div class="small" style="margin-bottom:6px"><b>Cable colours</b> <span class="muted">Each sticker is coloured like the cable it feeds: a stack’s cables are numbered from its top box down. Resistor colour code by default.</span> <button class="btn small" id="btnCableReset">Reset to resistor colours</button></div>
       <div class="row" id="cableColours" style="gap:10px"></div>
+    </div>
+    <div id="ampColPop" class="no-print" hidden>
+      <div class="small" style="margin-bottom:6px"><b id="acpTitle">Amp colour</b></div>
+      <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
+        <input type="color" id="acpColour" title="Colour">
+        <input id="acpName" style="width:96px" title="Colour name printed on the sticker">
+      </div>
+      <div class="row" style="gap:6px;margin-top:8px">
+        <button class="btn small" id="acpReset">Back to cable colour</button>
+        <button class="btn small primary" id="acpDone">Done</button>
+      </div>
     </div>
     <div id="stickers"></div>
   </div>
@@ -1207,7 +1222,7 @@ function renderStickers(){
     const cols= ov ? [ov] : [...new Map(byH.map(g=>{ const c=cableColour(cable.get(a.ip+'|'+g.h.id)); return [c.c,c]; })).values()];
     const bg = cols.length===1 ? cols[0].c : `linear-gradient(90deg,${cols.map((c,i)=>`${c.c} ${i*100/cols.length}% ${(i+1)*100/cols.length}%`).join(',')})`;
     const ink = inkOn(cols[0].c);
-    const band = `<div class="stk-band" style="background:${bg};color:${ink}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${cols.map(c=>esc(c.name)).join(' / ')}</span></div>`;
+    const band = `<div class="stk-band" data-amp="${a.ip}" data-defname="${esc(cableColour(cable.get(a.ip+'|'+byH[0].h.id)).name)}" title="Click to change this amp’s colour" style="background:${bg};color:${ink}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${cols.map(c=>esc(c.name)).join(' / ')}</span></div>`;
     const title = byH.map(g=>`${esc(g.h.name)}-${cable.get(a.ip+'|'+g.h.id)}`).join(one?'':' · ');
     // a shared amp (small fills) gets one compact line instead of a line per stack
     const allModels=[...new Set(byH.flatMap(g=>[...g.models]))];
@@ -1745,6 +1760,36 @@ document.getElementById('cableColours').addEventListener('change',e=>{
   const v=e.target.value.trim(); if(v) state.cableColours[d][f]=v; else delete state.cableColours[d][f];
   save(); setTimeout(renderAll,0);
 });
+// click a sticker's band to change that amp's colour
+let acpIp=null, acpDef='';
+document.getElementById('stickers').addEventListener('click',e=>{
+  const band=e.target.closest('.stk-band'); if(!band) return;
+  acpIp=band.dataset.amp; acpDef=band.dataset.defname||'';
+  const pop=document.getElementById('ampColPop'), panel=document.getElementById('stickerPanel');
+  const bg=getComputedStyle(band).backgroundColor.match(/\d+/g)||[0,0,0];
+  acpColour.value='#'+bg.slice(0,3).map(v=>(+v).toString(16).padStart(2,'0')).join('');
+  acpName.value=band.querySelector('.stk-model').textContent;
+  acpTitle.textContent=`Colour for amp IP:${acpIp}`;
+  acpReset.disabled=!ampColourOverride(acpIp);
+  const r=band.getBoundingClientRect(), pr=panel.getBoundingClientRect();
+  pop.hidden=false;
+  pop.style.left=Math.min(r.left-pr.left, pr.width-pop.offsetWidth-8)+'px';
+  pop.style.top=(r.bottom-pr.top+6)+'px';
+  acpColour.focus();
+});
+function acpSave(fromColour){
+  if(acpIp==null) return;
+  let name=acpName.value.trim();
+  if(fromColour && (!name || name===acpDef)) name='Custom';   // new colour, old cable name: don't print a wrong colour name
+  state.ampColours=state.ampColours||{}; state.ampColours[acpIp]={c:acpColour.value, n:name||'Custom'};
+  acpName.value=state.ampColours[acpIp].n; acpReset.disabled=false;
+  save(); renderAmps(); renderStickers(); renderCables();
+}
+acpColour.addEventListener('input',()=>acpSave(true));
+acpName.addEventListener('change',()=>acpSave(false));
+acpReset.addEventListener('click',()=>{ if(state.ampColours) delete state.ampColours[acpIp]; save(); renderAll(); document.getElementById('ampColPop').hidden=true; flash(`Amp ${acpIp} is back to its cable colour.`); });
+acpDone.addEventListener('click',()=>{ document.getElementById('ampColPop').hidden=true; });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.getElementById('ampColPop').hidden=true; });
 document.getElementById('ampList').addEventListener('change',e=>{
   const ipC=e.target.dataset.ac, ipN=e.target.dataset.acn; if(ipC==null && ipN==null) return;
   const ip=ipC??ipN; state.ampColours=state.ampColours||{};
