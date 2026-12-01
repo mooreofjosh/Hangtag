@@ -36,6 +36,9 @@ Soundvision project files (`.xmlp`) are encrypted, so only Soundvision can open 
 - fly bar and its direction (`L2-BAR hole A` = normal, `hole B` = reversed), the pickup hole on the bar (`Front pickup position: 3` = hole 3), number of motors and motor load
 - box models, the site of each box (from which the angles between boxes are worked out) and Panflex settings for every module
 - trim (bottom elevation), total weight and mechanical warnings
+- nested groups (e.g. *VIP DECK › Right*), shown on hang cards and dolly labels; a source name used in two groups gets its group added
+- cardioid boxes (`KS28_C`): counted as KS28 and marked "Cardioid: faces back" on the drawing and dolly label
+- "HF left / HF right" on stacked boxes such as ARCS, fixation points for stacked bumpers, and fly bar parts counted separately (`K2-BUMP + 1xK2-BAR` → 1 K2-BUMP, 1 K2-BAR)
 
 Reports with an **Angles** column give every box's angle, including box 1's angle to the fly bar. Older or shorter reports without it list only each box's site, so the angles between boxes are worked out from those and box 1's angle to the fly bar is set to 0° to check by hand.
 
