@@ -112,6 +112,7 @@
   .boxes td input[data-bf=model]{min-width:92px}
   .boxes td input[data-bf=note]{min-width:80px}
   .boxes td input.pf{width:118px}
+  .boxes td select.boxout{padding:6px 6px;font-size:14px}
   .boxes td input.ampip{width:72px;text-align:center;font-variant-numeric:tabular-nums}
   .boxes td input.ampip.auto{color:var(--steel);font-style:italic}
   .boxes td input.pf.multi{width:228px}
@@ -173,6 +174,21 @@
   .stk:last-of-type{border-bottom:0}
   .stk-band{background:var(--tape);color:var(--tape-ink);font:900 calc(var(--w)*.13)/1.05 var(--display);padding:1.6mm 2mm;text-transform:none;word-break:break-word}
   .stk-band{border-bottom:.3mm solid #000}
+  @media screen{ #stickers .stk-band{cursor:pointer} #stickers .stk-band:hover{outline:2px solid var(--signal);outline-offset:-2px} }
+  #stickerPanel{position:relative}
+  @media screen{
+    #stickers .stk{cursor:grab;touch-action:none;position:relative;user-select:none;-webkit-user-select:none}
+    #stickers .stk.dragging{opacity:.35}
+    #stickers .stk.drop-before::before,#stickers .stk.drop-after::after{content:"";position:absolute;left:-1mm;right:-1mm;height:1.6mm;background:var(--signal);z-index:5;box-shadow:0 0 0 1px var(--signal-deep)}
+    #stickers .stk.drop-before::before{top:-1.2mm} #stickers .stk.drop-after::after{bottom:-1.2mm}
+    .stk-ghost{pointer-events:none;background:#fff;border:.4mm solid #000;opacity:.95;box-shadow:0 12px 32px rgba(31,46,59,.4);transform:rotate(2deg);cursor:grabbing}
+  }
+  #ampColPop{position:absolute;z-index:20;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(31,46,59,.18)}
+  #acpPresets button{width:28px;height:28px;border-radius:6px;border:1px solid rgba(0,0,0,.25);padding:0;cursor:pointer;background:var(--c)}
+  #acpPresets button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+  #ampColPop input[type=color]{width:40px;height:34px;padding:2px;border-radius:6px}
+  .amp-col input[type=color]{width:30px;height:28px;padding:1px;border-radius:6px;vertical-align:middle}
+  .amp-col input{padding:4px 6px;font-size:13px;vertical-align:middle}
   .cable-sw input[type=color]{width:34px;height:32px;padding:2px;border-radius:6px}
   .stk-band{display:flex;justify-content:space-between;align-items:baseline;gap:1mm}
   .stk-amp{font:900 calc(var(--w)*.2)/1 var(--display)}
@@ -184,8 +200,13 @@
   .stk-boxes{font-size:calc(var(--w)*.085);font-weight:700;padding:1mm 2mm;border-top:.3mm solid #000;line-height:1.25}
   .stk-boxes span{font-weight:500}
   .stk-ab{display:grid;grid-template-columns:1fr 1fr;border-top:.3mm solid #000;margin-top:auto;min-height:calc(var(--h)*.32)}
-  .stk-ab div{font-size:calc(var(--w)*.075);text-align:center;padding-top:.8mm}
-  .stk-ab div+div{border-left:.3mm solid #000}
+  .stk-ab > div{padding:.8mm 1.2mm}
+  .stk-ab > div+div{border-left:.3mm solid #000}
+  .stk-ab > div.unused{background:repeating-linear-gradient(45deg,#fff 0 1.2mm,#e9ecef 1.2mm 2.4mm)}
+  .stk-out{border-top:.3mm solid #000;margin-top:auto;min-height:calc(var(--h)*.32);padding:.8mm 1.2mm}
+  .stk-out-lbl{font:800 calc(var(--w)*.085)/1.1 var(--display);text-align:center;margin-bottom:.6mm}
+  .stk-out-body{font-size:calc(var(--w)*.07);line-height:1.25;text-align:center}
+  .stk-ab > div.unused .stk-out-body{color:#888}
   .stk-foot{font-size:calc(var(--w)*.065);color:#555;padding:1mm 2mm;border-top:.3mm solid #000;display:flex;justify-content:space-between}
   body.print-only-stickers #tab-amps > .panel:not(#stickerPanel){display:none !important}
   body.print-only-stickers #stickerPanel{border:0;padding:0}
@@ -319,6 +340,7 @@
       <label><input type="checkbox" id="rIncDiagram" checked> Side-view diagrams</label>
       <label><input type="checkbox" id="rIncDolly" checked> Dolly plan</label>
       <label><input type="checkbox" id="rIncCumul" checked> Site of each box</label>
+      <label><input type="checkbox" id="rIncSubs" checked> Sub spacing</label>
     </div>
   </div>
   <div class="report" id="report"></div>
@@ -376,6 +398,11 @@
       <button class="btn small" id="btnAmpReset">Reset all to automatic</button>
       <span class="small muted" style="max-width:60ch">Boxes show just the last part of the amp’s IP. Amps are numbered up from the first amp, filled by drive capacity. Change any box’s amp on the Hangs &amp; angles tab; typed numbers are kept, and the rest fill in around them.</span>
     </div>
+    <div class="row no-print" style="margin:0 0 12px;align-items:flex-end;gap:8px">
+      <label class="f">Add a spare amp<select id="spareModel"></select></label>
+      <button class="btn small" id="btnAddSpare">Add spare</button>
+      <span class="small muted" style="max-width:56ch">Spares get the next free numbers. Type a spare’s number in the list to slot it into the rack there; the working amps renumber around it.</span>
+    </div>
     <div id="ampList"></div>
   </div>
   <div class="panel" id="stickerPanel">
@@ -383,15 +410,34 @@
     <div class="row no-print" style="margin-bottom:14px;align-items:flex-end">
       <label class="f">Amps per rack<input id="stkRack" type="number" min="1" max="12" value="3" style="width:80px"></label>
       <label class="f">Sticker size<select id="stkSize"><option value="s">Small (38 mm wide)</option><option value="m" selected>Medium (45 mm wide)</option><option value="l">Large (60 mm wide)</option></select></label>
-      <label class="small"><input type="checkbox" id="stkAB" checked> A | B boxes to write in</label>
+      <label class="small"><input type="checkbox" id="stkAB" checked> Show outputs (CA-COM / NL4 A | B)</label>
       <button class="btn primary printBtn" data-print="stickers">Print amp stickers</button>
+      <button class="btn small" id="btnStkOrderReset" title="Put the stickers back in amp number order">Reset order</button>
       <span class="small muted" style="max-width:52ch">One strip per rack, one section per amp, in amp number order. Stick each strip on the rack door beside its amps.</span>
     </div>
     <div class="no-print" style="margin:0 0 14px">
       <div class="small" style="margin-bottom:6px"><b>Cable colours</b> <span class="muted">Each sticker is coloured like the cable it feeds: a stack’s cables are numbered from its top box down. Resistor colour code by default.</span> <button class="btn small" id="btnCableReset">Reset to resistor colours</button></div>
       <div class="row" id="cableColours" style="gap:10px"></div>
     </div>
+    <div id="ampColPop" class="no-print" hidden>
+      <div class="small" style="margin-bottom:6px"><b id="acpTitle">Amp colour</b></div>
+      <div class="small muted" style="margin-bottom:4px">Resistor colours</div>
+      <div id="acpPresets" style="display:grid;grid-template-columns:repeat(5,28px);gap:6px;margin-bottom:10px"></div>
+      <div class="small muted" style="margin-bottom:4px">Or any colour</div>
+      <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
+        <input type="color" id="acpColour" title="Colour">
+        <input id="acpName" style="width:96px" title="Colour name printed on the sticker">
+      </div>
+      <div class="row" style="gap:6px;margin-top:8px">
+        <button class="btn small" id="acpReset">Back to cable colour</button>
+        <button class="btn small primary" id="acpDone">Done</button>
+      </div>
+    </div>
     <div id="stickers"></div>
+  </div>
+  <div class="panel">
+    <h2>Cables per hang</h2>
+    <div id="cablesPerHang"></div>
   </div>
   <div class="panel">
     <h2>By hang</h2>
@@ -443,7 +489,7 @@ const blankState = () => ({
   hangs:[],
   dolly:{perModel:{},labelSize:'quarter',groundOrder:'top',filter:''},
   specs:{},
-  report:{diagram:true,dolly:true,cumul:true},
+  report:{diagram:true,dolly:true,cumul:true,subs:true},
   amps:{drive:{},perHang:false,spares:{},net:'192.168.1',first:101}
 });
 let state = load() || blankState();
@@ -791,8 +837,8 @@ function parseSvReport(lines){
       continue; }
     if((m=L.match(/^Site:\s*(-?[\d.,]+)/i))){ if(h.site==='') h.site=n(m[1]); continue; }
     if((m=L.match(/^Azimuth:\s*(-?[\d.,]+)/i))){ h.azimuth=n(m[1]); continue; }
-    if((m=L.match(/^Position \(X; Y; Z[^:]*:\s*(-?[\d.,]+);\s*(-?[\d.,]+);\s*(-?[\d.,]+)/i))){ h.frameZ=Math.round(n(m[3])*distF*100)/100; continue; }
-    if((m=L.match(/^Spatial dimensions[^:]*:\s*(-?[\d.,]+);\s*(-?[\d.,]+);\s*(-?[\d.,]+)/i))){ h.svLength=Math.round(n(m[3])*distF*100)/100; continue; }
+    if((m=L.match(/^Position \(X; Y; Z[^:]*:\s*(-?[\d.,]+);\s*(-?[\d.,]+);\s*(-?[\d.,]+)/i))){ const r2=v=>Math.round(n(v)*distF*100)/100; h.posX=r2(m[1]); h.posY=r2(m[2]); h.posZ=r2(m[3]); h.frameZ=h.posZ; continue; }   // Soundvision position: centre of the source; X = 0 is the centre line
+    if((m=L.match(/^Spatial dimensions[^:]*:\s*(-?[\d.,]+);\s*(-?[\d.,]+);\s*(-?[\d.,]+)/i))){ const r2=v=>Math.round(n(v)*distF*100)/100; h.svWidth=r2(m[1]); h.svDepth=r2(m[2]); h.svLength=r2(m[3]); continue; }
     if((m=L.match(/^Bottom elevation:\s*(-?[\d.,]+)/i))){ h.trim=Math.round(n(m[1])*distF*100)/100; continue; }
     if((m=L.match(/^Total weight[^:]*:\s*(-?[\d.,]+)/i))){ h.svTotalKg=Math.round(n(m[1])*wF*10)/10; if(!/Enclosures \+ Frames/i.test(L)) h.svBoxKg=h.svTotalKg; else if(h.svBoxKg==null) h.svBoxKg=h.svTotalKg; continue; }
     if((m=L.match(/^Total enclosure weight:\s*(-?[\d.,]+)/i))){ h.svBoxKg=Math.round(n(m[1])*wF*10)/10; continue; }
@@ -1025,10 +1071,10 @@ const ampFirst=()=>{ const a=state.amps||{}; const f=parseInt(a.first); if(f>=1&
 const octOf=v=>{ const t=String(v==null?'':v).trim(); if(!t) return null; const n=parseInt(t.includes('.')?t.split('.').pop():t,10); return n>=1&&n<=254&&/^\d+$/.test(t.includes('.')?t.split('.').pop():t)?n:null; };
 const fullIp=n=>ampNet()+'.'+n;
 // Returns: byBox (Map box → {ip, amp, label, auto}), list of amps [{ip, amp, label, models, boxes:[{h,b,pos}], per, auto}]
-function ampAssign(){
+function ampAssign(hangsArg){
   const perHang=!!(state.amps&&state.amps.perHang);
   const byBox=new Map(), amps=new Map();   // ip → amp entry
-  const hangs=shown();
+  const hangs=hangsArg||shown();
   // boxes you typed an IP for are kept as they are
   for(const h of hangs) h.boxes.forEach((b,i)=>{ if(b.ampIp){
     const ip=octOf(b.ampIp), d=driveOf(b.model); if(ip==null) return;
@@ -1036,6 +1082,15 @@ function ampAssign(){
     const a=amps.get(ip); a.models.add(b.model); a.boxes.push({h,b,pos:i+1});
     byBox.set(b,{ip,amp:a.amp,auto:false});
   }});
+  // spare amps (Spares counts per amp model): a spare with a typed number takes that slot, so working amps
+  // number around it; the others take the next free numbers after the working amps
+  const spareList=[]; const sp=(state.amps&&state.amps.spares)||{}, spIps=(state.amps&&state.amps.spareIps)||{};
+  for(const [model,n] of Object.entries(sp)) for(let i=0;i<(+n||0);i++){
+    const key=model+'|'+i, typed=octOf(spIps[key]);
+    const e={ip:null,amp:model,label:'',models:new Set(),boxes:[],per:null,auto:true,spare:true,spareKey:key,spareNo:i+1,clash:false};
+    if(typed!=null && !amps.has(typed)){ e.ip=typed; e.auto=false; amps.set(typed,e); }
+    else { e.clash = typed!=null; spareList.push(e); }
+  }
   // the rest are filled in order, following the drive capacity:
   // a hang that fills at least one amp gets its own amps for all its boxes (left and right never share);
   // hangs smaller than one amp share amps with other small hangs of the same model, without being split
@@ -1059,8 +1114,10 @@ function ampAssign(){
       }
     }
   }
+  spareList.forEach(e=>{ e.ip=freeIp(); if(e.ip==null) short++; amps.set(e.ip==null?'nonesp'+e.spareKey:e.ip,e); });
   const list=[...amps.values()].sort((a,b)=>(a.ip==null?999:a.ip)-(b.ip==null?999:b.ip));
-  list.forEach(a=>{ typeCount[a.amp]=(typeCount[a.amp]||0)+1; a.label=a.amp+' '+typeCount[a.amp]; a.models=[...a.models];
+  list.forEach(a=>{ if(a.spare){ a.label=a.amp+' spare '+a.spareNo; a.models=[]; a.over=false; a.mixed=false; return; }
+    typeCount[a.amp]=(typeCount[a.amp]||0)+1; a.label=a.amp+' '+typeCount[a.amp]; a.models=[...a.models];
     a.over = a.per && a.models.length===1 && a.boxes.length>a.per; a.mixed=a.models.length>1; });
   list.forEach(a=>a.boxes.forEach(x=>{ const e=byBox.get(x.b); if(e) e.label=a.label; }));
   return {byBox,list,short};
@@ -1084,7 +1141,7 @@ function ampPlan(){
   }
   if(!perHang) for(const [m,q] of Object.entries(counts)){ const d=driveOf(m); add(d.amp,Math.ceil(q/d.per)); }
   const spares=(state.amps&&state.amps.spares)||{};
-  const used={}; ampAssign().list.forEach(a=>used[a.amp]=(used[a.amp]||0)+1);
+  const used={}; ampAssign().list.filter(a=>!a.spare).forEach(a=>used[a.amp]=(used[a.amp]||0)+1);
   const total={}; for(const a of new Set([...Object.keys(used),...Object.keys(spares).filter(k=>spares[k]>0)])) total[a]=(used[a]||0)+(spares[a]||0);
   return {byAmp,total,byHang,missing:[...missing],perHang,spares};
 }
@@ -1108,13 +1165,27 @@ function renderAmps(){
     `<h3 style="margin-top:18px">Spares</h3><div class="row">${[...new Set([...Object.keys(plan.byAmp),...AMP_MODELS.filter(a=>plan.spares[a]>0)])].map(a=>`<label class="f">${esc(a)} spares<input type="number" min="0" max="20" data-spare="${esc(a)}" value="${plan.spares[a]||0}"></label>`).join('')||'<span class="muted small">Set drive capacities first.</span>'}</div>`;
   const A=ampAssign();
   ampNet.value=ampNet(); ampFirst.value=ampFirst();
+  spareModel.innerHTML=AMP_MODELS.map(m=>`<option ${m===(A.list.find(a=>!a.spare)||{amp:'LA12X'}).amp?'selected':''}>${m}</option>`).join('');
   const CAB=ampCables(A.list);
-  ampList.innerHTML = A.list.length ? (A.short?`<div class="msg err" style="margin:0 0 12px"><b>Not enough addresses:</b> ${plural(A.short,'amp needs','amps need')} a number above 254. Lower the first amp number or use fewer amps.</div>`:'')+'<table><thead><tr><th>Amp</th><th>Cable</th><th>Amplifier</th><th>Boxes</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
+  ampList.innerHTML = A.list.length ? (A.short?`<div class="msg err" style="margin:0 0 12px"><b>Not enough addresses:</b> ${plural(A.short,'amp needs','amps need')} a number above 254. Lower the first amp number or use fewer amps.</div>`:'')+'<table><thead><tr><th>Amp</th><th>Cable &amp; colour</th><th>Output</th><th>Amplifier</th><th>Boxes</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
     A.list.map(a=>{
+      if(a.spare){
+        const ov=ampColourOverride(a.ip);
+        return `<tr class="spare-row"><td><input type="number" min="1" max="254" class="ampip${a.auto?' auto':''}" data-spip="${esc(a.spareKey)}" value="${a.ip==null?'':a.ip}" title="${a.auto?'Next free number: type one to slot this spare in there':'Typed by you: clear to go back to the next free number'}">${a.ip==null?'':`<div class="small muted">${esc(fullIp(a.ip))}</div>`}${a.clash?'<div class="small" style="color:var(--red)">That number is taken</div>':''}</td>
+          <td class="small">${a.ip==null?'':`<span class="amp-col" style="white-space:nowrap"><input type="color" data-ac="${a.ip}" value="${(ov||{c:'#5E6E7B'}).c}"><input data-acn="${a.ip}" data-defname="Spare" value="${esc((ov||{name:'Spare'}).name)}" style="width:80px">${ov?` <button class="btn small" data-acr="${a.ip}">↺</button>`:''}</span>`}</td>
+          <td class="small">—</td><td>${esc(a.label)} <span class="chip">spare</span></td><td class="small muted">Spare</td><td class="num">—</td>
+          <td><button class="btn small danger" data-sprm="${esc(a.spareKey)}" title="Remove this spare">×</button></td></tr>`;
+      }
       const byH={}; a.boxes.forEach(x=>{ (byH[x.h.name]=byH[x.h.name]||{h:x.h,pos:[]}).pos.push(x.pos); });
       const where=Object.values(byH).map(({h,pos})=>`<span style="${tapeVars(h)}"><span class="dot"></span> ${esc(h.name)}</span> <span class="muted">box${pos.length>1?'es':''} ${pos.join(', ')}</span>`).join('<br>');
-      const warn = a.over ? `<span style="color:var(--red);font-weight:700">Over capacity: ${a.per} max</span>` : a.mixed ? `<span style="color:var(--red);font-weight:700">Mixed models</span>` : '';
-      return `<tr><td>${a.ip==null?'<b style="color:var(--red)">—</b>':`<b style="font-size:17px">${a.ip}</b><div class="small muted">${esc(fullIp(a.ip))}</div>`}</td><td class="small">${a.ip==null?'':[...new Set(a.boxes.map(x=>x.h))].map(h=>{ const k=CAB.get(a.ip+'|'+h.id), c=cableColour(k); return `<span style="white-space:nowrap"><span class="dot" style="--tape:${c.c}"></span> ${esc(h.name)}-${k} <span class="muted">${esc(c.name)}</span></span>`; }).join('<br>')}</td><td>${esc(a.label)}${a.auto?'':' <span class="chip unk">typed</span>'}</td><td class="small">${a.models.map(esc).join(' + ')}<br>${where}</td><td class="num">${a.boxes.length}${a.per?' / '+a.per:''}</td><td class="small">${warn}</td></tr>`;
+      const ports=ampOutputs(a).map(o=>o.port);
+      const warn = [a.over?`Over capacity: ${a.per} max`:'', a.mixed?'Mixed models':'', ports.includes('CA-COM')&&ports.length>1?'CA-COM and NL4 mixed':''].filter(Boolean).map(w=>`<span style="color:var(--red);font-weight:700">${w}</span>`).join('<br>');
+      return `<tr><td>${a.ip==null?'<b style="color:var(--red)">—</b>':`<b style="font-size:17px">${a.ip}</b><div class="small muted">${esc(fullIp(a.ip))}</div>`}</td><td class="small">${a.ip==null?'':(()=>{
+        const hs=[...new Set(a.boxes.map(x=>x.h))], ov=ampColourOverride(a.ip);
+        const first=cableColour(CAB.get(a.ip+'|'+hs[0].id)), cur=ov||first;
+        const names=hs.map(h=>`${esc(h.name)}-${CAB.get(a.ip+'|'+h.id)}`).join('<br>');
+        return `<div style="margin-bottom:4px">${names}</div><span class="amp-col" style="white-space:nowrap"><input type="color" data-ac="${a.ip}" value="${cur.c}" title="Colour for amp ${a.ip}"><input data-acn="${a.ip}" data-defname="${esc(first.name)}" value="${esc(cur.name)}" style="width:80px" title="Colour name printed on the sticker">${ov?` <button class="btn small" data-acr="${a.ip}" title="Back to the cable colour (${esc(first.name)})">↺</button> <span class="chip unk">custom</span>`:''}</span>`;
+      })()}</td><td class="small">${a.ip==null?'':esc(ampOutSummary(a))}</td><td>${esc(a.label)}${a.auto?'':' <span class="chip unk">typed</span>'}</td><td class="small">${a.models.map(esc).join(' + ')}<br>${where}</td><td class="num">${a.boxes.length}${a.per?' / '+a.per:''}</td><td class="small">${warn}</td></tr>`;
     }).join('')+'</tbody></table>' : '<p class="muted">No boxes have an amp yet. Set drive capacities above.</p>';
   ampByHang.innerHTML='<table><thead><tr><th>Hang</th><th>Boxes</th><th>'+(plan.perHang?'Amplifiers':'Amplifiers if on its own')+'</th></tr></thead><tbody>'+
     plan.byHang.map(({h,items})=>`<tr style="${tapeVars(h)}"><td><span class="dot"></span> <b>${esc(h.name)}</b></td><td>${items.map(i=>i.q+'× '+esc(i.m)).join(', ')}</td><td>${items.map(i=>i.n==null?`<span class="muted">${esc(i.m)}: not set</span>`:`${i.n}× ${esc(i.amp)}`).join(', ')}</td></tr>`).join('')+'</tbody></table>'+
@@ -1127,16 +1198,71 @@ function cableColour(k){
   const d=((k%10)+10)%10, o=(state.cableColours||{})[d]||{}, def=CABLE_DEFAULT[d];
   return {name:o.n||def[0], c:/^#[0-9a-f]{6}$/i.test(o.c||'')?o.c:def[1], digit:d};
 }
+// a colour you set for one amp (by its number) wins over the cable colour
+function ampColourOverride(ip){ const o=(state.ampColours||{})[ip]; return o && /^#[0-9a-f]{6}$/i.test(o.c||'') ? {name:o.n||'Custom', c:o.c, custom:true} : null; }
+function ampColourFor(ip, cableNo){ return ampColourOverride(ip) || cableColour(cableNo); }
 function inkOn(hex){ const n=parseInt(hex.slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255; return (0.299*r+0.587*g+0.114*b)/255>0.62?'#1F2E3B':'#FFFFFF'; }
 // cable number of each stack on each amp: a stack's amps numbered from its top box down
+// Amp outputs: one CA-COM, or the NL4 A and/or B ports. Default CA-COM.
+// Each box's output on its amp: CA-COM, NL4 A or NL4 B (set per box on the Hangs & angles tab). Default CA-COM.
+const OUT_LABEL={cacom:'CA-COM', a:'NL4 A', b:'NL4 B'};
+const boxOut=b=>OUT_LABEL[b.out]?b.out:'cacom';
+const PORT_OF={cacom:'CA-COM', a:'A', b:'B'};
+// what goes out of each port of an amp: [{port:'CA-COM'|'A'|'B', parts:[{h,pos[]}]}]
+function ampOutputs(a){
+  const outs=[];
+  for(const port of ['CA-COM','A','B']){
+    const byH=[];
+    a.boxes.forEach(x=>{ if(PORT_OF[boxOut(x.b)]!==port) return; let g=byH.find(g=>g.h===x.h); if(!g) byH.push(g={h:x.h,pos:[]}); g.pos.push(x.pos); });
+    byH.forEach(g=>g.pos.sort((p,q)=>p-q));
+    if(byH.length) outs.push({port,parts:byH});
+  }
+  return outs;
+}
+const ampOutSummary=a=>{ const ps=ampOutputs(a).map(o=>o.port); return ps.map(p=>p==='CA-COM'?'CA-COM':'NL4 '+p).join(' + '); };
+// cable numbers in each stack's loom, from its top box down: one cable per amp output feeding the stack.
+// keys: ip|hangId → first cable on that amp; ip|hangId|port → the cable on that port
 function ampCables(list){
   const cable=new Map();
   for(const h of shown()){
-    list.filter(a=>a.ip!=null && a.boxes.some(x=>x.h===h))
-        .sort((a,b)=>Math.min(...a.boxes.filter(x=>x.h===h).map(x=>x.pos))-Math.min(...b.boxes.filter(x=>x.h===h).map(x=>x.pos)))
-        .forEach((a,i)=>cable.set(a.ip+'|'+h.id,i+1));
+    const runs=[];
+    list.filter(a=>a.ip!=null && a.boxes.some(x=>x.h===h)).forEach(a=>ampOutputs(a).forEach(o=>o.parts.forEach(pt=>{ if(pt.h===h) runs.push({a,port:o.port,min:pt.pos[0]}); })));
+    runs.sort((p,q)=>p.min-q.min).forEach((r,i)=>{ cable.set(r.a.ip+'|'+h.id+'|'+r.port,i+1); if(!cable.has(r.a.ip+'|'+h.id)) cable.set(r.a.ip+'|'+h.id,i+1); });
   }
   return cable;
+}
+// Cables per hang: one loom cable per amp feeding the hang, then box-to-box links for the
+// other boxes on that amp (3 boxes on one amp = 1 loom cable + 2 links). Links counted per box model.
+function cablePlan(){
+  const A=ampAssign(), CAB=ampCables(A.list), rows=[];
+  for(const h of shown()){
+    const amps=[];
+    A.list.filter(a=>a.ip!=null && a.boxes.some(x=>x.h===h)).forEach(a=>ampOutputs(a).forEach(o=>o.parts.forEach(pt=>{
+      if(pt.h!==h) return;
+      amps.push({a, port:o.port, pos:pt.pos, links:pt.pos.length-1, cable:CAB.get(a.ip+'|'+h.id+'|'+o.port), model:h.boxes[pt.pos[0]-1].model});
+    })));
+    amps.sort((p,q)=>p.cable-q.cable);
+    const links={}; amps.forEach(x=>{ if(x.links>0) links[x.model]=(links[x.model]||0)+x.links; });
+    const unassigned=h.boxes.filter(b=>{ const e=A.byBox.get(b); return !e||e.ip==null; }).length;
+    rows.push({h, loom:amps.length, links, linkTotal:Object.values(links).reduce((p,q)=>p+q,0), amps, unassigned});
+  }
+  const tot={loom:0,links:{},unassigned:0};
+  rows.forEach(r=>{ tot.loom+=r.loom; tot.unassigned+=r.unassigned; for(const [m,n] of Object.entries(r.links)) tot.links[m]=(tot.links[m]||0)+n; });
+  tot.linkTotal=Object.values(tot.links).reduce((p,q)=>p+q,0);
+  return {rows,tot};
+}
+const linksText = l => Object.entries(l).map(([m,n])=>`${n}× ${esc(m)}`).join(', ') || '—';
+function renderCables(){
+  const el=document.getElementById('cablesPerHang'); if(!el) return;
+  const {rows,tot}=cablePlan();
+  if(!rows.length){ el.innerHTML='<p class="muted">Load a show first.</p>'; return; }
+  el.innerHTML='<table><thead><tr><th>Hang</th><th class="num">Loom cables</th><th class="num">Links</th><th>Links by model</th><th>From each amp</th></tr></thead><tbody>'+
+    rows.map(r=>`<tr style="${tapeVars(r.h)}"><td><span class="dot"></span> <b>${esc(r.h.name)}</b>${r.unassigned?`<div class="small" style="color:var(--red)">${plural(r.unassigned,'box has','boxes have')} no amp yet</div>`:''}</td>
+      <td class="num"><b>${r.loom}</b></td><td class="num"><b>${r.linkTotal}</b></td><td class="small">${linksText(r.links)}</td>
+      <td class="small">${r.amps.map(x=>{ const c=ampColourFor(x.a.ip,x.cable); return `<span style="white-space:nowrap"><span class="dot" style="--tape:${c.c}"></span> ${esc(r.h.name)}-${x.cable} · IP:${x.a.ip}${x.port==='CA-COM'?'':' · NL4 '+x.port} · box${x.pos.length>1?'es':''} ${ranges(x.pos)} → ${plural(x.links,'link','links')}</span>`; }).join('<br>')}</td></tr>`).join('')+
+    `<tr><td><b>Total</b></td><td class="num"><b>${tot.loom}</b></td><td class="num"><b>${tot.linkTotal}</b></td><td class="small" colspan="2"><b>${linksText(tot.links)}</b></td></tr></tbody></table>`+
+    (tot.unassigned?`<p class="small" style="color:var(--red);margin:8px 0 0">${plural(tot.unassigned,'box isn’t','boxes aren’t')} counted because ${tot.unassigned===1?'its model has':'their models have'} no drive capacity yet.</p>`:'')+
+    '<p class="small muted" style="margin:8px 0 0">One loom cable runs from each amp output up to the hang (an amp on NL4 A + B sends two). Each further box on the same amp needs a link from the box above it, so an amp driving 3 boxes needs 1 loom cable and 2 links. Spares not included.</p>';
 }
 function renderCableColours(){
   const el=document.getElementById('cableColours'); if(!el) return;
@@ -1144,35 +1270,54 @@ function renderCableColours(){
     return `<label class="f cable-sw">Cable ${k}<span class="row" style="gap:4px;flex-wrap:nowrap"><input type="color" data-cd="${c.digit}" data-cf="c" value="${c.c}"><input data-cd="${c.digit}" data-cf="n" value="${esc(c.name)}" style="width:74px"></span></label>`; }).join('');
 }
 const ranges=ns=>{ const a=[...ns].sort((x,y)=>x-y), out=[]; for(let i=0;i<a.length;i++){ let j=i; while(j+1<a.length&&a[j+1]===a[j]+1) j++; out.push(j>i?a[i]+'–'+a[j]:String(a[i])); i=j; } return out.join(', '); };
+const ampKey=a=>a.spare ? 'S:'+a.spareKey : (a.boxes[0] ? 'B:'+a.boxes[0].h.id+':'+a.boxes[0].pos : 'I:'+a.ip);
+function stickerOrder(list){
+  const ord=(state.stickers&&state.stickers.order)||[], at=new Map(ord.map((k,i)=>[k,i]));
+  return list.map((a,i)=>({a,i,k:ampKey(a)})).sort((x,y)=>{ const p=at.has(x.k)?at.get(x.k):1e6+x.i, q=at.has(y.k)?at.get(y.k):1e6+y.i; return p-q; }).map(x=>x.a);
+}
 function renderStickers(){
   const el=document.getElementById('stickers'); if(!el) return;
   state.stickers=state.stickers||{rack:3,size:'m',ab:true};
   const o=state.stickers; stkRack.value=o.rack; stkSize.value=o.size; stkAB.checked=o.ab!==false;
-  const list=ampAssign().list.filter(a=>a.ip!=null);
+  const list=stickerOrder(ampAssign().list.filter(a=>a.ip!=null));
   if(!list.length){ el.innerHTML='<p class="muted">No amps yet. Set drive capacities above.</p>'; return; }
   const cable=ampCables(list);
   renderCableColours();
   const per=Math.max(1,parseInt(o.rack)||3), strips=[];
   for(let i=0;i<list.length;i+=per) strips.push(list.slice(i,i+per));
   el.innerHTML=`<div class="stk-sheet size-${esc(o.size)}">`+strips.map((amps,si)=>`<div class="stk-strip">`+amps.map(a=>{
+    if(a.spare){
+      const ov=ampColourOverride(a.ip), c=ov||{c:'#5E6E7B',name:'Spare'};
+      return `<div class="stk stk-spare" data-key="${esc(ampKey(a))}"><div class="stk-band" data-amp="${a.ip}" data-defname="Spare" title="Click to change this amp’s colour" style="background:${c.c};color:${inkOn(c.c)}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${esc(c.name)}</span></div>
+        <div class="stk-title">SPARE</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes"><span>Spare amp, nothing patched</span></div>
+        ${o.ab!==false?'<div class="stk-ab"><div><div class="stk-out-lbl">NL4 A</div></div><div><div class="stk-out-lbl">NL4 B</div></div></div>':''}</div>`;
+    }
     const byH=[]; a.boxes.forEach(x=>{ let g=byH.find(g=>g.h===x.h); if(!g) byH.push(g={h:x.h,pos:[],models:new Set()}); g.pos.push(x.pos); g.models.add(x.b.model); });
     const one=byH.length===1, h0=byH[0].h;
     // top: amp number on the left; title: stack name - cable number from the loom (e.g. "K2 L-1")
     // band in the colour of the cable this amp feeds (a shared amp feeding cables of different colours gets stripes)
-    const cols=[...new Map(byH.map(g=>{ const c=cableColour(cable.get(a.ip+'|'+g.h.id)); return [c.c,c]; })).values()];
+    const ov=ampColourOverride(a.ip);
+    const outs=ampOutputs(a);
+    const cabNos=outs.flatMap(o=>o.parts.map(pt=>cable.get(a.ip+'|'+pt.h.id+'|'+o.port)));
+    const cols= ov ? [ov] : [...new Map(cabNos.map(k=>{ const c=cableColour(k); return [c.c,c]; })).values()];
     const bg = cols.length===1 ? cols[0].c : `linear-gradient(90deg,${cols.map((c,i)=>`${c.c} ${i*100/cols.length}% ${(i+1)*100/cols.length}%`).join(',')})`;
     const ink = inkOn(cols[0].c);
-    const band = `<div class="stk-band" style="background:${bg};color:${ink}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${cols.map(c=>esc(c.name)).join(' / ')}</span></div>`;
-    const title = byH.map(g=>`${esc(g.h.name)}-${cable.get(a.ip+'|'+g.h.id)}`).join(one?'':' · ');
+    const band = `<div class="stk-band" data-amp="${a.ip}" data-defname="${esc(cableColour(cable.get(a.ip+'|'+byH[0].h.id)).name)}" title="Click to change this amp’s colour" style="background:${bg};color:${ink}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${cols.map(c=>esc(c.name)).join(' / ')}</span></div>`;
+    const title = byH.map(g=>{ const ns=outs.flatMap(o=>o.parts.filter(pt=>pt.h===g.h).map(pt=>cable.get(a.ip+'|'+g.h.id+'|'+o.port))); return `${esc(g.h.name)}-${ns.join(' & ')}`; }).join(one?'':' · ');
+    // outputs: CA-COM, or what goes on NL4 A and B
+    const partTxt=parts=>parts.map(pt=>`<b>${esc(pt.h.name)}-${cable.get(a.ip+'|'+pt.h.id+'|'+(outs.find(o=>o.parts.includes(pt)).port))}</b> · box${pt.pos.length>1?'es':''} ${ranges(pt.pos)}`).join('<br>');
+    const oC=outs.find(o=>o.port==='CA-COM'), oA=outs.find(o=>o.port==='A'), oB=outs.find(o=>o.port==='B');
+    const outHtml = (oC?`<div class="stk-out"><div class="stk-out-lbl">CA-COM</div><div class="stk-out-body">${partTxt(oC.parts)}</div></div>`:'')+
+      ((oA||oB)?`<div class="stk-ab">${[['A',oA],['B',oB]].map(([L,o])=>`<div class="${o?'':'unused'}"><div class="stk-out-lbl">NL4 ${L}</div><div class="stk-out-body">${o?partTxt(o.parts):'unused'}</div></div>`).join('')}</div>`:'');
     // a shared amp (small fills) gets one compact line instead of a line per stack
     const allModels=[...new Set(byH.flatMap(g=>[...g.models]))];
     const boxes = one
       ? byH.map(g=>`${[...g.models].map(esc).join(' + ')} <span>· box${g.pos.length>1?'es':''} ${ranges(g.pos)}</span>`).join('<br>')
       : `${allModels.map(esc).join(' + ')} <span>· ${byH.every(g=>g.pos.length===1)?'1 box each':byH.map(g=>g.pos.length).join(' + ')+' boxes'}</span>`;
-    return `<div class="stk">${band}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?'<div class="stk-ab"><div>A</div><div>B</div></div>':''}</div>`;
+    return `<div class="stk" data-key="${esc(ampKey(a))}">${band}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?outHtml:''}</div>`;
   }).join('')+`<div class="stk-foot"><span>${esc(state.project.name||'')}</span><span>Rack ${si+1}</span></div></div>`).join('')+'</div>';
 }
-function renderAll(){ renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); }
+function renderAll(){ renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); }
 
 function renderProject(){
   const p=state.project;
@@ -1182,14 +1327,21 @@ function renderProject(){
 function renderInventory(){
   const {boxes,rig}=inventory();
   const total=Object.values(boxes).reduce((a,b)=>a+b,0);
-  const dollyCount = shown().reduce((a,h)=>a+dolliesFor(h).length,0);
+  // the figures at the top always count the whole show, hidden stacks included
+  const all=state.hangs, hid=all.filter(h=>h.hidden);
+  const nBoxes=hs=>hs.reduce((a,h)=>a+h.boxes.length,0), nDollies=hs=>hs.reduce((a,h)=>a+dolliesFor(h).length,0);
+  const ampsFor=hs=>{ const A=ampAssign(hs), sp=(state.amps&&state.amps.spares)||{};
+    return A.list.filter(a=>!a.spare).length+Object.values(sp).reduce((a,b)=>a+(+b||0),0); };
+  const missingAll=[...new Set(all.flatMap(h=>h.boxes.map(b=>b.model)))].some(m=>!driveOf(m).per);
+  const ampsAll=ampsFor(all), ampsShown=ampsFor(shown());
+  const note=(n,word)=>hid.length&&n?`<div class="small muted">incl. ${n} hidden</div>`:'';
   kpis.innerHTML=`
-    <div class="kpi"><div class="v">${total}</div><div class="l">Total boxes</div></div>
-    <div class="kpi"><div class="v">${Object.keys(boxes).length}</div><div class="l">Box models</div></div>
-    <div class="kpi"><div class="v">${shown().length}</div><div class="l">Hangs / stacks</div></div>
-    <div class="kpi"><div class="v">${shown().filter(h=>h.mount==='flown').length} / ${shown().filter(h=>h.mount==='ground').length}</div><div class="l">Flown / Ground</div></div>
-    <div class="kpi"><div class="v">${dollyCount}</div><div class="l">Dollies to prep</div></div>
-    <div class="kpi"><div class="v">${(()=>{const pl=ampPlan();const t=Object.values(pl.total).reduce((a,b)=>a+b,0);return t+(pl.missing.length?'+':'');})()}</div><div class="l">Amplifiers</div></div>`;
+    <div class="kpi"><div class="v">${nBoxes(all)}</div><div class="l">Total boxes</div>${note(nBoxes(hid),'')}</div>
+    <div class="kpi"><div class="v">${new Set(all.flatMap(h=>h.boxes.map(b=>b.model))).size}</div><div class="l">Box models</div></div>
+    <div class="kpi"><div class="v">${all.length}</div><div class="l">Hangs / stacks</div>${note(hid.length,'')}</div>
+    <div class="kpi"><div class="v">${all.filter(h=>h.mount==='flown').length} / ${all.filter(h=>h.mount==='ground').length}</div><div class="l">Flown / Ground</div></div>
+    <div class="kpi"><div class="v">${nDollies(all)}</div><div class="l">Dollies to prep</div>${note(nDollies(hid),'')}</div>
+    <div class="kpi"><div class="v">${ampsAll}${missingAll?'+':''}</div><div class="l">Amplifiers</div>${note(ampsAll-ampsShown,'')}</div>`;
   if(!total){ document.getElementById('inventory').innerHTML = state.hangs.length ? '<p class="muted">Every stack is hidden. Show them on the Hangs tab to count them.</p>' : '<p class="muted">No PA loaded yet. Import a Soundvision file or load the demo.</p>'; return; }
   let html='<table><thead><tr><th>Model</th><th class="num">Qty</th><th>Used in</th><th class="num">Per dolly</th><th class="num">Dollies</th></tr></thead><tbody>';
   for(const [m,q] of Object.entries(boxes).sort((a,b)=>b[1]-a[1])){
@@ -1199,12 +1351,6 @@ function renderInventory(){
     html+=`<tr><td><b>${esc(m)}</b>${nCard?`<div class="small muted">${nCard} set cardioid</div>`:''}</td><td class="num"><b>${q}</b></td><td class="small">${where}</td><td class="num">${perDolly(m)}</td><td class="num">${d}</td></tr>`;
   }
   html+='</tbody></table>';
-  const pfRows=pfTable();
-  if(pfRows.length){
-    html+='<h3 style="margin-top:14px">Panflex settings to prep</h3><table><thead><tr><th>Model</th><th>Panflex</th><th class="num">Qty</th><th>Used in</th></tr></thead><tbody>';
-    for(const r of pfRows) html+=`<tr><td><b>${esc(r.model)}</b></td><td><b>${esc(r.pf||'not set')}</b></td><td class="num">${r.q}</td><td class="small">${r.where}</td></tr>`;
-    html+='</tbody></table>';
-  }
   if(Object.keys(rig).length){
     html+='<h3 style="margin-top:14px">Fly bars / bumpers</h3><table><thead><tr><th>Item</th><th class="num">Qty</th><th>Used in</th></tr></thead><tbody>';
     for(const [m,q] of Object.entries(rig)) html+=`<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td><td class="small">${shown().filter(h=>h.bumper && String(h.bumper).replace(/MBAR/i,'M-BAR').split('+').some(p=>p.trim().replace(/^\d+\s*x\s*/i,'')===m)).map(h=>esc(h.name)).join(', ')}</td></tr>`;
@@ -1428,7 +1574,7 @@ function renderHangs(){
   const models=[...new Set([...state.hangs.flatMap(h=>h.boxes.map(b=>b.model)),'K1','K2','K3','KARA II','KIVA II','KS28','KS21','A15 Wide','A15 Focus','A10 Wide','A10 Focus','L2','L2D','SYVA','X15','X12','X8'])];
   const nHidden=state.hangs.filter(h=>h.hidden).length;
   hiddenInfo.innerHTML = nHidden ? `${plural(nHidden,'stack is','stacks are')} hidden and not counted. <button class="btn small" id="btnShowAll">Show all</button>` : '';
-  const AA=ampAssign();
+  const AA=ampAssign(), CP=cablePlan();
   el.innerHTML = `<datalist id="pfList">${PF_OPTIONS.map(o=>`<option value="${o}">`).join('')}</datalist><datalist id="modelList">${models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>` + state.hangs.map((h,hi)=>{
     const total=h.boxes.reduce((a,b)=>a+(num(b.angle)||0),0);
     if(h.hidden) return `<div class="panel hang hidden-hang" data-h="${hi}" style="${tapeVars(h)}">
@@ -1462,25 +1608,31 @@ function renderHangs(){
         <label class="f">Pickup hole<input data-f="hole" value="${esc(h.hole)}" size="5" placeholder="e.g. 7"></label>
         <label class="f">Box 1 site ° (+ is up)<input data-f="site" type="number" step="0.1" value="${esc(h.site)}"></label>
         <label class="f">Trim (m)<input data-f="trim" type="number" step="0.01" value="${esc(h.trim)}"></label>
+        <label class="f" title="Across the stage: 0 is the centre line (from Soundvision)">X (m)<input data-f="posX" type="number" step="0.01" value="${h.posX==null?'':esc(h.posX)}"></label>
+        <label class="f" title="Front to back (from Soundvision)">Y (m)<input data-f="posY" type="number" step="0.01" value="${h.posY==null?'':esc(h.posY)}"></label>
         <label class="f">Panflex – all boxes<select data-f="pfAll">
           <option value="">${pfSummary(h.boxes)? 'Current: '+esc(pfSummary(h.boxes)) : 'Set all…'}</option>
           ${PF_OPTIONS.map(o=>`<option value="${o}">${o}</option>`).join('')}<option value="__clear">Clear</option></select></label>
+        <label class="f">Output – all boxes<select data-f="outAll">
+          <option value="">${(()=>{ const c={}; h.boxes.forEach(b=>{ const k=OUT_LABEL[boxOut(b)]; c[k]=(c[k]||0)+1; }); return 'Current: '+Object.entries(c).map(([k,n])=>n+'× '+k).join(', '); })()}</option>
+          ${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
       </div>
       <div class="hang-body">
         <div>
-          <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th title="Last part of the amp's IP">Amp</th><th>Note</th><th></th></tr></thead><tbody>
+          <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th title="Last part of the amp's IP">Amp</th><th title="Which output on the amp this box runs from">Output</th><th>Note</th><th></th></tr></thead><tbody>
           ${h.boxes.map((b,bi)=>`<tr data-b="${bi}">
             <td><b>${bi+1}</b></td>
             <td><input list="modelList" data-bf="model" value="${esc(b.model)}"></td>
             <td><input class="ang" type="number" step="0.25" data-bf="angle" value="${b.angle==null?'':b.angle}" title="${bi===0?'Box 1: angle to bumper (usually 0)':'Splay to box above'}"></td>
             <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" value="${esc(b.panflex||'')}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
             <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip${b.ampIp?'':' auto'}" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="${driveOf(b.model).per?'—':'set amps'}" title="${a&&a.ip!=null?esc(a.label)+' · '+esc(fullIp(a.ip))+(a.auto?' · automatic: type to change':' · typed by you: clear to go back to automatic'):'Set this model’s drive capacity on the Amplifiers tab'}">`; })()}</td>
+            <td><select class="boxout" data-bf="out">${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}" ${boxOut(b)===k?'selected':''}>${v}</option>`).join('')}</select></td>
             <td><input data-bf="note" value="${esc(b.note)}"></td>
             <td><button class="btn small danger" data-bact="del">×</button></td></tr>`).join('')}
           </tbody></table>
           <div class="row" style="margin-top:8px">
             <button class="btn small" data-act="addbox">Add box</button>
-            <span class="small muted">${h.boxes.length} boxes · total splay ${fmtA(total)} · ${dolliesFor(h).length} dolly(s)</span>
+            <span class="small muted">${h.boxes.length} boxes · total splay ${fmtA(total)} · ${dolliesFor(h).length} dolly(s)${(()=>{ const r=CP.rows.find(r=>r.h===h); return r&&r.loom?` · <b>${plural(r.loom,'loom cable','loom cables')}, ${plural(r.linkTotal,'link','links')}</b>${r.linkTotal?' ('+linksText(r.links)+')':''}`:''; })()}</span>
           </div>
           <label class="f" style="margin-top:8px">Hang notes<input data-f="notes" value="${esc(h.notes)}"></label>
         </div>
@@ -1489,9 +1641,33 @@ function renderHangs(){
     </div>`;}).join('');
 }
 
+// Ground-stacked subs, in order across the stage: centre-to-centre distance to the next block,
+// edge-to-edge gap, and distance from the centre line (X = 0). Positions are the centre of each block.
+function subSpacing(){
+  const r2=v=>Math.round(v*100)/100;
+  const all=shown().filter(h=>h.mount==='ground' && h.boxes.length && h.boxes.every(b=>lookOf(b.model).fam==='sub') && h.posX!=null && h.posX!=='');
+  // each group of subs (e.g. "Subs", "VIP DECK") is measured on its own; the first level of the group path decides
+  const groups=new Map(); all.forEach(h=>{ const g=(h.group||'Subs').split(' › ')[0]; if(!groups.has(g)) groups.set(g,[]); groups.get(g).push(h); });
+  return [...groups].map(([name,subs])=>{
+    subs.sort((a,b)=>b.posX-a.posX);
+    const rows=subs.map((h,i)=>{ const nx=subs[i+1]; let c2c=null,gap=null;
+      if(nx){ c2c=r2(Math.hypot(h.posX-nx.posX,(h.posY||0)-(nx.posY||0))); if(h.svWidth&&nx.svWidth) gap=r2(c2c-h.svWidth/2-nx.svWidth/2); }
+      return {h, i:i+1, x:h.posX, y:h.posY, fromCentre:r2(Math.abs(h.posX)), toNext:c2c, gap, next:nx}; });
+    const minC=Math.min(...rows.map(r=>r.fromCentre));
+    return {name, rows, closest:rows.filter(r=>r.fromCentre===minC), spread: rows.length>1 ? r2(Math.hypot(rows[0].x-rows[rows.length-1].x,(rows[0].y||0)-(rows[rows.length-1].y||0))) : null};
+  });
+}
+function subSpacingHtml(){
+  const G=subSpacing(); if(!G.length) return '';
+  return `<h3>Sub spacing (ground)</h3>`+G.map(S=>`${G.length>1?`<div style="font-weight:700;margin:10px 0 4px">${esc(S.name)}</div>`:''}<table><thead><tr><th class="num">Block</th><th>Stack</th><th class="num">X (m)</th><th class="num">Y (m)</th><th class="num">Centre to next block</th><th class="num">Gap to next (edge to edge)</th><th class="num">From centre line</th></tr></thead><tbody>`+
+    S.rows.map(r=>`<tr style="${tapeVars(r.h)}"><td class="num">${r.i}</td><td><span class="dot"></span> <b>${esc(r.h.name)}</b> <span class="small muted">${r.h.boxes.length}× ${esc(r.h.boxes[0].model)}</span></td><td class="num">${r.x}</td><td class="num">${r.y==null?'—':r.y}</td>
+      <td class="num">${r.toNext==null?'—':`<b>${r.toNext} m</b> <span class="small muted">to ${esc(r.next.name)}</span>`}</td><td class="num">${r.gap==null?'—':r.gap+' m'}</td><td class="num">${r.fromCentre===S.closest[0].fromCentre?`<b>${r.fromCentre} m</b>`:r.fromCentre+' m'}</td></tr>`).join('')+
+    `</tbody></table><p style="margin:6px 0 0"><b>Centre of stage to the closest block:</b> ${S.closest.map(r=>`${esc(r.h.name)} ${r.fromCentre} m`).join(', ')}${S.spread!=null?` · <b>Outer block to outer block:</b> ${S.spread} m`:''}</p>`).join('')+
+    `<p class="small muted" style="margin:4px 0 0">Measured to the centre of each block, from Soundvision positions. Centre of stage is the centre line, X = 0. Gaps use each block’s width from the report.</p>`;
+}
 function renderReport(){
   const p=state.project, {boxes,rig}=inventory(), o=state.report;
-  rIncDiagram.checked=o.diagram; rIncDolly.checked=o.dolly; rIncCumul.checked=o.cumul;
+  rIncDiagram.checked=o.diagram; rIncDolly.checked=o.dolly; rIncCumul.checked=o.cumul; rIncSubs.checked=o.subs!==false;
   let h=`<div class="rep-brand">${LOGO_SVG}HANGTAG</div><h1>${esc(p.name||'PA Prep Sheet')}</h1>
   <div class="meta">${[p.venue,p.date,p.by&&('Prepped by '+p.by),p.source&&('From '+p.source)].filter(Boolean).map(v=>'<span>'+esc(v)+'</span>').join('')}</div>${p.notes?'<p class="muted" style="margin:0">'+esc(p.notes)+'</p>':''}`;
   if(!shown().length) return document.getElementById('report').innerHTML=h+'<p class="muted">Nothing loaded.</p>';
@@ -1509,10 +1685,12 @@ function renderReport(){
     h+='<h3>Amplifiers</h3><table><thead><tr><th>Amplifier</th><th class="num">Qty</th></tr></thead><tbody>'+Object.entries(pl.total).map(([a,q])=>`<tr><td>${esc(a)}${pl.spares[a]?` <span class="muted small">(incl. ${pl.spares[a]} spare)</span>`:''}</td><td class="num"><b>${q}</b></td></tr>`).join('')+'</tbody></table>'+
       (pl.missing.length?`<p class="small" style="color:var(--red)">Not counted: ${pl.missing.map(esc).join(', ')} (drive capacity not set).</p>`:'')+
       `<p class="small muted" style="margin:4px 0 0">${pl.perHang?'Each hang on its own amplifiers.':'Amplifiers shared between hangs.'}</p>`; } }
-  h+='<h3 style="margin-top:16px">Hang summary</h3><table><thead><tr><th>Hang</th><th>Mount</th><th>Boxes</th><th>Fly bar</th><th>Direction</th><th>Hole</th><th>Panflex</th><th class="num">Site</th><th class="num">Trim</th></tr></thead><tbody>';
+  if(o.subs!==false) h+=subSpacingHtml();
+  h+='<h3 style="margin-top:16px">Hang summary</h3><table><thead><tr><th>Hang</th><th>Mount</th><th>Boxes</th><th>Fly bar</th><th>Direction</th><th>Hole</th><th>Panflex</th><th class="num">Site</th><th class="num">Trim</th><th class="num">Loom</th><th class="num">Links</th></tr></thead><tbody>';
+  const CPr=cablePlan();
   for(const x of shown()){
     const mix=Object.entries(x.boxes.reduce((a,b)=>(a[b.model]=(a[b.model]||0)+1,a),{})).map(([m,q])=>q+'× '+m).join(', ');
-    h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(x.bumper)||'—'}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(x.hole)||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td></tr>`;
+    h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(x.bumper)||'—'}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(x.hole)||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td>${(()=>{ const r=CPr.rows.find(r=>r.h===x); return r?`<td class="num">${r.loom}</td><td class="num" title="${esc(Object.entries(r.links).map(([m,n])=>n+'× '+m).join(', '))}">${r.linkTotal}</td>`:'<td></td><td></td>'; })()}</tr>`;
   }
   h+='</tbody></table>';
   for(const x of shown()){
@@ -1524,6 +1702,7 @@ function renderReport(){
       <div class="r-specs">
         <div><b>Fly bar</b>${esc(x.bumper)||'—'}</div><div><b>Direction</b>${esc(x.orientation)||'—'}</div>
         <div><b>Pickup hole</b>${esc(x.hole)||'—'}</div><div><b>Box 1 site / Trim</b>${fmtA(x.site)} / ${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</div>
+        <div><b>Position X / Y${x.posZ!=null?' / Z':''}</b>${x.posX!=null?`${x.posX} / ${x.posY!=null?x.posY:'—'}${x.posZ!=null?' / '+x.posZ:''} m`:'—'}${x.azimuth?` · azimuth ${x.azimuth}°`:''}</div>
         ${x.svTotalKg?`<div><b>Weight (Soundvision)</b>${x.svTotalKg} kg${x.svBoxKg&&x.svBoxKg!==x.svTotalKg?` (boxes ${x.svBoxKg} kg)`:''}</div>`:''}
         <div style="grid-column:1/-1;color:#1971c2"><b style="color:#1971c2">Centre of gravity (estimate, boxes only)</b>${cogText(x,hangGeom(x))}</div>
         ${x.warnings?`<div style="grid-column:1/-1" class="msg warn"><b>Mechanical warning:</b> ${esc(x.warnings)}</div>`:''}
@@ -1624,12 +1803,15 @@ const hangsEl=document.getElementById('hangs');
 hangsEl.addEventListener('change',e=>{
   const card=e.target.closest('[data-h]'); if(!card) return;
   const h=state.hangs[+card.dataset.h];
-  if(e.target.dataset.f==='pfAll'){
+  if(e.target.dataset.f==='outAll'){
+    const v=e.target.value; if(OUT_LABEL[v]) h.boxes.forEach(b=>{ if(v==='cacom') delete b.out; else b.out=v; });
+  }
+  else if(e.target.dataset.f==='pfAll'){
     const v=e.target.value==='__clear'?'':e.target.value;
     const anyPF=h.boxes.some(b=>supportsPF(b.model));
     h.boxes.forEach(b=>{ if(!anyPF || supportsPF(b.model)) b.panflex=v; });
   }
-  else if(e.target.dataset.f){ const f=e.target.dataset.f; h[f]=(f==='site'||f==='trim')?(e.target.value===''?'':parseFloat(e.target.value)):e.target.value; }
+  else if(e.target.dataset.f){ const f=e.target.dataset.f; h[f]=(f==='posX'||f==='posY')?(e.target.value===''?null:parseFloat(e.target.value)):(f==='site'||f==='trim')?(e.target.value===''?'':parseFloat(e.target.value)):e.target.value; }
   const row=e.target.closest('[data-b]');
   if(row && e.target.dataset.bf==='ampIp'){
     const b=h.boxes[+row.dataset.b], v=e.target.value.trim(), auto=ampAssign().byBox.get(b), n=octOf(v);
@@ -1667,7 +1849,7 @@ document.getElementById('specs').addEventListener('click',e=>{
   const m=e.target.dataset.specreset; if(!m) return; delete state.specs[m]; save(); renderAll();
 });
 // Report options
-[['rIncDiagram','diagram'],['rIncDolly','dolly'],['rIncCumul','cumul']].forEach(([id,k])=>document.getElementById(id).onchange=e=>{state.report[k]=e.target.checked;save();renderReport();});
+[['rIncDiagram','diagram'],['rIncDolly','dolly'],['rIncCumul','cumul'],['rIncSubs','subs']].forEach(([id,k])=>document.getElementById(id).onchange=e=>{state.report[k]=e.target.checked;save();renderReport();});
 // Dolly options
 document.getElementById('driveTable').addEventListener('change',e=>{
   const t=e.target; state.amps=state.amps||{drive:{},perHang:false,spares:{}};
@@ -1699,9 +1881,114 @@ document.getElementById('cableColours').addEventListener('change',e=>{
   const v=e.target.value.trim(); if(v) state.cableColours[d][f]=v; else delete state.cableColours[d][f];
   save(); setTimeout(renderAll,0);
 });
+// drag stickers in the preview to set their order (which rack and position each prints in); IP numbers don't change
+(function(){
+  const box=document.getElementById('stickers'); let drag=null;
+  const clear=()=>box.querySelectorAll('.drop-before,.drop-after').forEach(e=>e.classList.remove('drop-before','drop-after'));
+  box.addEventListener('pointerdown',e=>{
+    const stk=e.target.closest('.stk'); if(!stk || e.target.closest('.stk-band') || e.button>0) return;
+    e.preventDefault();   // no text selection while dragging
+    drag={stk,key:stk.dataset.key,x:e.clientX,y:e.clientY,started:false,ghost:null,target:null,after:false,id:e.pointerId};
+  });
+  window.addEventListener('pointermove',e=>{
+    if(!drag || e.pointerId!==drag.id) return;
+    if(!drag.started){ if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6) return;
+      drag.started=true; drag.stk.classList.add('dragging');
+      const r=drag.stk.getBoundingClientRect(); drag.dx=e.clientX-r.left; drag.dy=e.clientY-r.top;
+      const g=drag.stk.cloneNode(true); g.classList.remove('dragging'); g.classList.add('stk-ghost'); g.style.width=r.width+'px';
+      const wrap=document.createElement('div'); wrap.className=drag.stk.closest('.stk-sheet').className; wrap.style.cssText='position:fixed;left:0;top:0;pointer-events:none;z-index:100';
+      const strip=document.createElement('div'); strip.className='stk-strip'; strip.style.cssText='border:0;background:none'; strip.appendChild(g); wrap.appendChild(strip);
+      document.body.appendChild(wrap); drag.ghost=wrap; g.style.position='static';
+    }
+    e.preventDefault();
+    drag.ghost.style.transform=`translate(${e.clientX-drag.dx}px,${e.clientY-drag.dy}px)`;
+    clear(); drag.target=null;
+    const under=document.elementFromPoint(e.clientX,e.clientY), t=under&&under.closest('#stickers .stk');
+    if(t && t!==drag.stk){ const r=t.getBoundingClientRect(); drag.after=e.clientY>r.top+r.height/2; drag.target=t; t.classList.add(drag.after?'drop-after':'drop-before'); }
+  },{passive:false});
+  const end=e=>{
+    if(!drag || (e && e.pointerId!==drag.id)) return;
+    const d=drag; drag=null; clear(); d.stk.classList.remove('dragging'); if(d.ghost) d.ghost.remove();
+    if(!d.started || !d.target) return;
+    const keys=[...box.querySelectorAll('.stk')].map(x=>x.dataset.key).filter(k=>k!==d.key);
+    let i=keys.indexOf(d.target.dataset.key); if(d.after) i++;
+    keys.splice(i,0,d.key);
+    state.stickers=state.stickers||{rack:3,size:'m',ab:true}; state.stickers.order=keys; save(); renderStickers();
+  };
+  window.addEventListener('pointerup',end); window.addEventListener('pointercancel',end);
+  document.getElementById('btnStkOrderReset').addEventListener('click',()=>{ if(state.stickers) delete state.stickers.order; save(); renderStickers(); flash('Stickers are back in amp number order.'); });
+})();
+// click a sticker's band to change that amp's colour
+let acpIp=null, acpDef='';
+document.getElementById('stickers').addEventListener('click',e=>{
+  const band=e.target.closest('.stk-band'); if(!band) return;
+  acpIp=band.dataset.amp; acpDef=band.dataset.defname||'';
+  const pop=document.getElementById('ampColPop'), panel=document.getElementById('stickerPanel');
+  const bg=getComputedStyle(band).backgroundColor.match(/\d+/g)||[0,0,0];
+  acpColour.value='#'+bg.slice(0,3).map(v=>(+v).toString(16).padStart(2,'0')).join('');
+  acpName.value=band.querySelector('.stk-model').textContent;
+  acpTitle.textContent=`Colour for amp IP:${acpIp}`;
+  acpReset.disabled=!ampColourOverride(acpIp);
+  markPreset();
+  const r=band.getBoundingClientRect(), pr=panel.getBoundingClientRect();
+  pop.hidden=false;
+  pop.style.left=Math.min(r.left-pr.left, pr.width-pop.offsetWidth-8)+'px';
+  pop.style.top=(r.bottom-pr.top+6)+'px';
+  acpColour.focus();
+});
+function acpSave(fromColour){
+  if(acpIp==null) return;
+  let name=acpName.value.trim();
+  if(fromColour && (!name || name===acpDef)) name='Custom';   // new colour, old cable name: don't print a wrong colour name
+  state.ampColours=state.ampColours||{}; state.ampColours[acpIp]={c:acpColour.value, n:name||'Custom'};
+  acpName.value=state.ampColours[acpIp].n; acpReset.disabled=false;
+  save(); renderAmps(); renderStickers(); renderCables();
+}
+// resistor colour code presets: 1 brown … 9 white, 0 black (in cable order 1–10)
+document.getElementById('acpPresets').innerHTML=[1,2,3,4,5,6,7,8,9,0].map(d=>{ const [n,c]=CABLE_DEFAULT[d]; return `<button type="button" data-pc="${c}" data-pn="${n}" style="--c:${c}" title="${n} (${d===0?10:d})" aria-label="${n}"></button>`; }).join('');
+const markPreset=()=>document.querySelectorAll('#acpPresets button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.pc.toLowerCase()===acpColour.value.toLowerCase())));
+document.getElementById('acpPresets').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-pc]'); if(!b||acpIp==null) return;
+  acpColour.value=b.dataset.pc; acpName.value=b.dataset.pn; acpSave(false); markPreset();
+});
+acpColour.addEventListener('input',()=>{ acpSave(true); markPreset(); });
+acpName.addEventListener('change',()=>acpSave(false));
+acpReset.addEventListener('click',()=>{ if(state.ampColours) delete state.ampColours[acpIp]; save(); renderAll(); document.getElementById('ampColPop').hidden=true; flash(`Amp ${acpIp} is back to its cable colour.`); });
+acpDone.addEventListener('click',()=>{ document.getElementById('ampColPop').hidden=true; });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape') document.getElementById('ampColPop').hidden=true; });
+document.getElementById('ampList').addEventListener('change',e=>{
+  const ipC=e.target.dataset.ac, ipN=e.target.dataset.acn; if(ipC==null && ipN==null) return;
+  const ip=ipC??ipN; state.ampColours=state.ampColours||{};
+  const row=e.target.closest('tr'), nameEl=row.querySelector('[data-acn]'), col=row.querySelector('[data-ac]').value;
+  let name=nameEl.value.trim();
+  if(ipC!=null && name===nameEl.dataset.defname) name='Custom';   // new colour, old cable name: don't print a wrong colour name
+  state.ampColours[ip]={c:col, n:name||'Custom'};
+  save(); setTimeout(renderAll,0);
+});
+function spareStore(){ state.amps=state.amps||{drive:{},perHang:false,spares:{}}; state.amps.spares=state.amps.spares||{}; state.amps.spareIps=state.amps.spareIps||{}; return state.amps; }
+document.getElementById('btnAddSpare').addEventListener('click',()=>{
+  const st=spareStore(), m=spareModel.value; st.spares[m]=(+st.spares[m]||0)+1; save(); renderAll(); flash(`Spare ${m} added.`);
+});
+document.getElementById('ampList').addEventListener('change',e=>{
+  const key=e.target.dataset.spip; if(key==null) return;
+  const st=spareStore(), v=e.target.value.trim(), n=octOf(v);
+  if(!v) delete st.spareIps[key]; else if(n==null){ flash('Type the last part of the IP, a number from 1 to 254.'); } else st.spareIps[key]=String(n);
+  save(); setTimeout(renderAll,0);
+});
+document.getElementById('ampList').addEventListener('click',e=>{
+  const key=e.target.dataset.sprm; if(key==null) return;
+  const st=spareStore(), [m,iS]=key.split('|'), i=+iS, n=+st.spares[m]||0;
+  for(let j=i;j<n-1;j++){ const nx=st.spareIps[m+'|'+(j+1)]; if(nx!=null) st.spareIps[m+'|'+j]=nx; else delete st.spareIps[m+'|'+j]; }
+  delete st.spareIps[m+'|'+(n-1)]; st.spares[m]=Math.max(0,n-1); if(!st.spares[m]) delete st.spares[m];
+  save(); renderAll(); flash(`Spare ${m} removed.`);
+});
+document.getElementById('ampList').addEventListener('click',e=>{
+  const ip=e.target.dataset.acr; if(ip==null) return;
+  if(state.ampColours) delete state.ampColours[ip]; save(); renderAll(); flash(`Amp ${ip} is back to its cable colour.`);
+});
 document.getElementById('btnCableReset').addEventListener('click',()=>{ delete state.cableColours; save(); renderAll(); flash('Cable colours are back to the resistor colour code.'); });
 ['stkRack','stkSize','stkAB'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
-  state.stickers={rack:Math.max(1,parseInt(stkRack.value)||3), size:stkSize.value, ab:stkAB.checked}; save(); renderStickers();
+  state.stickers=Object.assign({},state.stickers,{rack:Math.max(1,parseInt(stkRack.value)||3), size:stkSize.value, ab:stkAB.checked}); save(); renderStickers();
 }));
 document.getElementById('ampPerHang').addEventListener('change',e=>{ state.amps=state.amps||{drive:{},perHang:false,spares:{}}; state.amps.perHang=e.target.checked; save(); renderAll(); });
 perDollyEl.addEventListener('change',e=>{ const m=e.target.dataset.pm; if(!m) return; state.dolly.perModel[m]=Math.max(1,parseInt(e.target.value)||1); save(); renderAll(); });
@@ -1755,6 +2042,10 @@ function csvCell(v){ v=v==null?'':String(v); return /[",\n\r]/.test(v) ? '"'+v.r
 const DOLLY_FILLS=['#D8CBA0','#E8483B','#F5A623','#F2E15B','#4CAF50','#3F7FDB','#9B59B6','#E05A9A'];
 function buildGrid(){
   const hangs=shown(), across=Math.max(1,parseInt(csvAcross.value)||4);
+  // BAR numbers take the colour of the amp each box is on (its cable colour, or the colour set for that amp)
+  const AA=ampAssign(), CABS=ampCables(AA.list);
+  const ampFill=(h,b)=>{ const e=AA.byBox.get(b); if(!e||e.ip==null) return null;
+    const c=ampColourFor(e.ip, CABS.get(e.ip+'|'+h.id+'|'+PORT_OF[boxOut(b)]) ?? CABS.get(e.ip+'|'+h.id)); return {fill:c.c, color:inkOn(c.c)}; };
   const cells={}, merges=[], boxes=[];   // boxes: rectangles to outline
   let R=0;
   const put=(r,c,v,st)=>{ cells[r+','+c]={v:v==null?'':v, st:Object.assign({},st||{})}; };
@@ -1787,7 +2078,7 @@ function buildGrid(){
       h.boxes.forEach((b,i)=>{
         const r=hdr+2+i, fill=DOLLY_FILLS[(dollyOf[i+1]||0)%DOLLY_FILLS.length];
         const type=[b.model,pfShort(b.panflex)].filter(Boolean).join(' ')+(b.cardioid?' (cardioid, faces back)':'');
-        put(r,c,i+1,{bold:1,align:'center'});   // dolly colours (DOLLY_FILLS / fill) left off for now
+        put(r,c,i+1,Object.assign({bold:1,align:'center'},ampFill(h,b)||{}));
         put(r,c+1,type,{align:'center',color:b.cardioid?'#B93A2E':null,bold:!!b.cardioid});
         put(r,c+2,h.layout==='horizontal'?'':(num(b.angle)==null?'':num(b.angle)),{align:'center'});
       });
