@@ -43,6 +43,12 @@
   .panel h2{font:800 26px/1.1 var(--display);letter-spacing:.2px;margin:0 0 12px}
   .panel h3{font:700 20px/1.1 var(--display);margin:0 0 10px}
   .row{display:flex;gap:14px;flex-wrap:wrap;align-items:flex-end}
+  .hf-group{margin-bottom:14px}
+  .hf-title{font:700 12px var(--body);letter-spacing:.08em;text-transform:uppercase;color:var(--steel);margin:0 0 6px;padding-bottom:4px;border-bottom:1px solid var(--line-soft)}
+  .hang-fields{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px 14px;align-items:end}
+  .hang-fields label.f{min-width:0}
+  .hang-fields label.f > :is(input,select){width:100%;box-sizing:border-box;height:40px;min-width:0}
+  .hang-fields label.f{white-space:nowrap}
   label.f{display:flex;flex-direction:column;font-size:13px;font-weight:500;color:var(--steel);gap:4px}
   input,select,textarea{font:inherit;font-size:15px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
   input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ink);box-shadow:0 0 0 3px rgba(245,196,49,.6)}
@@ -1675,7 +1681,7 @@ function renderHangs(){
       </div>
       ${h.warnings?`<div class="msg warn" style="margin:0 0 12px"><b>Soundvision mechanical warning:</b> ${esc(h.warnings)}</div>`:''}
       <div class="tapes"><span>Tape colour</span><button type="button" class="tape-btn" data-tapeopen="${hi}" title="Change the tape colour"><i style="background:${tapeOf(h).c}"></i>${esc(tapeOf(h).n)} <span aria-hidden="true">▾</span></button></div>
-      <div class="row" style="margin-bottom:14px">
+      <div class="hf-group"><div class="hf-title">Rigging</div><div class="hang-fields">
         <label class="f">Mount<select data-f="mount">
           <option value="flown" ${h.mount==='flown'?'selected':''}>Flown</option>
           <option value="ground" ${h.mount==='ground'?'selected':''}>Ground stack</option>
@@ -1685,19 +1691,21 @@ function renderHangs(){
           ${['','Normal (front)','Reversed (rear)'].concat(h.orientation&&!['Normal (front)','Reversed (rear)'].includes(h.orientation)?[h.orientation]:[]).map(o=>`<option ${o===h.orientation?'selected':''} value="${esc(o)}">${o||'—'}</option>`).join('')}
         </select></label>
         <label class="f">Pickup hole<input data-f="hole" value="${esc(h.hole)}" size="5" placeholder="e.g. 7"></label>
-        <label class="f">Box 1 site ° (+ is up)<input data-f="site" type="number" step="0.1" value="${esc(h.site)}"></label>
+        <label class="f" title="Site angle of box 1, as in Soundvision: + aims up">Box 1 site ° (+ up)<input data-f="site" type="number" step="0.1" value="${esc(h.site)}"></label>
         <label class="f">Trim (m)<input data-f="trim" type="number" step="0.01" value="${esc(h.trim)}"></label>
         ${h.mount==='ground'?`<label class="f" title="Across the stage: 0 is the centre line (from Soundvision)">X (m)<input data-f="posX" type="number" step="0.01" value="${h.posX==null?'':esc(h.posX)}"></label>
         <label class="f" title="Front to back (from Soundvision)">Y (m)<input data-f="posY" type="number" step="0.01" value="${h.posY==null?'':esc(h.posY)}"></label>`:''}
-        <label class="f">Panflex – all boxes<select data-f="pfAll">
+      </div></div>
+      <div class="hf-group"><div class="hf-title">All boxes in this hang</div><div class="hang-fields">
+        <label class="f">Panflex<select data-f="pfAll" title="${esc(pfSummary(h.boxes,h)||'')}">
           <option value="">${pfSummary(h.boxes,h)? 'Current: '+esc(pfSummary(h.boxes,h)) : 'Set all…'}</option>
           ${PF_OPTIONS.map(o=>`<option value="${o}">${o}</option>`).join('')}<option value="__clear">Clear</option></select></label>
         ${h.boxes.some(b=>String(b.panflex||'').split('|').some(x=>{const q=pfParts(x.trim());return q&&q[0]!==q[1];}))?(()=>{ const a=stageSide({...h,pfSide:''}); return `<label class="f" title="Which side of the stage this hang is on, so Panflex reads as outer fin (away from centre stage) and inner fin (toward centre). Worked out from Soundvision's X position.">Panflex side<select data-f="pfSide">
           <option value="" ${!h.pfSide?'selected':''}>Auto: ${a>0?'L side':a<0?'R side':'not known'}</option><option value="L" ${h.pfSide==='L'?'selected':''}>L side (X +)</option><option value="R" ${h.pfSide==='R'?'selected':''}>R side (X −)</option></select></label>`; })():''}
-        <label class="f">Output – all boxes<select data-f="outAll">
+        <label class="f">Output<select data-f="outAll">
           <option value="">${(()=>{ const c={}; h.boxes.forEach(b=>{ const k=OUT_LABEL[boxOut(b)]; c[k]=(c[k]||0)+1; }); return 'Current: '+Object.entries(c).map(([k,n])=>n+'× '+k).join(', '); })()}</option>
           ${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
-      </div>
+      </div></div>
       <div class="hang-body">
         <div>
           <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th title="Last part of the amp's IP">Amp</th><th title="Which output on the amp this box runs from">Output</th><th>Note</th><th></th></tr></thead><tbody>
