@@ -248,7 +248,7 @@
   <div class="panel">
     <h2>Import Soundvision file</h2>
     <div class="drop" id="drop">
-      <b>Drop a Soundvision report here</b>or click to choose one. Use the PDF report from Soundvision (XML and zip files also work)<br>
+      <b>Drop a Soundvision report here</b>or click to choose one. Use the PDF report from Soundvision, or a show saved from HANGTAG (XML and zip files also work)<br>
       <span class="small">Files are read in your browser and never uploaded.</span>
     </div>
     <input type="file" id="svFile" hidden>
@@ -866,6 +866,9 @@ async function importFile(file){
   try{
     const head=new Uint8Array(await file.slice(0,5).arrayBuffer());
     if(String.fromCharCode(...head)==='%PDF-') return await importReport(file, new Uint8Array(await file.arrayBuffer()));
+    if(/\.json$/i.test(file.name) || (await file.slice(0,1).text())==='{'){
+      try{ const o=JSON.parse((await file.text()).replace(/^\ufeff/,'')); if(isProject(o)){ loadProject(o,file.name); return; } }catch(e){}
+    }
     const files = await readAnyFile(file);
     let found=[], lines=[], unreadable=0;
     for(const f of files){
@@ -1707,9 +1710,17 @@ groundOrder.onchange=()=>{state.dolly.groundOrder=groundOrder.value;save();rende
 labelFilter.onchange=()=>{state.dolly.filter=labelFilter.value;save();renderDolly();};
 
 // Save / open project JSON
-btnSaveJson.onclick=()=>offerFile(fileBase()+'.json', JSON.stringify(state,null,2));
+// saved shows carry a marker so HANGTAG recognises them wherever they're opened
+btnSaveJson.onclick=()=>offerFile(fileBase()+'.json', JSON.stringify(Object.assign({app:'HANGTAG',fileVersion:1},state),null,2));
+const isProject=o=>!!o && typeof o==='object' && !Array.isArray(o) && (o.app==='HANGTAG' || (Array.isArray(o.hangs) && o.project && typeof o.project==='object'));
+function loadProject(o,fileName){
+  const s=Object.assign({},o); delete s.app; delete s.fileVersion;
+  state=Object.assign(blankState(),s); rawText=''; renderRaw(); save(); renderAll();
+  const nb=state.hangs.reduce((a,h)=>a+h.boxes.length,0), nh=state.hangs.filter(h=>h.hidden).length;
+  importMsg.innerHTML=`<div class="msg ok">Opened the saved show <b>${esc(state.project.name||fileName||'')}</b>: ${plural(state.hangs.length,'stack','stacks')}, ${plural(nb,'box','boxes')}${nh?`, ${nh} hidden`:''}. Amp numbers, drive capacities and cable colours came with it.</div>`;
+}
 btnLoadJson.onclick=()=>jsonFile.click();
-jsonFile.onchange=async()=>{ try{ const s=JSON.parse(await jsonFile.files[0].text()); if(!s.hangs) throw 0; state=Object.assign(blankState(),s); save(); renderAll(); }catch(e){ flash('That is not a HANGTAG project file.'); } jsonFile.value=''; };
+jsonFile.onchange=async()=>{ const f=jsonFile.files[0]; try{ const s=JSON.parse((await f.text()).replace(/^\ufeff/,'')); if(!isProject(s)) throw 0; loadProject(s,f.name); document.querySelector('#tabs [data-tab=import]').click(); flash('Show opened.'); }catch(e){ flash('That isn’t a saved HANGTAG show. Soundvision reports go in the import area.'); } jsonFile.value=''; };
 
 // ---------- CSV export: hang sheet in the layout crews use in Google Sheets ----------
 // Per hang: a top table (frame height, bottom height, weights, angles, array length)
