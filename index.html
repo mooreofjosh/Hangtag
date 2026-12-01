@@ -176,6 +176,8 @@
   @media screen{ #stickers .stk-band{cursor:pointer} #stickers .stk-band:hover{outline:2px solid var(--signal);outline-offset:-2px} }
   #stickerPanel{position:relative}
   #ampColPop{position:absolute;z-index:20;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(31,46,59,.18)}
+  #acpPresets button{width:28px;height:28px;border-radius:6px;border:1px solid rgba(0,0,0,.25);padding:0;cursor:pointer;background:var(--c)}
+  #acpPresets button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
   #ampColPop input[type=color]{width:40px;height:34px;padding:2px;border-radius:6px}
   .amp-col input[type=color]{width:30px;height:28px;padding:1px;border-radius:6px;vertical-align:middle}
   .amp-col input{padding:4px 6px;font-size:13px;vertical-align:middle}
@@ -399,6 +401,9 @@
     </div>
     <div id="ampColPop" class="no-print" hidden>
       <div class="small" style="margin-bottom:6px"><b id="acpTitle">Amp colour</b></div>
+      <div class="small muted" style="margin-bottom:4px">Resistor colours</div>
+      <div id="acpPresets" style="display:grid;grid-template-columns:repeat(5,28px);gap:6px;margin-bottom:10px"></div>
+      <div class="small muted" style="margin-bottom:4px">Or any colour</div>
       <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
         <input type="color" id="acpColour" title="Colour">
         <input id="acpName" style="width:96px" title="Colour name printed on the sticker">
@@ -1771,6 +1776,7 @@ document.getElementById('stickers').addEventListener('click',e=>{
   acpName.value=band.querySelector('.stk-model').textContent;
   acpTitle.textContent=`Colour for amp IP:${acpIp}`;
   acpReset.disabled=!ampColourOverride(acpIp);
+  markPreset();
   const r=band.getBoundingClientRect(), pr=panel.getBoundingClientRect();
   pop.hidden=false;
   pop.style.left=Math.min(r.left-pr.left, pr.width-pop.offsetWidth-8)+'px';
@@ -1785,7 +1791,14 @@ function acpSave(fromColour){
   acpName.value=state.ampColours[acpIp].n; acpReset.disabled=false;
   save(); renderAmps(); renderStickers(); renderCables();
 }
-acpColour.addEventListener('input',()=>acpSave(true));
+// resistor colour code presets: 1 brown … 9 white, 0 black (in cable order 1–10)
+document.getElementById('acpPresets').innerHTML=[1,2,3,4,5,6,7,8,9,0].map(d=>{ const [n,c]=CABLE_DEFAULT[d]; return `<button type="button" data-pc="${c}" data-pn="${n}" style="--c:${c}" title="${n} (${d===0?10:d})" aria-label="${n}"></button>`; }).join('');
+const markPreset=()=>document.querySelectorAll('#acpPresets button').forEach(b=>b.setAttribute('aria-pressed', String(b.dataset.pc.toLowerCase()===acpColour.value.toLowerCase())));
+document.getElementById('acpPresets').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-pc]'); if(!b||acpIp==null) return;
+  acpColour.value=b.dataset.pc; acpName.value=b.dataset.pn; acpSave(false); markPreset();
+});
+acpColour.addEventListener('input',()=>{ acpSave(true); markPreset(); });
 acpName.addEventListener('change',()=>acpSave(false));
 acpReset.addEventListener('click',()=>{ if(state.ampColours) delete state.ampColours[acpIp]; save(); renderAll(); document.getElementById('ampColPop').hidden=true; flash(`Amp ${acpIp} is back to its cable colour.`); });
 acpDone.addEventListener('click',()=>{ document.getElementById('ampColPop').hidden=true; });
