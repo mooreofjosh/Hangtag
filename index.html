@@ -240,6 +240,7 @@
   body.print-only-stickers #tab-amps > .panel:not(#stickerPanel){display:none !important}
   body.print-only-stickers #stickerPanel{border:0;padding:0}
   body.print-only-stickers #stickerPanel h2{display:none}
+  .vc-row{align-items:flex-end;margin:-4px 0 14px;padding:10px 12px;background:#F2F4F6;border-radius:10px;gap:12px}
   .kpi-racks{background:var(--signal-tint);border-radius:10px;padding:6px 22px 8px}
   .rack-per{white-space:nowrap} .rack-per input{width:56px;padding:3px 6px;font-size:14px;margin:0 2px}
   .rep-tools{display:grid;gap:14px}
@@ -498,6 +499,12 @@
       <label class="f">Sticker size<select id="stkSize"><option value="s">Small (38 mm wide)</option><option value="m" selected>Medium (45 mm wide)</option><option value="l">Large (60 mm wide)</option></select></label>
       <label class="small"><input type="checkbox" id="stkAB" checked> Show outputs (CA-COM / NL4 A | B)</label>
       <button class="btn primary printBtn" data-print="stickers">Print amp stickers</button>
+    </div>
+    <div class="row no-print vc-row">
+      <b class="small">Brother VC-500W</b>
+      <label class="f">Tape<select id="vcTape"><option value="50">50 mm (CZ-1005): full sticker</option><option value="25">25 mm (CZ-1004): compact</option></select></label>
+      <button class="btn" id="btnVc" title="Downloads a .zip of sticker images, ready to print from Brother's app">Export for VC-500W</button>
+      <span class="small muted" style="max-width:62ch">A .zip of full-colour images sized for the tape: one per amp, plus one long strip per rack. Print them from Brother’s Color Label Editor app (phone or tablet) or P-touch Editor (computer) as image labels.</span>
       <button class="btn small" id="btnStkOrderReset" title="Put the stickers back in amp number order">Reset order</button>
       <span class="small muted" style="max-width:52ch">One strip per rack, one section per amp, in amp number order. Stick each strip on the rack door beside its amps.</span>
     </div>
@@ -2274,6 +2281,138 @@ document.getElementById('ampTotals').addEventListener('change',e=>{
   if(e.target.id!=='ampRackPer') return;
   state.stickers=Object.assign({rack:3,size:'m',ab:true},state.stickers,{rack:Math.max(1,parseInt(e.target.value)||3)}); save(); renderAll();
 });
+// ---------- Brother VC-500W: amp stickers as images sized for the tape ----------
+// The VC-500W prints full colour on continuous rolls (9–50 mm wide). Each sticker is drawn at about 300 dpi with the
+// tape width as the image height, so Brother's apps print it full size: 50 mm tape = the full sticker turned on its
+// side (78 mm long), 25 mm tape = a compact sticker that reads along the tape (64 mm long).
+const VC_PX=12;   // pixels per mm (≈305 dpi)
+function stickerInfo(a,cable){
+  if(a.spare){ const ov=ampColourOverride(a.ip), c=ov||{c:'#5E6E7B',name:'Spare'};
+    return {ip:a.ip, cols:[c], title:'SPARE', sub:a.amp+' · '+fullIp(a.ip), boxes:'Spare amp, nothing patched', outs:{A:[],B:[],ab:true}}; }
+  const byH=[]; a.boxes.forEach(x=>{ let g=byH.find(g=>g.h===x.h); if(!g) byH.push(g={h:x.h,pos:[],models:new Set()}); g.pos.push(x.pos); g.models.add(x.b.model); });
+  const one=byH.length===1, outs=ampOutputs(a), ov=ampColourOverride(a.ip);
+  const cabNos=outs.flatMap(o=>o.parts.map(pt=>cable.get(a.ip+'|'+pt.h.id+'|'+o.port)));
+  const cols= ov ? [ov] : [...new Map(cabNos.map(k=>{ const c=cableColour(k); return [c.c,c]; })).values()];
+  const title=byH.map(g=>{ const ns=outs.flatMap(o=>o.parts.filter(pt=>pt.h===g.h).map(pt=>cable.get(a.ip+'|'+g.h.id+'|'+o.port))); return `${g.h.name}-${ns.join(' & ')}`; }).join(' · ');
+  const allModels=[...new Set(byH.flatMap(g=>[...g.models]))];
+  const boxes= one ? byH.map(g=>`${[...g.models].join(' + ')} · box${g.pos.length>1?'es':''} ${ranges(g.pos)}`).join(' ')
+                   : `${allModels.join(' + ')} · ${byH.every(g=>g.pos.length===1)?'1 box each':byH.map(g=>g.pos.length).join(' + ')+' boxes'}`;
+  const part=(o,pt)=>`${pt.h.name}-${cable.get(a.ip+'|'+pt.h.id+'|'+o.port)} · box${pt.pos.length>1?'es':''} ${ranges(pt.pos)}`;
+  const oC=outs.find(o=>o.port==='CA-COM'), oA=outs.find(o=>o.port==='A'), oB=outs.find(o=>o.port==='B');
+  return {ip:a.ip, cols, title, multi:!one, sub:a.amp+' · '+fullIp(a.ip), boxes,
+    outs:{ C: oC? oC.parts.map(pt=>part(oC,pt)) : null, A: oA? oA.parts.map(pt=>part(oA,pt)) : null, B: oB? oB.parts.map(pt=>part(oB,pt)) : null, ab: !!(oA||oB) }};
+}
+function vcFonts(){ return Promise.all(['900 40px "Big Shoulders Display"','800 40px "Big Shoulders Display"','700 20px Barlow','500 20px Barlow'].map(f=>document.fonts.load(f).catch(()=>{}))); }
+const VC_DISP='"Big Shoulders Display","Arial Narrow",sans-serif', VC_BODY='Barlow,Arial,sans-serif';
+function vcWrap(ctx,text,maxW){ const out=[]; for(const para of String(text).split('\n')){ let line=''; for(const w of para.split(' ')){ const t=line?line+' '+w:w; if(ctx.measureText(t).width>maxW && line){ out.push(line); line=w; } else line=t; } out.push(line); } return out; }
+function vcFit(ctx,text,font,size,maxW,min){ let s=size; ctx.font=font(s); while(s>min && ctx.measureText(text).width>maxW){ s-=1; ctx.font=font(s); } return s; }
+function vcBand(ctx,cols,x,y,w,h){ cols.forEach((c,i)=>{ ctx.fillStyle=c.c; ctx.fillRect(x+w*i/cols.length,y,Math.ceil(w/cols.length),h); }); }
+// full sticker, upright, W×H mm (drawn at VC_PX)
+function vcDrawTall(ctx,S,Wmm,Hmm,showOuts){
+  const k=VC_PX, W=Wmm*k, H=Hmm*k, pad=2*k;
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
+  const bandH=14*k; vcBand(ctx,S.cols,0,0,W,bandH);
+  const ink=inkOn(S.cols[0].c); ctx.fillStyle=ink; ctx.textBaseline='alphabetic';
+  ctx.font=`900 ${5*k}px ${VC_DISP}`; ctx.fillText('IP:',pad,bandH-3.5*k); const ipx=pad+ctx.measureText('IP:').width+0.5*k;
+  ctx.font=`900 ${10.5*k}px ${VC_DISP}`; ctx.fillText(String(S.ip),ipx,bandH-3.5*k);
+  ctx.font=`700 ${3.4*k}px ${VC_BODY}`; ctx.textAlign='right'; ctx.fillText(S.cols.map(c=>c.name).join(' / '),W-pad,bandH-3.5*k); ctx.textAlign='left';
+  ctx.fillStyle='#000'; ctx.fillRect(0,bandH,W,0.3*k);
+  // title, fitted to the width
+  let y=bandH+3*k; ctx.textAlign='center'; ctx.fillStyle='#000';
+  if(S.multi){ ctx.font=`900 ${5*k}px ${VC_DISP}`; for(const l of vcWrap(ctx,S.title,W-2*pad).slice(0,3)){ y+=5.2*k; ctx.fillText(l,W/2,y); } }
+  else { const sz=vcFit(ctx,S.title,s=>`900 ${s}px ${VC_DISP}`,10*k,W-2*pad,4*k); y+=sz*0.95; ctx.fillText(S.title,W/2,y); }
+  ctx.font=`500 ${3.3*k}px ${VC_BODY}`; ctx.fillStyle='#333'; y+=4.6*k; ctx.fillText(S.sub,W/2,y);
+  y+=2.2*k; ctx.fillStyle='#000'; ctx.fillRect(0,y,W,0.3*k);
+  ctx.textAlign='left'; ctx.font=`700 ${3.6*k}px ${VC_BODY}`; for(const l of vcWrap(ctx,S.boxes,W-2*pad).slice(0,3)){ y+=4.4*k; ctx.fillText(l,pad,y); }
+  // outputs along the bottom
+  if(showOuts && (S.outs.C||S.outs.ab)){
+    const oy=H-Math.round(H*0.32); ctx.fillRect(0,oy,W,0.3*k);
+    const block=(x,w,label,lines)=>{
+      if(lines===null){ ctx.save(); ctx.beginPath(); ctx.rect(x,oy+0.3*k,w,H-oy); ctx.clip(); ctx.strokeStyle='#D5DADF'; ctx.lineWidth=0.5*k; for(let d=-H;d<W+H;d+=2.4*k){ ctx.beginPath(); ctx.moveTo(x+d,H); ctx.lineTo(x+d+H,H-H); ctx.stroke(); } ctx.restore(); }
+      ctx.fillStyle='#000'; ctx.textAlign='center'; ctx.font=`800 ${3.8*k}px ${VC_DISP}`; ctx.fillText(label,x+w/2,oy+4.6*k);
+      ctx.font=`500 ${2.9*k}px ${VC_BODY}`; let yy=oy+4.6*k; const L=lines===null?['unused']:lines;
+      ctx.fillStyle=lines===null?'#888':'#000';
+      for(const ln of L.flatMap(t=>vcWrap(ctx,t,w-1.5*k)).slice(0,4)){ yy+=3.6*k; ctx.fillText(ln,x+w/2,yy); }
+    };
+    if(S.outs.C && !S.outs.ab) block(0,W,'CA-COM',S.outs.C);
+    else { block(0,W/2,'NL4 A',S.outs.A); block(W/2,W/2,'NL4 B',S.outs.B); ctx.fillStyle='#000'; ctx.fillRect(W/2,oy,0.3*k,H-oy); }
+  }
+  ctx.strokeStyle='#000'; ctx.lineWidth=0.4*k; ctx.strokeRect(0.2*k,0.2*k,W-0.4*k,H-0.4*k);
+}
+// compact sticker that reads along 25 mm tape: colour block with the IP, then the title and amp
+function vcDrawWide(ctx,S,Lmm,Wmm){
+  const k=VC_PX, L=Lmm*k, W=Wmm*k, pad=1.6*k, bw=19*k;
+  ctx.fillStyle='#fff'; ctx.fillRect(0,0,L,W);
+  vcBand(ctx,S.cols,0,0,bw,W);
+  ctx.fillStyle=inkOn(S.cols[0].c); ctx.textAlign='center';
+  ctx.font=`900 ${3.6*k}px ${VC_DISP}`; ctx.fillText('IP:',bw/2,6*k);
+  const sz=vcFit(ctx,String(S.ip),s=>`900 ${s}px ${VC_DISP}`,11*k,bw-2*pad,5*k); ctx.fillText(String(S.ip),bw/2,6*k+sz*0.95);
+  ctx.font=`700 ${2.6*k}px ${VC_BODY}`; ctx.fillText(S.cols.map(c=>c.name).join('/'),bw/2,W-2*k);
+  ctx.fillStyle='#000'; ctx.fillRect(bw,0,0.3*k,W);
+  const x0=bw+pad, tw=L-x0-pad; ctx.textAlign='left';
+  const ts=vcFit(ctx,S.title,s=>`900 ${s}px ${VC_DISP}`,8.5*k,tw,3.5*k); ctx.fillText(S.title,x0,1.2*k+ts*0.9);
+  ctx.font=`500 ${2.8*k}px ${VC_BODY}`; ctx.fillStyle='#333'; ctx.fillText(S.sub,x0,W-7*k);
+  ctx.font=`700 ${2.8*k}px ${VC_BODY}`; ctx.fillStyle='#000'; ctx.fillText(vcWrap(ctx,S.boxes,tw)[0],x0,W-2.6*k);
+  ctx.strokeStyle='#000'; ctx.lineWidth=0.4*k; ctx.strokeRect(0.2*k,0.2*k,L-0.4*k,W-0.4*k);
+}
+// one sticker as a canvas whose height is the tape width
+function vcSticker(S,tape,showOuts){
+  const c=document.createElement('canvas'), k=VC_PX;
+  if(tape>=50){ const Wmm=50, Hmm=78, up=document.createElement('canvas'); up.width=Wmm*k; up.height=Hmm*k; vcDrawTall(up.getContext('2d'),S,Wmm,Hmm,showOuts);
+    c.width=Hmm*k; c.height=Wmm*k; const x=c.getContext('2d'); x.translate(0,c.height); x.rotate(-Math.PI/2); x.drawImage(up,0,0); }   // turned so the tape width is the sticker width
+  else { c.width=64*k; c.height=25*k; vcDrawWide(c.getContext('2d'),S,64,25); }
+  return c;
+}
+function vcStrip(canvases){   // a rack's stickers end to end, with cut lines between
+  const k=VC_PX, gap=3*k, c=document.createElement('canvas');
+  c.width=canvases.reduce((a,x)=>a+x.width,0)+gap*(canvases.length-1); c.height=canvases[0].height;
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); let px=0;
+  canvases.forEach((cv,i)=>{ x.drawImage(cv,px,0); px+=cv.width;
+    if(i<canvases.length-1){ x.strokeStyle='#999'; x.lineWidth=0.3*k; x.setLineDash([1.2*k,1*k]); x.beginPath(); x.moveTo(px+gap/2,0); x.lineTo(px+gap/2,c.height); x.stroke(); x.setLineDash([]); px+=gap; } });
+  return c;
+}
+const vcPng=cv=>new Promise(r=>cv.toBlob(b=>b.arrayBuffer().then(ab=>r(new Uint8Array(ab))),'image/png'));
+async function buildVcZip(tape){
+  await vcFonts();
+  const o=state.stickers||{rack:3,ab:true}, list=stickerOrder(ampAssign().list.filter(a=>a.ip!=null)), cable=ampCables(list);
+  const per=Math.max(1,parseInt(o.rack)||3), safe=t=>String(t).replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim();
+  const files=[], enc=new TextEncoder(), cvs=[];
+  for(let i=0;i<list.length;i++){
+    const S=stickerInfo(list[i],cable), cv=vcSticker(S,tape,o.ab!==false); cvs.push(cv);
+    files.push({name:`Stickers one per amp/${String(i+1).padStart(2,'0')} Rack ${Math.floor(i/per)+1} - IP ${S.ip} - ${safe(S.title).slice(0,60).trim()}.png`, data:await vcPng(cv)});
+  }
+  for(let r=0;r*per<cvs.length;r++) files.push({name:`Stickers one strip per rack/Rack ${r+1}.png`, data:await vcPng(vcStrip(cvs.slice(r*per,r*per+per)))});
+  const tapeTxt=tape>=50?'50 mm (CZ-1005)':'25 mm (CZ-1004)';
+  files.push({name:'How to print.txt', data:enc.encode(
+`HANGTAG amp stickers for the Brother VC-500W
+Show: ${state.project.name||''}
+Tape: ${tapeTxt}. Load this tape before printing.
+
+Each image is exactly the tape width high, so print it at full height and it comes out at the right size
+(${tape>=50?'50 x 78 mm per sticker, turned on its side: stick it upright on the rack door':'25 x 64 mm per sticker, reading along the tape'}).
+
+"Stickers one per amp": one image per amp, in rack order (01, 02, ...).
+"Stickers one strip per rack": all of a rack's stickers on one label, with dashed cut lines between.
+
+Phone or tablet: Brother Color Label Editor app
+  1. Copy the images to your phone (e.g. save them to Photos / Files).
+  2. Open Color Label Editor, choose the VC-500W, and start a label with a photo / image.
+  3. Pick an image, make it fill the label, and print. Repeat for each image.
+
+Computer: P-touch Editor
+  1. Choose the VC-500W and set the tape to ${tapeTxt} with automatic length.
+  2. Insert > Picture, choose an image, and size it to the full tape height.
+  3. Print. Repeat for each image.
+`)});
+  return zipStore(files);
+}
+btnVc.onclick=async()=>{
+  if(!ampAssign().list.some(a=>a.ip!=null)){ flash('No amps yet. Set drive capacities first.'); return; }
+  const tape=+vcTape.value; btnVc.disabled=true; btnVc.textContent='Making images…';
+  try{ const z=await buildVcZip(tape); await offerFile(fileBase()+' - amp stickers VC-500W '+tape+'mm.zip', z); }
+  catch(e){ flash('Could not make the images: '+(e&&e.message||e)); }
+  btnVc.disabled=false; btnVc.textContent='Export for VC-500W';
+};
 ['stkRack','stkSize','stkAB'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
   state.stickers=Object.assign({},state.stickers,{rack:Math.max(1,parseInt(stkRack.value)||3), size:stkSize.value, ab:stkAB.checked}); save(); renderStickers(); renderAmps();
 }));
