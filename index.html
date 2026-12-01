@@ -1057,10 +1057,10 @@ const ampFirst=()=>{ const a=state.amps||{}; const f=parseInt(a.first); if(f>=1&
 const octOf=v=>{ const t=String(v==null?'':v).trim(); if(!t) return null; const n=parseInt(t.includes('.')?t.split('.').pop():t,10); return n>=1&&n<=254&&/^\d+$/.test(t.includes('.')?t.split('.').pop():t)?n:null; };
 const fullIp=n=>ampNet()+'.'+n;
 // Returns: byBox (Map box → {ip, amp, label, auto}), list of amps [{ip, amp, label, models, boxes:[{h,b,pos}], per, auto}]
-function ampAssign(){
+function ampAssign(hangsArg){
   const perHang=!!(state.amps&&state.amps.perHang);
   const byBox=new Map(), amps=new Map();   // ip → amp entry
-  const hangs=shown();
+  const hangs=hangsArg||shown();
   // boxes you typed an IP for are kept as they are
   for(const h of hangs) h.boxes.forEach((b,i)=>{ if(b.ampIp){
     const ip=octOf(b.ampIp), d=driveOf(b.model); if(ip==null) return;
@@ -1283,14 +1283,21 @@ function renderProject(){
 function renderInventory(){
   const {boxes,rig}=inventory();
   const total=Object.values(boxes).reduce((a,b)=>a+b,0);
-  const dollyCount = shown().reduce((a,h)=>a+dolliesFor(h).length,0);
+  // the figures at the top always count the whole show, hidden stacks included
+  const all=state.hangs, hid=all.filter(h=>h.hidden);
+  const nBoxes=hs=>hs.reduce((a,h)=>a+h.boxes.length,0), nDollies=hs=>hs.reduce((a,h)=>a+dolliesFor(h).length,0);
+  const ampsFor=hs=>{ const A=ampAssign(hs), sp=(state.amps&&state.amps.spares)||{};
+    return A.list.length+Object.values(sp).reduce((a,b)=>a+(+b||0),0); };
+  const missingAll=[...new Set(all.flatMap(h=>h.boxes.map(b=>b.model)))].some(m=>!driveOf(m).per);
+  const ampsAll=ampsFor(all), ampsShown=ampsFor(shown());
+  const note=(n,word)=>hid.length&&n?`<div class="small muted">incl. ${n} hidden</div>`:'';
   kpis.innerHTML=`
-    <div class="kpi"><div class="v">${total}</div><div class="l">Total boxes</div></div>
-    <div class="kpi"><div class="v">${Object.keys(boxes).length}</div><div class="l">Box models</div></div>
-    <div class="kpi"><div class="v">${shown().length}</div><div class="l">Hangs / stacks</div></div>
-    <div class="kpi"><div class="v">${shown().filter(h=>h.mount==='flown').length} / ${shown().filter(h=>h.mount==='ground').length}</div><div class="l">Flown / Ground</div></div>
-    <div class="kpi"><div class="v">${dollyCount}</div><div class="l">Dollies to prep</div></div>
-    <div class="kpi"><div class="v">${(()=>{const pl=ampPlan();const t=Object.values(pl.total).reduce((a,b)=>a+b,0);return t+(pl.missing.length?'+':'');})()}</div><div class="l">Amplifiers</div></div>`;
+    <div class="kpi"><div class="v">${nBoxes(all)}</div><div class="l">Total boxes</div>${note(nBoxes(hid),'')}</div>
+    <div class="kpi"><div class="v">${new Set(all.flatMap(h=>h.boxes.map(b=>b.model))).size}</div><div class="l">Box models</div></div>
+    <div class="kpi"><div class="v">${all.length}</div><div class="l">Hangs / stacks</div>${note(hid.length,'')}</div>
+    <div class="kpi"><div class="v">${all.filter(h=>h.mount==='flown').length} / ${all.filter(h=>h.mount==='ground').length}</div><div class="l">Flown / Ground</div></div>
+    <div class="kpi"><div class="v">${nDollies(all)}</div><div class="l">Dollies to prep</div>${note(nDollies(hid),'')}</div>
+    <div class="kpi"><div class="v">${ampsAll}${missingAll?'+':''}</div><div class="l">Amplifiers</div>${note(ampsAll-ampsShown,'')}</div>`;
   if(!total){ document.getElementById('inventory').innerHTML = state.hangs.length ? '<p class="muted">Every stack is hidden. Show them on the Hangs tab to count them.</p>' : '<p class="muted">No PA loaded yet. Import a Soundvision file or load the demo.</p>'; return; }
   let html='<table><thead><tr><th>Model</th><th class="num">Qty</th><th>Used in</th><th class="num">Per dolly</th><th class="num">Dollies</th></tr></thead><tbody>';
   for(const [m,q] of Object.entries(boxes).sort((a,b)=>b[1]-a[1])){
