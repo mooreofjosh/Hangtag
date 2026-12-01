@@ -35,6 +35,8 @@ Soundvision project files (`.xmlp`) are encrypted, so only Soundvision can open 
 - group, name, and whether it's flown or stacked, vertical or side by side
 - fly bar and its direction (`L2-BAR hole A` = normal, `hole B` = reversed), the pickup hole on the bar (`Front pickup position: 3` = hole 3), number of motors and motor load
 - box models, the site of each box (from which the angles between boxes are worked out) and Panflex settings for every module
+
+**Panflex sides.** Soundvision writes an asymmetric Panflex as two numbers, e.g. `35/55` on K2 L and `55/35` on K2 R. The first number is the fin on the +X side of the stage. HANGTAG turns this into which fin to set: **Outer** is the fin away from centre stage, **Inner** the fin toward it. So both of those read `Out 35 / In 55`. The side of the stage comes from the source's X position in the report (or L/R in its name). If it's wrong, change **Panflex side** on the hang card. Panflex can also be typed as e.g. `Outer 35 / Inner 55`. Symmetric settings (55/55, 70, 110) are shown as they are.
 - trim (bottom elevation), total weight and mechanical warnings
 - nested groups (e.g. *VIP DECK › Right*), shown on hang cards and dolly labels; a source name used in two groups gets its group added
 - cardioid boxes (`KS28_C`): counted as KS28 and marked "Cardioid: faces back" on the drawing and dolly label
