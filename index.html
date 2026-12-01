@@ -176,6 +176,13 @@
   .stk-band{border-bottom:.3mm solid #000}
   @media screen{ #stickers .stk-band{cursor:pointer} #stickers .stk-band:hover{outline:2px solid var(--signal);outline-offset:-2px} }
   #stickerPanel{position:relative}
+  @media screen{
+    #stickers .stk{cursor:grab;touch-action:none;position:relative;user-select:none;-webkit-user-select:none}
+    #stickers .stk.dragging{opacity:.35}
+    #stickers .stk.drop-before::before,#stickers .stk.drop-after::after{content:"";position:absolute;left:-1mm;right:-1mm;height:1.6mm;background:var(--signal);z-index:5;box-shadow:0 0 0 1px var(--signal-deep)}
+    #stickers .stk.drop-before::before{top:-1.2mm} #stickers .stk.drop-after::after{bottom:-1.2mm}
+    .stk-ghost{pointer-events:none;background:#fff;border:.4mm solid #000;opacity:.95;box-shadow:0 12px 32px rgba(31,46,59,.4);transform:rotate(2deg);cursor:grabbing}
+  }
   #ampColPop{position:absolute;z-index:20;background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:0 8px 24px rgba(31,46,59,.18)}
   #acpPresets button{width:28px;height:28px;border-radius:6px;border:1px solid rgba(0,0,0,.25);padding:0;cursor:pointer;background:var(--c)}
   #acpPresets button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
@@ -404,6 +411,7 @@
       <label class="f">Sticker size<select id="stkSize"><option value="s">Small (38 mm wide)</option><option value="m" selected>Medium (45 mm wide)</option><option value="l">Large (60 mm wide)</option></select></label>
       <label class="small"><input type="checkbox" id="stkAB" checked> Show outputs (CA-COM / NL4 A | B)</label>
       <button class="btn primary printBtn" data-print="stickers">Print amp stickers</button>
+      <button class="btn small" id="btnStkOrderReset" title="Put the stickers back in amp number order">Reset order</button>
       <span class="small muted" style="max-width:52ch">One strip per rack, one section per amp, in amp number order. Stick each strip on the rack door beside its amps.</span>
     </div>
     <div class="no-print" style="margin:0 0 14px">
@@ -1261,11 +1269,16 @@ function renderCableColours(){
     return `<label class="f cable-sw">Cable ${k}<span class="row" style="gap:4px;flex-wrap:nowrap"><input type="color" data-cd="${c.digit}" data-cf="c" value="${c.c}"><input data-cd="${c.digit}" data-cf="n" value="${esc(c.name)}" style="width:74px"></span></label>`; }).join('');
 }
 const ranges=ns=>{ const a=[...ns].sort((x,y)=>x-y), out=[]; for(let i=0;i<a.length;i++){ let j=i; while(j+1<a.length&&a[j+1]===a[j]+1) j++; out.push(j>i?a[i]+'–'+a[j]:String(a[i])); i=j; } return out.join(', '); };
+const ampKey=a=>a.spare ? 'S:'+a.spareKey : (a.boxes[0] ? 'B:'+a.boxes[0].h.id+':'+a.boxes[0].pos : 'I:'+a.ip);
+function stickerOrder(list){
+  const ord=(state.stickers&&state.stickers.order)||[], at=new Map(ord.map((k,i)=>[k,i]));
+  return list.map((a,i)=>({a,i,k:ampKey(a)})).sort((x,y)=>{ const p=at.has(x.k)?at.get(x.k):1e6+x.i, q=at.has(y.k)?at.get(y.k):1e6+y.i; return p-q; }).map(x=>x.a);
+}
 function renderStickers(){
   const el=document.getElementById('stickers'); if(!el) return;
   state.stickers=state.stickers||{rack:3,size:'m',ab:true};
   const o=state.stickers; stkRack.value=o.rack; stkSize.value=o.size; stkAB.checked=o.ab!==false;
-  const list=ampAssign().list.filter(a=>a.ip!=null);
+  const list=stickerOrder(ampAssign().list.filter(a=>a.ip!=null));
   if(!list.length){ el.innerHTML='<p class="muted">No amps yet. Set drive capacities above.</p>'; return; }
   const cable=ampCables(list);
   renderCableColours();
@@ -1274,7 +1287,7 @@ function renderStickers(){
   el.innerHTML=`<div class="stk-sheet size-${esc(o.size)}">`+strips.map((amps,si)=>`<div class="stk-strip">`+amps.map(a=>{
     if(a.spare){
       const ov=ampColourOverride(a.ip), c=ov||{c:'#5E6E7B',name:'Spare'};
-      return `<div class="stk stk-spare"><div class="stk-band" data-amp="${a.ip}" data-defname="Spare" title="Click to change this amp’s colour" style="background:${c.c};color:${inkOn(c.c)}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${esc(c.name)}</span></div>
+      return `<div class="stk stk-spare" data-key="${esc(ampKey(a))}"><div class="stk-band" data-amp="${a.ip}" data-defname="Spare" title="Click to change this amp’s colour" style="background:${c.c};color:${inkOn(c.c)}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${esc(c.name)}</span></div>
         <div class="stk-title">SPARE</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes"><span>Spare amp, nothing patched</span></div>
         ${o.ab!==false?'<div class="stk-ab"><div><div class="stk-out-lbl">NL4 A</div></div><div><div class="stk-out-lbl">NL4 B</div></div></div>':''}</div>`;
     }
@@ -1300,7 +1313,7 @@ function renderStickers(){
     const boxes = one
       ? byH.map(g=>`${[...g.models].map(esc).join(' + ')} <span>· box${g.pos.length>1?'es':''} ${ranges(g.pos)}</span>`).join('<br>')
       : `${allModels.map(esc).join(' + ')} <span>· ${byH.every(g=>g.pos.length===1)?'1 box each':byH.map(g=>g.pos.length).join(' + ')+' boxes'}</span>`;
-    return `<div class="stk">${band}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?outHtml:''}</div>`;
+    return `<div class="stk" data-key="${esc(ampKey(a))}">${band}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?outHtml:''}</div>`;
   }).join('')+`<div class="stk-foot"><span>${esc(state.project.name||'')}</span><span>Rack ${si+1}</span></div></div>`).join('')+'</div>';
 }
 function renderAll(){ renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); }
@@ -1845,6 +1858,43 @@ document.getElementById('cableColours').addEventListener('change',e=>{
   const v=e.target.value.trim(); if(v) state.cableColours[d][f]=v; else delete state.cableColours[d][f];
   save(); setTimeout(renderAll,0);
 });
+// drag stickers in the preview to set their order (which rack and position each prints in); IP numbers don't change
+(function(){
+  const box=document.getElementById('stickers'); let drag=null;
+  const clear=()=>box.querySelectorAll('.drop-before,.drop-after').forEach(e=>e.classList.remove('drop-before','drop-after'));
+  box.addEventListener('pointerdown',e=>{
+    const stk=e.target.closest('.stk'); if(!stk || e.target.closest('.stk-band') || e.button>0) return;
+    e.preventDefault();   // no text selection while dragging
+    drag={stk,key:stk.dataset.key,x:e.clientX,y:e.clientY,started:false,ghost:null,target:null,after:false,id:e.pointerId};
+  });
+  window.addEventListener('pointermove',e=>{
+    if(!drag || e.pointerId!==drag.id) return;
+    if(!drag.started){ if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6) return;
+      drag.started=true; drag.stk.classList.add('dragging');
+      const r=drag.stk.getBoundingClientRect(); drag.dx=e.clientX-r.left; drag.dy=e.clientY-r.top;
+      const g=drag.stk.cloneNode(true); g.classList.remove('dragging'); g.classList.add('stk-ghost'); g.style.width=r.width+'px';
+      const wrap=document.createElement('div'); wrap.className=drag.stk.closest('.stk-sheet').className; wrap.style.cssText='position:fixed;left:0;top:0;pointer-events:none;z-index:100';
+      const strip=document.createElement('div'); strip.className='stk-strip'; strip.style.cssText='border:0;background:none'; strip.appendChild(g); wrap.appendChild(strip);
+      document.body.appendChild(wrap); drag.ghost=wrap; g.style.position='static';
+    }
+    e.preventDefault();
+    drag.ghost.style.transform=`translate(${e.clientX-drag.dx}px,${e.clientY-drag.dy}px)`;
+    clear(); drag.target=null;
+    const under=document.elementFromPoint(e.clientX,e.clientY), t=under&&under.closest('#stickers .stk');
+    if(t && t!==drag.stk){ const r=t.getBoundingClientRect(); drag.after=e.clientY>r.top+r.height/2; drag.target=t; t.classList.add(drag.after?'drop-after':'drop-before'); }
+  },{passive:false});
+  const end=e=>{
+    if(!drag || (e && e.pointerId!==drag.id)) return;
+    const d=drag; drag=null; clear(); d.stk.classList.remove('dragging'); if(d.ghost) d.ghost.remove();
+    if(!d.started || !d.target) return;
+    const keys=[...box.querySelectorAll('.stk')].map(x=>x.dataset.key).filter(k=>k!==d.key);
+    let i=keys.indexOf(d.target.dataset.key); if(d.after) i++;
+    keys.splice(i,0,d.key);
+    state.stickers=state.stickers||{rack:3,size:'m',ab:true}; state.stickers.order=keys; save(); renderStickers();
+  };
+  window.addEventListener('pointerup',end); window.addEventListener('pointercancel',end);
+  document.getElementById('btnStkOrderReset').addEventListener('click',()=>{ if(state.stickers) delete state.stickers.order; save(); renderStickers(); flash('Stickers are back in amp number order.'); });
+})();
 // click a sticker's band to change that amp's colour
 let acpIp=null, acpDef='';
 document.getElementById('stickers').addEventListener('click',e=>{
@@ -1915,7 +1965,7 @@ document.getElementById('ampList').addEventListener('click',e=>{
 });
 document.getElementById('btnCableReset').addEventListener('click',()=>{ delete state.cableColours; save(); renderAll(); flash('Cable colours are back to the resistor colour code.'); });
 ['stkRack','stkSize','stkAB'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
-  state.stickers={rack:Math.max(1,parseInt(stkRack.value)||3), size:stkSize.value, ab:stkAB.checked}; save(); renderStickers();
+  state.stickers=Object.assign({},state.stickers,{rack:Math.max(1,parseInt(stkRack.value)||3), size:stkSize.value, ab:stkAB.checked}); save(); renderStickers();
 }));
 document.getElementById('ampPerHang').addEventListener('change',e=>{ state.amps=state.amps||{drive:{},perHang:false,spares:{}}; state.amps.perHang=e.target.checked; save(); renderAll(); });
 perDollyEl.addEventListener('change',e=>{ const m=e.target.dataset.pm; if(!m) return; state.dolly.perModel[m]=Math.max(1,parseInt(e.target.value)||1); save(); renderAll(); });
