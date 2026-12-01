@@ -285,6 +285,8 @@
   <div class="panel no-print">
     <div class="row">
       <button class="btn primary printBtn" data-print="report">Print / Save as PDF</button>
+      <button class="btn" id="btnCsv" title="Hang sheet for Google Sheets: one block per hang">Export for Google Sheets (CSV)</button>
+      <label class="small">Hangs across <input type="number" id="csvAcross" min="1" max="12" value="4" style="width:60px"></label>
       <label><input type="checkbox" id="rIncDiagram" checked> Side-view diagrams</label>
       <label><input type="checkbox" id="rIncDolly" checked> Dolly plan</label>
       <label><input type="checkbox" id="rIncCumul" checked> Site of each box</label>
@@ -735,10 +737,12 @@ function parseSvReport(lines){
       continue; }
     if((m=L.match(/^Site:\s*(-?[\d.,]+)/i))){ if(h.site==='') h.site=n(m[1]); continue; }
     if((m=L.match(/^Azimuth:\s*(-?[\d.,]+)/i))){ h.azimuth=n(m[1]); continue; }
+    if((m=L.match(/^Position \(X; Y; Z[^:]*:\s*(-?[\d.,]+);\s*(-?[\d.,]+);\s*(-?[\d.,]+)/i))){ h.frameZ=Math.round(n(m[3])*distF*100)/100; continue; }
+    if((m=L.match(/^Spatial dimensions[^:]*:\s*(-?[\d.,]+);\s*(-?[\d.,]+);\s*(-?[\d.,]+)/i))){ h.svLength=Math.round(n(m[3])*distF*100)/100; continue; }
     if((m=L.match(/^Bottom elevation:\s*(-?[\d.,]+)/i))){ h.trim=Math.round(n(m[1])*distF*100)/100; continue; }
     if((m=L.match(/^Total weight[^:]*:\s*(-?[\d.,]+)/i))){ h.svTotalKg=Math.round(n(m[1])*wF*10)/10; if(!/Enclosures \+ Frames/i.test(L)) h.svBoxKg=h.svTotalKg; else if(h.svBoxKg==null) h.svBoxKg=h.svTotalKg; continue; }
     if((m=L.match(/^Total enclosure weight:\s*(-?[\d.,]+)/i))){ h.svBoxKg=Math.round(n(m[1])*wF*10)/10; continue; }
-    if((m=L.match(/^(Front|Rear) motor load:\s*(-?[\d.,]+)/i))){ h.notesList.push(m[1]+' motor load: '+Math.round(n(m[2])*wF*10)/10+' kg'); continue; }
+    if((m=L.match(/^(Front|Rear) motor load:\s*(-?[\d.,]+)/i))){ h[m[1].toLowerCase()==='front'?'frontKg':'rearKg']=Math.round(n(m[2])*wF*10)/10; h.notesList.push(m[1]+' motor load: '+Math.round(n(m[2])*wF*10)/10+' kg'); continue; }
     if(/^Mechanical warnings:?$/i.test(L)){ mode='warn'; continue; }
     if(/^#\s*Type\b/i.test(L)){ if(!table){ table=[]; cols=readCols(L); } continue; }   // a repeated heading after a page break continues the same table
     if(table && (m=L.match(/^#(\d+)\s+(.+)$/))){
@@ -1502,6 +1506,74 @@ btnSaveJson.onclick=()=>offerFile(fileBase()+'.json', JSON.stringify(state,null,
 btnLoadJson.onclick=()=>jsonFile.click();
 jsonFile.onchange=async()=>{ try{ const s=JSON.parse(await jsonFile.files[0].text()); if(!s.hangs) throw 0; state=Object.assign(blankState(),s); save(); renderAll(); }catch(e){ flash('That is not a HANGTAG project file.'); } jsonFile.value=''; };
 
+// ---------- CSV export: hang sheet in the layout crews use in Google Sheets ----------
+// Per hang: a top table (frame height, bottom height, weights, angles, array length)
+// and a box table (BAR | Type | Angle), starting with the fly bar and its hole.
+function pfShort(v){
+  if(!v) return '';
+  if(String(v).includes('|')) return String(v);                 // L2 modules: keep as written
+  const m=String(v).match(/^(\d+)\s*\/\s*(\d+)$/);
+  if(m){ const a=+m[1], b=+m[2]; return a===b ? String(a+b) : `${a+b} (${a}/${b})`; }
+  return String(v).replace(/°/g,'');
+}
+function hangFigures(h){
+  const a1=num(h.boxes[0]&&h.boxes[0].angle)||0, site=num(h.site);
+  let last=site==null?null:site; h.boxes.forEach((b,i)=>{ if(i>0&&last!=null) last-= (num(b.angle)||0); });
+  const r2=v=>v==null||v===''||isNaN(v)?'':Math.round(v*100)/100;
+  let len=h.svLength;
+  if(len==null && h.layout!=='horizontal') len=h.boxes.reduce((a,b)=>a+specOf(b.model).h/1000,0);
+  return {
+    frame: h.frameZ!=null ? r2(h.frameZ) : '',
+    bottom: r2(num(h.trim)),
+    front: h.frontKg!=null ? r2(h.frontKg) : '',
+    rear: h.rearKg!=null ? r2(h.rearKg) : '',
+    total: h.svTotalKg!=null ? r2(h.svTotalKg) : '',
+    frameAngle: site==null ? '' : r2(h.mount==='flown' && h.bumper ? site+a1 : site),
+    bottomAngle: r2(last),
+    length: r2(len)
+  };
+}
+function csvCell(v){ v=v==null?'':String(v); return /[",\n\r]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+function buildCsv(){
+  const hangs=shown(), across=Math.max(1,parseInt(csvAcross.value)||4);
+  const rows=[];
+  const p=state.project;
+  rows.push([p.name||'HANGTAG', p.venue||'', p.date||'']);
+  rows.push([]);
+  for(let start=0; start<hangs.length; start+=across){
+    const band=hangs.slice(start,start+across);
+    const F=band.map(hangFigures);
+    const top=[
+      ['', band.map(h=>['',h.name,''])],
+      ['Frame Height', F.map(f=>['',f.frame,'M'])],
+      ['Bottom Height', F.map(f=>['',f.bottom,'M'])],
+      ['Front Weight', F.map(f=>['',f.front,"KG's"])],
+      ['Rear Weight', F.map(f=>['',f.rear,"KG's"])],
+      ['Total Weight', F.map(f=>['',f.total,"KG's"])],
+      ['Frame Angle', F.map(f=>['',f.frameAngle,'Degrees'])],
+      ['Bottom Angle', F.map(f=>['',f.bottomAngle,'Degrees'])],
+      ['Array Length', F.map(f=>['',f.length,'M'])],
+      ['Pickup Hole', band.map(h=>['',h.hole||'',''])],
+    ];
+    for(const [label,cells] of top) rows.push([label, ...cells.flat()]);
+    rows.push([]);
+    rows.push(['', ...band.flatMap(()=>['','Type','Angle'])]);
+    const hole = h => /rev/i.test(h.orientation||'') ? 'HOLE B' : /norm/i.test(h.orientation||'') ? 'HOLE A' : '';
+    rows.push(['', ...band.flatMap(h=>['BAR', h.bumper || (h.mount==='ground'?'Ground stack':''), hole(h)])]);
+    const n=Math.max(...band.map(h=>h.boxes.length));
+    for(let i=0;i<n;i++){
+      rows.push(['', ...band.flatMap(h=>{ const b=h.boxes[i]; if(!b) return [i+1,'',''];
+        const type=[b.model, pfShort(b.panflex)].filter(Boolean).join(' ')+(b.cardioid?' (cardioid, faces back)':'');
+        return [i+1, type, h.layout==='horizontal' ? '' : (num(b.angle)==null?'':num(b.angle))]; })]);
+    }
+    rows.push([]); rows.push([]);
+  }
+  return rows.map(r=>r.map(csvCell).join(',')).join('\r\n')+'\r\n';
+}
+document.getElementById('btnCsv').onclick=()=>{
+  if(!shown().length){ flash('Load a show first.'); return; }
+  offerFile(fileBase()+' - hang sheet.csv', '﻿'+buildCsv());
+};
 // ---------- Hosted-viewer helpers: confirm, downloads, printing ----------
 const inFrame=(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
 let dlApi=null;
