@@ -1572,7 +1572,7 @@ function buildGrid(){
       h.boxes.forEach((b,i)=>{
         const r=hdr+2+i, fill=DOLLY_FILLS[(dollyOf[i+1]||0)%DOLLY_FILLS.length];
         const type=[b.model,pfShort(b.panflex)].filter(Boolean).join(' ')+(b.cardioid?' (cardioid, faces back)':'');
-        put(r,c,i+1,{bold:1,align:'center',fill});
+        put(r,c,i+1,{bold:1,align:'center'});   // dolly colours (DOLLY_FILLS / fill) left off for now
         put(r,c+1,type,{align:'center',color:b.cardioid?'#B93A2E':null,bold:!!b.cardioid});
         put(r,c+2,h.layout==='horizontal'?'':(num(b.angle)==null?'':num(b.angle)),{align:'center'});
       });
