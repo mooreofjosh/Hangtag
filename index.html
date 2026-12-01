@@ -176,6 +176,7 @@
   .cable-sw input[type=color]{width:34px;height:32px;padding:2px;border-radius:6px}
   .stk-band{display:flex;justify-content:space-between;align-items:baseline;gap:1mm}
   .stk-amp{font:900 calc(var(--w)*.2)/1 var(--display)}
+  .stk-iplbl{font-size:.62em;margin-right:.08em}
   .stk-model{font:700 calc(var(--w)*.075)/1 var(--body);opacity:.9}
   .stk-title{font:900 calc(var(--w)*.2)/1.05 var(--display);text-align:center;padding:2.5mm 1mm .8mm;word-break:break-word}
   .stk-title.multi{font-size:calc(var(--w)*.085);line-height:1.15;padding-top:1.5mm}
@@ -1158,7 +1159,7 @@ function renderStickers(){
     const cols=[...new Map(byH.map(g=>{ const c=cableColour(cable.get(a.ip+'|'+g.h.id)); return [c.c,c]; })).values()];
     const bg = cols.length===1 ? cols[0].c : `linear-gradient(90deg,${cols.map((c,i)=>`${c.c} ${i*100/cols.length}% ${(i+1)*100/cols.length}%`).join(',')})`;
     const ink = inkOn(cols[0].c);
-    const band = `<div class="stk-band" style="background:${bg};color:${ink}"><span class="stk-amp">${a.ip}</span><span class="stk-model">${cols.map(c=>esc(c.name)).join(' / ')}</span></div>`;
+    const band = `<div class="stk-band" style="background:${bg};color:${ink}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${cols.map(c=>esc(c.name)).join(' / ')}</span></div>`;
     const title = byH.map(g=>`${esc(g.h.name)}-${cable.get(a.ip+'|'+g.h.id)}`).join(one?'':' · ');
     // a shared amp (small fills) gets one compact line instead of a line per stack
     const allModels=[...new Set(byH.flatMap(g=>[...g.models]))];
