@@ -102,8 +102,15 @@
   .hidden-hang .hidden-name{font:800 22px/1 var(--display)}
   .tapes{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:-4px 0 14px}
   .tapes span{font-size:13px;color:var(--steel);margin-right:4px}
-  .tapes button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:var(--c);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
-  .tapes button[aria-pressed=true]{box-shadow:0 0 0 2px var(--ink)}
+  .tape-btn{display:inline-flex;align-items:center;gap:8px;font:600 14px var(--body);padding:5px 12px 5px 6px;border:1px solid var(--line);border-radius:999px;background:#fff;color:var(--ink);cursor:pointer}
+  .tape-btn:hover{background:#F2F4F6}
+  .tape-btn i{width:20px;height:20px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.2)}
+  .tape-btn span{color:var(--steel);font-size:11px}
+  #tapePop{position:absolute;z-index:30;background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 10px 30px rgba(31,46,59,.2);width:250px}
+  #tapePresets{display:grid;grid-template-columns:repeat(5,32px);gap:8px;margin:6px 0 12px}
+  #tapePresets button{width:32px;height:32px;border-radius:50%;border:1px solid rgba(0,0,0,.2);background:var(--c);cursor:pointer;padding:0}
+  #tapePresets button[aria-pressed=true]{outline:2px solid var(--ink);outline-offset:2px}
+  #tapePop input[type=color]{width:40px;height:34px;padding:2px;border-radius:6px}
   .hang-body{display:grid;grid-template-columns:minmax(0,1fr) 190px;gap:16px}
   .hang-body svg{width:100%;height:auto;background:#F4F6F7;border:1px solid var(--line-soft);border-radius:10px}
   .boxes td{padding:5px 6px}
@@ -111,7 +118,7 @@
   .boxes td input.ang{width:76px}
   .boxes td input[data-bf=model]{min-width:92px}
   .boxes td input[data-bf=note]{min-width:80px}
-  .boxes td input.pf{width:118px}
+  .boxes td input.pf{width:140px}
   .boxes td select.boxout{padding:6px 6px;font-size:14px}
   .boxes td input.ampip{width:72px;text-align:center;font-variant-numeric:tabular-nums}
   .boxes td input.ampip.auto{color:var(--steel);font-style:italic}
@@ -211,6 +218,8 @@
   body.print-only-stickers #tab-amps > .panel:not(#stickerPanel){display:none !important}
   body.print-only-stickers #stickerPanel{border:0;padding:0}
   body.print-only-stickers #stickerPanel h2{display:none}
+  .walks{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+  .walk-h{font:800 18px/1.2 var(--display);margin:4px 0 4px}
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;max-width:90vw}
   #toast.show{opacity:1}
   @media (prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -263,6 +272,14 @@
 </header>
 
 <div id="toast"></div>
+<div id="tapePop" class="no-print" hidden role="dialog" aria-label="Tape colour">
+  <div style="font-weight:700;margin-bottom:2px" id="tapeTitle">Tape colour</div>
+  <div class="small muted">Presets</div>
+  <div id="tapePresets"></div>
+  <div class="small muted" style="margin-bottom:4px">Or any colour</div>
+  <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap"><input type="color" id="tapeColour"><input id="tapeName" style="width:120px" placeholder="Name"></div>
+  <div class="row" style="justify-content:flex-end;margin-top:12px"><button class="btn small primary" id="tapeDone">Done</button></div>
+</div>
 <main>
 <!-- =============== TAB 1: IMPORT / INVENTORY =============== -->
 <section class="tab active" id="tab-import">
@@ -293,7 +310,6 @@
     </div>
   </div>
 
-  <div class="kpis" id="kpis"></div>
 
   <div class="panel">
     <h2>PA inventory</h2>
@@ -340,7 +356,7 @@
       <label><input type="checkbox" id="rIncDiagram" checked> Side-view diagrams</label>
       <label><input type="checkbox" id="rIncDolly" checked> Dolly plan</label>
       <label><input type="checkbox" id="rIncCumul" checked> Site of each box</label>
-      <label><input type="checkbox" id="rIncSubs" checked> Sub spacing</label>
+      <label><input type="checkbox" id="rIncSubs" checked> Sub placement</label>
     </div>
   </div>
   <div class="report" id="report"></div>
@@ -966,8 +982,8 @@ function pfTable(){
   const m=new Map();
   for(const h of shown()) for(const b of h.boxes){
     if(!b.panflex && !supportsPF(b.model)) continue;
-    const k=b.model+'|'+(b.panflex||'');
-    if(!m.has(k)) m.set(k,{model:b.model,pf:b.panflex||'',q:0,hangs:{}});
+    const t=pfText(h,b.panflex||''), k=b.model+'|'+t;
+    if(!m.has(k)) m.set(k,{model:b.model,pf:t,q:0,hangs:{}});
     const r=m.get(k); r.q++; r.hangs[h.name]=(r.hangs[h.name]||0)+1;
   }
   const rows=[...m.values()];
@@ -1002,7 +1018,35 @@ const LOGO_SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><r
 // ---------- Panflex (adjustable horizontal directivity) ----------
 const PF_MODELS=['K2','K3','K3I','KARAII','KARAIII'];
 const supportsPF = m => PF_MODELS.includes(norm(m));
-const PF_OPTIONS=['70°','110°','90° (35L/55R)','90° (55L/35R)'];
+const PF_OPTIONS=['70°','110°','Outer 35 / Inner 55','Outer 55 / Inner 35'];
+// Soundvision writes asymmetric Panflex as "a/b": a is the fin on the +X side of the box, b the fin on the −X side.
+// So on K2 L (X > 0) "35/55" = outer fin 35°, inner fin 55°; on K2 R (X < 0) "55/35" is the same: outer 35°, inner 55°.
+// Outer = the fin on the side away from centre stage, inner = the fin toward centre stage.
+function stageSide(h){                       // +1: the +X side (the "L" hangs), -1: the −X side, 0: not known / on the centre line
+  if(h.pfSide==='L') return 1; if(h.pfSide==='R') return -1;
+  const x=num(h.posX); if(x!=null && Math.abs(x)>=0.05) return x>0?1:-1;
+  const n=String(h.name||'');
+  if(/\b(L+|left|SL)\b/i.test(n)) return 1; if(/\b(R+|right|SR)\b/i.test(n)) return -1;
+  return 0;
+}
+function pfParts(v){                         // [+X fin, −X fin] for "35/55" (and older "90° (35L/55R)") values
+  const m=String(v||'').match(/^\s*(?:90°?\s*\()?\s*(\d{2,3})\s*L?\s*\/\s*(\d{2,3})\s*R?\s*\)?\s*$/i);
+  return m? [+m[1],+m[2]] : null;
+}
+function pfText(h,v,short){                  // a Panflex value in words: which fin goes where
+  if(!v) return '';
+  if(String(v).includes('|')) return String(v).split('|').map(x=>pfText(h,x.trim(),short)).join(' | ');
+  const p=pfParts(v); if(!p || p[0]===p[1]) return String(v);
+  const sd=stageSide(h); if(!sd) return `${p[0]}/${p[1]} (side?)`;
+  const o=sd>0?p[0]:p[1], i=sd>0?p[1]:p[0];
+  return short? `Out ${o} / In ${i}` : `Outer ${o}° / Inner ${i}°`;
+}
+function pfFromWords(h,t){                   // "Outer 35 / Inner 55" typed or picked → stored as Soundvision writes it
+  const o=String(t).match(/out\D*?(\d{2,3})/i), i=String(t).match(/\bin(?:ner)?\b\D*?(\d{2,3})/i);
+  if(!o||!i) return null;
+  const sd=stageSide(h)||1;
+  return sd>0? `${o[1]}/${i[1]}` : `${i[1]}/${o[1]}`;
+}
 function normPanflex(v){
   if(v==null) return '';
   const s=String(v).trim(); if(!s || /^(true|false|none|null|n\/a|-)$/i.test(s)) return '';
@@ -1010,18 +1054,18 @@ function normPanflex(v){
   const m=t.match(/(\d{2,3})\s*[\/\-:|]\s*(\d{2,3})/);
   if(m){ const a=+m[1], b=+m[2];
     if(a===b) return (a+b)+'°';
-    if(a+b===90) return `90° (${a}L/${b}R)`;
+    if(a+b===90) return `${a}/${b}`;
     if(a+b===70||a+b===110) return (a+b)+'°';
   }
   if(/narrow/i.test(t)) return '70°';
   if(/wide/i.test(t)) return '110°';
   const n=num(t);
   if(n===70||n===110) return n+'°';
-  if(n===90||/asym/i.test(t)){ if(/left|\bL\b/i.test(t)) return '90° (55L/35R)'; if(/right|\bR\b/i.test(t)) return '90° (35L/55R)'; return '90° asym'; }
+  if(n===90||/asym/i.test(t)){ return '90° asym'; }
   return s.length<=16? s : '';
 }
-function pfSummary(boxes){
-  const c={}; boxes.forEach(b=>{ if(b.panflex) c[b.panflex]=(c[b.panflex]||0)+1; });
+function pfSummary(boxes,h){
+  const c={}; boxes.forEach(b=>{ if(b.panflex){ const k=h?pfText(h,b.panflex):b.panflex; c[k]=(c[k]||0)+1; } });
   return Object.entries(c).map(([k,q])=>q+'× '+k).join(', ');
 }
 const esc = s => String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -1030,7 +1074,9 @@ const mountChip = m => m==='flown'?'<span class="chip flown">Flown</span>':m==='
 const plural=(n,a,b)=>n+' '+(n===1?a:b);
 // ---------- Spike-tape colours: one per hang, carried onto its card, printout and dolly labels ----------
 const TAPES=[{n:'Red',c:'#D23B2C'},{n:'Blue',c:'#2C66CF'},{n:'Green',c:'#2B9459'},{n:'Orange',c:'#EC7A1C'},{n:'Violet',c:'#7A4FC6'},{n:'Yellow',c:'#F5C431',dark:1},{n:'Pink',c:'#DB4F93'},{n:'Teal',c:'#14918F'},{n:'White',c:'#FFFFFF',dark:1},{n:'Brown',c:'#8A5A35'}];
-function tapeOf(h){ if(h.tape==null||!TAPES[h.tape]) h.tape=Math.max(0,state.hangs.indexOf(h))%TAPES.length; return TAPES[h.tape]; }
+function tapeOf(h){
+  const cu=h.tapeCustom; if(cu && /^#[0-9a-f]{6}$/i.test(cu.c||'')) return {n:cu.n||'Custom', c:cu.c, dark:inkOn(cu.c)!=='#FFFFFF', custom:true};
+  if(h.tape==null||!TAPES[h.tape]) h.tape=Math.max(0,state.hangs.indexOf(h))%TAPES.length; return TAPES[h.tape]; }
 const tapeVars = h => { const t=tapeOf(h); return `--tape:${t.c};--tape-ink:${t.dark?'#1F2E3B':'#FFFFFF'}`; };
 
 // =====================================================================
@@ -1335,7 +1381,7 @@ function renderInventory(){
   const missingAll=[...new Set(all.flatMap(h=>h.boxes.map(b=>b.model)))].some(m=>!driveOf(m).per);
   const ampsAll=ampsFor(all), ampsShown=ampsFor(shown());
   const note=(n,word)=>hid.length&&n?`<div class="small muted">incl. ${n} hidden</div>`:'';
-  kpis.innerHTML=`
+  const kpEl=document.getElementById('kpis'); if(kpEl) kpEl.innerHTML=`
     <div class="kpi"><div class="v">${nBoxes(all)}</div><div class="l">Total boxes</div>${note(nBoxes(hid),'')}</div>
     <div class="kpi"><div class="v">${new Set(all.flatMap(h=>h.boxes.map(b=>b.model))).size}</div><div class="l">Box models</div></div>
     <div class="kpi"><div class="v">${all.length}</div><div class="l">Hangs / stacks</div>${note(hid.length,'')}</div>
@@ -1595,7 +1641,7 @@ function renderHangs(){
         <button class="btn small danger" data-act="del">Delete</button>
       </div>
       ${h.warnings?`<div class="msg warn" style="margin:0 0 12px"><b>Soundvision mechanical warning:</b> ${esc(h.warnings)}</div>`:''}
-      <div class="tapes"><span>Tape colour</span>${TAPES.map((t,ti)=>`<button type="button" data-tape="${ti}" style="--c:${t.c}" title="${t.n}" aria-label="${t.n} tape" aria-pressed="${h.tape===ti}"></button>`).join('')}<span style="margin-left:4px">${tapeOf(h).n}</span></div>
+      <div class="tapes"><span>Tape colour</span><button type="button" class="tape-btn" data-tapeopen="${hi}" title="Change the tape colour"><i style="background:${tapeOf(h).c}"></i>${esc(tapeOf(h).n)} <span aria-hidden="true">▾</span></button></div>
       <div class="row" style="margin-bottom:14px">
         <label class="f">Mount<select data-f="mount">
           <option value="flown" ${h.mount==='flown'?'selected':''}>Flown</option>
@@ -1608,11 +1654,13 @@ function renderHangs(){
         <label class="f">Pickup hole<input data-f="hole" value="${esc(h.hole)}" size="5" placeholder="e.g. 7"></label>
         <label class="f">Box 1 site ° (+ is up)<input data-f="site" type="number" step="0.1" value="${esc(h.site)}"></label>
         <label class="f">Trim (m)<input data-f="trim" type="number" step="0.01" value="${esc(h.trim)}"></label>
-        <label class="f" title="Across the stage: 0 is the centre line (from Soundvision)">X (m)<input data-f="posX" type="number" step="0.01" value="${h.posX==null?'':esc(h.posX)}"></label>
-        <label class="f" title="Front to back (from Soundvision)">Y (m)<input data-f="posY" type="number" step="0.01" value="${h.posY==null?'':esc(h.posY)}"></label>
+        ${h.mount==='ground'?`<label class="f" title="Across the stage: 0 is the centre line (from Soundvision)">X (m)<input data-f="posX" type="number" step="0.01" value="${h.posX==null?'':esc(h.posX)}"></label>
+        <label class="f" title="Front to back (from Soundvision)">Y (m)<input data-f="posY" type="number" step="0.01" value="${h.posY==null?'':esc(h.posY)}"></label>`:''}
         <label class="f">Panflex – all boxes<select data-f="pfAll">
-          <option value="">${pfSummary(h.boxes)? 'Current: '+esc(pfSummary(h.boxes)) : 'Set all…'}</option>
+          <option value="">${pfSummary(h.boxes,h)? 'Current: '+esc(pfSummary(h.boxes,h)) : 'Set all…'}</option>
           ${PF_OPTIONS.map(o=>`<option value="${o}">${o}</option>`).join('')}<option value="__clear">Clear</option></select></label>
+        ${h.boxes.some(b=>String(b.panflex||'').split('|').some(x=>{const q=pfParts(x.trim());return q&&q[0]!==q[1];}))?(()=>{ const a=stageSide({...h,pfSide:''}); return `<label class="f" title="Which side of the stage this hang is on, so Panflex reads as outer fin (away from centre stage) and inner fin (toward centre). Worked out from Soundvision's X position.">Panflex side<select data-f="pfSide">
+          <option value="" ${!h.pfSide?'selected':''}>Auto: ${a>0?'L side':a<0?'R side':'not known'}</option><option value="L" ${h.pfSide==='L'?'selected':''}>L side (X +)</option><option value="R" ${h.pfSide==='R'?'selected':''}>R side (X −)</option></select></label>`; })():''}
         <label class="f">Output – all boxes<select data-f="outAll">
           <option value="">${(()=>{ const c={}; h.boxes.forEach(b=>{ const k=OUT_LABEL[boxOut(b)]; c[k]=(c[k]||0)+1; }); return 'Current: '+Object.entries(c).map(([k,n])=>n+'× '+k).join(', '); })()}</option>
           ${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
@@ -1624,7 +1672,7 @@ function renderHangs(){
             <td><b>${bi+1}</b></td>
             <td><input list="modelList" data-bf="model" value="${esc(b.model)}"></td>
             <td><input class="ang" type="number" step="0.25" data-bf="angle" value="${b.angle==null?'':b.angle}" title="${bi===0?'Box 1: angle to bumper (usually 0)':'Splay to box above'}"></td>
-            <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" value="${esc(b.panflex||'')}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
+            <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" value="${esc(pfText(h,b.panflex||'',1))}" title="${pfParts(b.panflex)&&pfParts(b.panflex)[0]!==pfParts(b.panflex)[1]?'Soundvision: '+esc(b.panflex)+' · Outer = fin away from centre stage, Inner = fin toward centre':''}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
             <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip${b.ampIp?'':' auto'}" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="${driveOf(b.model).per?'—':'set amps'}" title="${a&&a.ip!=null?esc(a.label)+' · '+esc(fullIp(a.ip))+(a.auto?' · automatic: type to change':' · typed by you: clear to go back to automatic'):'Set this model’s drive capacity on the Amplifiers tab'}">`; })()}</td>
             <td><select class="boxout" data-bf="out">${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}" ${boxOut(b)===k?'selected':''}>${v}</option>`).join('')}</select></td>
             <td><input data-bf="note" value="${esc(b.note)}"></td>
@@ -1659,11 +1707,28 @@ function subSpacing(){
 }
 function subSpacingHtml(){
   const G=subSpacing(); if(!G.length) return '';
-  return `<h3>Sub spacing (ground)</h3>`+G.map(S=>`${G.length>1?`<div style="font-weight:700;margin:10px 0 4px">${esc(S.name)}</div>`:''}<table><thead><tr><th class="num">Block</th><th>Stack</th><th class="num">X (m)</th><th class="num">Y (m)</th><th class="num">Centre to next block</th><th class="num">Gap to next (edge to edge)</th><th class="num">From centre line</th></tr></thead><tbody>`+
-    S.rows.map(r=>`<tr style="${tapeVars(r.h)}"><td class="num">${r.i}</td><td><span class="dot"></span> <b>${esc(r.h.name)}</b> <span class="small muted">${r.h.boxes.length}× ${esc(r.h.boxes[0].model)}</span></td><td class="num">${r.x}</td><td class="num">${r.y==null?'—':r.y}</td>
-      <td class="num">${r.toNext==null?'—':`<b>${r.toNext} m</b> <span class="small muted">to ${esc(r.next.name)}</span>`}</td><td class="num">${r.gap==null?'—':r.gap+' m'}</td><td class="num">${r.fromCentre===S.closest[0].fromCentre?`<b>${r.fromCentre} m</b>`:r.fromCentre+' m'}</td></tr>`).join('')+
-    `</tbody></table><p style="margin:6px 0 0"><b>Centre of stage to the closest block:</b> ${S.closest.map(r=>`${esc(r.h.name)} ${r.fromCentre} m`).join(', ')}${S.spread!=null?` · <b>Outer block to outer block:</b> ${S.spread} m`:''}</p>`).join('')+
-    `<p class="small muted" style="margin:4px 0 0">Measured to the centre of each block, from Soundvision positions. Centre of stage is the centre line, X = 0. Gaps use each block’s width from the report.</p>`;
+  const r2=v=>Math.round(v*100)/100;
+  const out=[], skipped=[];
+  for(const S of G){
+    const hs=S.rows.map(r=>r.h);
+    const ys=hs.map(h=>h.posY||0);
+    if(Math.max(...ys)-Math.min(...ys)>2){ skipped.push(S.name); continue; }   // not in a line across the stage
+    const sides=[hs.filter(h=>h.posX>0).sort((a,b)=>a.posX-b.posX), hs.filter(h=>h.posX<0).sort((a,b)=>b.posX-a.posX)];
+    const onCentre=hs.filter(h=>h.posX===0);
+    const sideName=list=>{ const n=list.map(h=>h.name), m=n[0].match(/\b([LR])\b/i)||n[0].match(/([LR])+\s*$/i); return m?(m[1].toUpperCase()==='L'?'L side':'R side'):''; };
+    const walk=list=>{ const steps=[]; let prev=null;
+      list.forEach(h=>{ const d = prev ? r2(Math.hypot(h.posX-prev.posX,(h.posY||0)-(prev.posY||0))) : r2(Math.abs(h.posX));
+        const gap = prev && h.svWidth && prev.svWidth ? r2(d-h.svWidth/2-prev.svWidth/2) : (!prev && h.svWidth ? r2(Math.abs(h.posX)-h.svWidth/2) : null);
+        steps.push({from:prev?prev.name:'Centre of stage', to:h, d, gap, first:!prev}); prev=h; });
+      return steps; };
+    const tables=sides.filter(l=>l.length).map(list=>{ const st=walk(list), nm=sideName(list);
+      return `<div class="walk"><div class="walk-h">${esc(nm||'Side')}</div><table><thead><tr><th>From</th><th>To</th><th class="num">Distance</th><th class="num small">Gap between boxes</th></tr></thead><tbody>`+
+        st.map(x=>`<tr><td>${esc(x.from)}</td><td style="${tapeVars(x.to)}"><span class="dot"></span> <b>${esc(x.to.name)}</b> <span class="small muted">${x.to.boxes.length}× ${esc(x.to.boxes[0].model)}</span></td><td class="num"><b style="font-size:1.15em">${x.d} m</b></td><td class="num small muted">${x.gap==null?'—':x.gap+' m'+(x.first?' from centre':'')}</td></tr>`).join('')+'</tbody></table></div>'; }).join('');
+    out.push(`${G.length>1?`<div style="font-weight:700;margin:10px 0 4px">${esc(S.name)}</div>`:''}${onCentre.length?`<p style="margin:0 0 6px"><b>${onCentre.map(h=>esc(h.name)).join(', ')}</b> sits on the centre of the stage.</p>`:''}<div class="walks">${tables}</div>`);
+  }
+  if(!out.length) return '';
+  return `<h3>Sub placement (ground)</h3>`+out.join('')+
+    `<p class="small muted" style="margin:6px 0 0">Distances are centre to centre: from the centre of the stage to the centre of the first block, then from each block’s centre to the next block’s centre. The gap is the space between the boxes, as a check.${skipped.length?` ${skipped.map(esc).join(', ')} ${skipped.length>1?'aren’t':'isn’t'} in a line across the stage, so ${skipped.length>1?'they’re':'it’s'} not included.`:''}</p>`;
 }
 function renderReport(){
   const p=state.project, {boxes,rig}=inventory(), o=state.report;
@@ -1690,7 +1755,7 @@ function renderReport(){
   const CPr=cablePlan();
   for(const x of shown()){
     const mix=Object.entries(x.boxes.reduce((a,b)=>(a[b.model]=(a[b.model]||0)+1,a),{})).map(([m,q])=>q+'× '+m).join(', ');
-    h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(x.bumper)||'—'}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(x.hole)||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td>${(()=>{ const r=CPr.rows.find(r=>r.h===x); return r?`<td class="num">${r.loom}</td><td class="num" title="${esc(Object.entries(r.links).map(([m,n])=>n+'× '+m).join(', '))}">${r.linkTotal}</td>`:'<td></td><td></td>'; })()}</tr>`;
+    h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(x.bumper)||'—'}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(x.hole)||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes,x))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td>${(()=>{ const r=CPr.rows.find(r=>r.h===x); return r?`<td class="num">${r.loom}</td><td class="num" title="${esc(Object.entries(r.links).map(([m,n])=>n+'× '+m).join(', '))}">${r.linkTotal}</td>`:'<td></td><td></td>'; })()}</tr>`;
   }
   h+='</tbody></table>';
   for(const x of shown()){
@@ -1702,14 +1767,13 @@ function renderReport(){
       <div class="r-specs">
         <div><b>Fly bar</b>${esc(x.bumper)||'—'}</div><div><b>Direction</b>${esc(x.orientation)||'—'}</div>
         <div><b>Pickup hole</b>${esc(x.hole)||'—'}</div><div><b>Box 1 site / Trim</b>${fmtA(x.site)} / ${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</div>
-        <div><b>Position X / Y${x.posZ!=null?' / Z':''}</b>${x.posX!=null?`${x.posX} / ${x.posY!=null?x.posY:'—'}${x.posZ!=null?' / '+x.posZ:''} m`:'—'}${x.azimuth?` · azimuth ${x.azimuth}°`:''}</div>
         ${x.svTotalKg?`<div><b>Weight (Soundvision)</b>${x.svTotalKg} kg${x.svBoxKg&&x.svBoxKg!==x.svTotalKg?` (boxes ${x.svBoxKg} kg)`:''}</div>`:''}
         <div style="grid-column:1/-1;color:#1971c2"><b style="color:#1971c2">Centre of gravity (estimate, boxes only)</b>${cogText(x,hangGeom(x))}</div>
         ${x.warnings?`<div style="grid-column:1/-1" class="msg warn"><b>Mechanical warning:</b> ${esc(x.warnings)}</div>`:''}
       </div>
       <div class="r-hang-grid" style="${o.diagram?'':'grid-template-columns:1fr'}"><div>
       <table><thead><tr><th>#</th><th>Model</th><th class="num">Angle</th>${hasPF?'<th>Panflex</th>':''}${o.cumul?'<th class="num">Box site</th>':''}${o.dolly?'<th class="num">Dolly</th>':''}<th class="num">Amp</th><th>Note</th></tr></thead><tbody>
-      ${x.boxes.map((b,i)=>{if(i>0) cum-=num(b.angle)||0;return `<tr><td>${i+1}</td><td>${esc(b.model)}</td><td class="num"><b>${fmtA(b.angle)}</b></td>${hasPF?`<td><b>${esc(b.panflex)||'—'}</b></td>`:''}${o.cumul?`<td class="num">${fmtA(cum)}</td>`:''}${o.dolly?`<td class="num">${dollyOf[i+1]}</td>`:''}<td class="num">${(()=>{const a=AAr.byBox.get(b);return a&&a.ip!=null?a.ip:'—';})()}</td><td>${esc(b.note)}</td></tr>`}).join('')}
+      ${x.boxes.map((b,i)=>{if(i>0) cum-=num(b.angle)||0;return `<tr><td>${i+1}</td><td>${esc(b.model)}</td><td class="num"><b>${fmtA(b.angle)}</b></td>${hasPF?`<td><b>${esc(pfText(x,b.panflex))||'—'}</b></td>`:''}${o.cumul?`<td class="num">${fmtA(cum)}</td>`:''}${o.dolly?`<td class="num">${dollyOf[i+1]}</td>`:''}<td class="num">${(()=>{const a=AAr.byBox.get(b);return a&&a.ip!=null?a.ip:'—';})()}</td><td>${esc(b.note)}</td></tr>`}).join('')}
       </tbody></table>${x.notes?`<p><b>Notes:</b> ${esc(x.notes)}</p>`:''}</div>
       ${o.diagram?`<div>${hangSVG(x,180)}</div>`:''}</div></div>`;
   }
@@ -1737,8 +1801,8 @@ function renderDolly(){
         const link = j===0 && b.pos>1;
         const bn=`Box ${b.pos}${b.svNum&&b.svNum!==b.pos?` <span class="small muted">(#${b.svNum})</span>`:''}`;
         const card=b.cardioid?`<b class="l-card">↺ Cardioid: faces back</b><br>`:'';
-        if(h.layout==='horizontal') return `<tr class="${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}side by side</td>${dPF?`<td class="pf">${b.panflex?'PF '+esc(b.panflex):'—'}</td>`:''}<td class="ang">—</td></tr>`;
-        return `<tr class="${link?'link':''} ${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}${link?'↑ box '+(b.pos-1)+', dolly above':b.pos===1?(h.mount==='ground'?(h.bumper?'to base':'top box'):'to fly bar'):'to box '+(b.pos-1)}</td>${dPF?`<td class="pf">${b.panflex?(b.panflex.includes('|')?'PF<br>'+b.panflex.split('|').map(x=>esc(x.trim())).join('<br>'):'PF '+esc(b.panflex)):'—'}</td>`:''}<td class="ang">${fmtA(b.angle)}</td></tr>`;
+        if(h.layout==='horizontal') return `<tr class="${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}side by side</td>${dPF?`<td class="pf">${b.panflex?'PF '+esc(pfText(h,b.panflex,1)):'—'}</td>`:''}<td class="ang">—</td></tr>`;
+        return `<tr class="${link?'link':''} ${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}${link?'↑ box '+(b.pos-1)+', dolly above':b.pos===1?(h.mount==='ground'?(h.bumper?'to base':'top box'):'to fly bar'):'to box '+(b.pos-1)}</td>${dPF?`<td class="pf">${b.panflex?(b.panflex.includes('|')?'PF<br>'+b.panflex.split('|').map(x=>esc(pfText(h,x.trim(),1))).join('<br>'):'PF '+esc(pfText(h,b.panflex,1))):'—'}</td>`:''}<td class="ang">${fmtA(b.angle)}</td></tr>`;
       }).join('');
       const mountTxt=(h.mount==='flown'?'Flown':h.mount==='ground'?'Ground stack':'Not set')+(h.hf?', '+esc(h.hf):'');
       out+=`<div class="label size-${d.labelSize}" style="${tapeVars(h)}">
@@ -1807,7 +1871,7 @@ hangsEl.addEventListener('change',e=>{
     const v=e.target.value; if(OUT_LABEL[v]) h.boxes.forEach(b=>{ if(v==='cacom') delete b.out; else b.out=v; });
   }
   else if(e.target.dataset.f==='pfAll'){
-    const v=e.target.value==='__clear'?'':e.target.value;
+    const v=e.target.value==='__clear'?'':(pfFromWords(h,e.target.value)||e.target.value);
     const anyPF=h.boxes.some(b=>supportsPF(b.model));
     h.boxes.forEach(b=>{ if(!anyPF || supportsPF(b.model)) b.panflex=v; });
   }
@@ -1819,14 +1883,14 @@ hangsEl.addEventListener('change',e=>{
     else if(n==null) flash('Type the last part of the amp’s IP, a number from 1 to 254.');
     else if(!(auto && auto.auto && auto.ip===n)) b.ampIp=String(n);   // keep only real changes as typed
   }
-  else if(row && e.target.dataset.bf){ const b=h.boxes[+row.dataset.b], f=e.target.dataset.bf; b[f]= f==='panflex'? (e.target.value.includes('|')? e.target.value.trim() : normPanflex(e.target.value)) : f==='angle'? (e.target.value===''?null:parseFloat(e.target.value)) : (f==='model'? (matchModel(e.target.value)||e.target.value) : e.target.value); }
+  else if(row && e.target.dataset.bf){ const b=h.boxes[+row.dataset.b], f=e.target.dataset.bf; b[f]= f==='panflex'? (e.target.value.includes('|')? e.target.value.split('|').map(x=>pfFromWords(h,x)||x.trim()).join(' | ') : (pfFromWords(h,e.target.value)||normPanflex(e.target.value))) : f==='angle'? (e.target.value===''?null:parseFloat(e.target.value)) : (f==='model'? (matchModel(e.target.value)||e.target.value) : e.target.value); }
   save(); renderAll();
 });
 hangsEl.addEventListener('click',e=>{
   const card=e.target.closest('[data-h]'); if(!card) return;
   const i=+card.dataset.h, h=state.hangs[i];
   const a=e.target.dataset.act, ba=e.target.dataset.bact;
-  if(e.target.dataset.tape!=null){ h.tape=+e.target.dataset.tape; save(); renderAll(); return; }
+  const tb=e.target.closest('[data-tapeopen]'); if(tb){ openTapePop(+tb.dataset.tapeopen, tb); return; }
   if(a==='del'){ if(!armed(e.target,'Click again to delete')) return; state.hangs.splice(i,1); }
   else if(a==='hide') h.hidden=true;
   else if(a==='show') delete h.hidden;
@@ -1918,6 +1982,31 @@ document.getElementById('cableColours').addEventListener('change',e=>{
   window.addEventListener('pointerup',end); window.addEventListener('pointercancel',end);
   document.getElementById('btnStkOrderReset').addEventListener('click',()=>{ if(state.stickers) delete state.stickers.order; save(); renderStickers(); flash('Stickers are back in amp number order.'); });
 })();
+// tape colour window for a hang: presets plus any colour
+let tapeIdx=null;
+function openTapePop(hi, btn){
+  tapeIdx=hi; const h=state.hangs[hi], t=tapeOf(h), pop=document.getElementById('tapePop');
+  tapeTitle.textContent='Tape colour for '+h.name;
+  tapePresets.innerHTML=TAPES.map((x,i)=>`<button type="button" data-tp="${i}" style="--c:${x.c}" title="${x.n}" aria-label="${x.n}" aria-pressed="${!t.custom&&h.tape===i}"></button>`).join('');
+  tapeColour.value=t.c; tapeName.value=t.n;
+  pop.hidden=false;
+  const r=btn.getBoundingClientRect();
+  pop.style.left=Math.max(8,Math.min(r.left+window.scrollX, window.scrollX+document.documentElement.clientWidth-pop.offsetWidth-8))+'px';
+  pop.style.top=(r.bottom+window.scrollY+6)+'px';
+}
+function tapeChanged(){ save(); renderAll(); if(tapeIdx!=null){ const h=state.hangs[tapeIdx], t=tapeOf(h);
+  tapePresets.querySelectorAll('button').forEach((b,i)=>b.setAttribute('aria-pressed',String(!t.custom&&h.tape===i))); } }
+document.getElementById('tapePresets').addEventListener('click',e=>{
+  const b=e.target.closest('[data-tp]'); if(!b||tapeIdx==null) return;
+  const h=state.hangs[tapeIdx]; h.tape=+b.dataset.tp; delete h.tapeCustom; tapeColour.value=TAPES[h.tape].c; tapeName.value=TAPES[h.tape].n; tapeChanged();
+});
+tapeColour.addEventListener('input',()=>{ if(tapeIdx==null) return; const h=state.hangs[tapeIdx];
+  const preset=TAPES.find(x=>x.n===tapeName.value); h.tapeCustom={c:tapeColour.value, n: (!tapeName.value.trim()||preset)?'Custom':tapeName.value.trim()}; tapeName.value=h.tapeCustom.n; tapeChanged(); });
+tapeName.addEventListener('change',()=>{ if(tapeIdx==null) return; const h=state.hangs[tapeIdx], t=tapeOf(h);
+  h.tapeCustom={c:t.c, n:tapeName.value.trim()||'Custom'}; tapeChanged(); });
+tapeDone.addEventListener('click',()=>{ document.getElementById('tapePop').hidden=true; tapeIdx=null; });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape'){ document.getElementById('tapePop').hidden=true; tapeIdx=null; } });
+document.addEventListener('pointerdown',e=>{ const pop=document.getElementById('tapePop'); if(!pop.hidden && !pop.contains(e.target) && !e.target.closest('[data-tapeopen]')){ pop.hidden=true; tapeIdx=null; } });
 // click a sticker's band to change that amp's colour
 let acpIp=null, acpDef='';
 document.getElementById('stickers').addEventListener('click',e=>{
@@ -2012,8 +2101,9 @@ jsonFile.onchange=async()=>{ const f=jsonFile.files[0]; try{ const s=JSON.parse(
 // ---------- CSV export: hang sheet in the layout crews use in Google Sheets ----------
 // Per hang: a top table (frame height, bottom height, weights, angles, array length)
 // and a box table (BAR | Type | Angle), starting with the fly bar and its hole.
-function pfShort(v){
+function pfShort(v,h){
   if(!v) return '';
+  const q=pfParts(v); if(h && q && q[0]!==q[1] && stageSide(h)) return '90 ('+pfText(h,v,1).replace(/ \/ /,'/')+')';
   if(String(v).includes('|')) return String(v);                 // L2 modules: keep as written
   const m=String(v).match(/^(\d+)\s*\/\s*(\d+)$/);
   if(m){ const a=+m[1], b=+m[2]; return a===b ? String(a+b) : `${a+b} (${a}/${b})`; }
@@ -2077,7 +2167,7 @@ function buildGrid(){
       const dollyOf={}; dolliesFor(h).forEach((d,di)=>d.boxes.forEach(b=>dollyOf[b.pos]=di));
       h.boxes.forEach((b,i)=>{
         const r=hdr+2+i, fill=DOLLY_FILLS[(dollyOf[i+1]||0)%DOLLY_FILLS.length];
-        const type=[b.model,pfShort(b.panflex)].filter(Boolean).join(' ')+(b.cardioid?' (cardioid, faces back)':'');
+        const type=[b.model,pfShort(b.panflex,h)].filter(Boolean).join(' ')+(b.cardioid?' (cardioid, faces back)':'');
         put(r,c,i+1,Object.assign({bold:1,align:'center'},ampFill(h,b)||{}));
         put(r,c+1,type,{align:'center',color:b.cardioid?'#B93A2E':null,bold:!!b.cardioid});
         put(r,c+2,h.layout==='horizontal'?'':(num(b.angle)==null?'':num(b.angle)),{align:'center'});
