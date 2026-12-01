@@ -98,6 +98,8 @@
   .hang-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
   .hang-head input.name{font:800 32px/1 var(--display);flex:1;min-width:180px;border-color:transparent;padding:4px 8px;margin-left:-9px}
   .hang-head input.name:hover{border-color:var(--line)}
+  .hidden-hang{opacity:.7;padding-top:12px;padding-bottom:12px}
+  .hidden-hang .hidden-name{font:800 22px/1 var(--display)}
   .tapes{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:-4px 0 14px}
   .tapes span{font-size:13px;color:var(--steel);margin-right:4px}
   .tapes button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:var(--c);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
@@ -264,6 +266,7 @@
   <div class="panel no-print">
     <div class="row">
       <button class="btn primary" id="btnAddHang">Add hang</button>
+      <span class="small" id="hiddenInfo"></span>
       <span class="small muted">Angles are the splay <b>between each box and the box above it</b> (as in Soundvision). Box 1 = top of the hang (flown) / top of the stack (ground stack).</span>
     </div>
   </div>
@@ -392,6 +395,8 @@ let rawText = '';
 
 function save(){ try{localStorage.setItem('paprep.v1',JSON.stringify(state));}catch(e){} }
 function load(){ try{const s=JSON.parse(localStorage.getItem('paprep.v1')); if(s&&s.hangs) return Object.assign(blankState(),s);}catch(e){} return null; }
+// hidden hangs stay in the show but are left out of inventory, amps, printout and labels
+const shown=()=>state.hangs.filter(h=>!h.hidden);
 function newHang(name){ return {id:uid(),name:name||'New hang',mount:'flown',bumper:'',orientation:'',hole:'',site:'',trim:'',notes:'',boxes:[]}; }
 
 // =====================================================================
@@ -844,7 +849,7 @@ async function importFile(file){
 // =====================================================================
 function inventory(){
   const boxes={}, rig={};
-  for(const h of state.hangs){
+  for(const h of shown()){
     for(const b of h.boxes){ const m=b.model||'?'; boxes[m]=(boxes[m]||0)+1; }
     if(h.bumper){ for(const part of String(h.bumper).split('+')){ const m=part.trim().match(/^(\d+)\s*x\s*(.+)$/i), q=m?+m[1]:1, item=(m?m[2]:part).trim().replace(/^MBAR$/i,'M-BAR'); if(item) rig[item]=(rig[item]||0)+q; } }   // "K2-BUMP + 1xK2-BAR" → 1 K2-BUMP, 1 K2-BAR
   }
@@ -852,7 +857,7 @@ function inventory(){
 }
 function pfTable(){
   const m=new Map();
-  for(const h of state.hangs) for(const b of h.boxes){
+  for(const h of shown()) for(const b of h.boxes){
     if(!b.panflex && !supportsPF(b.model)) continue;
     const k=b.model+'|'+(b.panflex||'');
     if(!m.has(k)) m.set(k,{model:b.model,pf:b.panflex||'',q:0,hangs:{}});
@@ -949,7 +954,7 @@ function ampPlan(){
   const byAmp={}, byHang=[], missing=new Set();
   const add=(amp,n)=>{ byAmp[amp]=(byAmp[amp]||0)+n; };
   const counts={};
-  for(const h of state.hangs){
+  for(const h of shown()){
     const row={h,items:[]};
     const per={}; h.boxes.forEach(b=>per[b.model]=(per[b.model]||0)+1);
     for(const [m,q] of Object.entries(per)){
@@ -969,7 +974,7 @@ function ampPlan(){
 function renderAmps(){
   const plan=ampPlan();
   ampPerHang.checked=plan.perHang;
-  const models=[...new Set(state.hangs.flatMap(h=>h.boxes.map(b=>b.model)))];
+  const models=[...new Set(shown().flatMap(h=>h.boxes.map(b=>b.model)))];
   const tot=document.getElementById('ampTotals');
   if(!models.length){ tot.innerHTML='<p class="muted">Load a show first. Amplifier counts are worked out from the boxes in your hangs.</p>'; driveTable.innerHTML=''; ampByHang.innerHTML=''; return; }
   const amps=Object.keys(plan.total);
@@ -977,7 +982,7 @@ function renderAmps(){
     (plan.missing.length?`<div class="msg warn">Not counted yet: <b>${plan.missing.map(esc).join(', ')}</b>. Enter how many of each one amplifier drives in the drive capacity table below.</div>`:'')+
     `<p class="small muted" style="margin:10px 0 0">${plan.perHang?'Each hang has its own amplifiers.':'Amplifiers are shared between hangs: boxes of the same model are added up across the show before dividing.'} Spare amplifiers can be added in the table below.</p>`;
   driveTable.innerHTML='<table><thead><tr><th>Box model</th><th class="num">Boxes</th><th>Amplifier</th><th class="num">Boxes per amp</th><th>Source</th></tr></thead><tbody>'+
-    models.map(m=>{ const d=driveOf(m), q=state.hangs.reduce((a,h)=>a+h.boxes.filter(b=>b.model===m).length,0);
+    models.map(m=>{ const d=driveOf(m), q=shown().reduce((a,h)=>a+h.boxes.filter(b=>b.model===m).length,0);
       return `<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td>
       <td><select data-dm="${esc(m)}" data-df="amp">${AMP_MODELS.map(a=>`<option ${a===d.amp?'selected':''}>${a}</option>`).join('')}</select></td>
       <td class="num"><input type="number" min="1" max="64" data-dm="${esc(m)}" data-df="per" value="${d.per||''}" placeholder="?" style="width:78px"></td>
@@ -998,20 +1003,20 @@ function renderProject(){
 function renderInventory(){
   const {boxes,rig}=inventory();
   const total=Object.values(boxes).reduce((a,b)=>a+b,0);
-  const dollyCount = state.hangs.reduce((a,h)=>a+dolliesFor(h).length,0);
+  const dollyCount = shown().reduce((a,h)=>a+dolliesFor(h).length,0);
   kpis.innerHTML=`
     <div class="kpi"><div class="v">${total}</div><div class="l">Total boxes</div></div>
     <div class="kpi"><div class="v">${Object.keys(boxes).length}</div><div class="l">Box models</div></div>
-    <div class="kpi"><div class="v">${state.hangs.length}</div><div class="l">Hangs / stacks</div></div>
-    <div class="kpi"><div class="v">${state.hangs.filter(h=>h.mount==='flown').length} / ${state.hangs.filter(h=>h.mount==='ground').length}</div><div class="l">Flown / Ground</div></div>
+    <div class="kpi"><div class="v">${shown().length}</div><div class="l">Hangs / stacks</div></div>
+    <div class="kpi"><div class="v">${shown().filter(h=>h.mount==='flown').length} / ${shown().filter(h=>h.mount==='ground').length}</div><div class="l">Flown / Ground</div></div>
     <div class="kpi"><div class="v">${dollyCount}</div><div class="l">Dollies to prep</div></div>
     <div class="kpi"><div class="v">${(()=>{const pl=ampPlan();const t=Object.values(pl.total).reduce((a,b)=>a+b,0);return t+(pl.missing.length?'+':'');})()}</div><div class="l">Amplifiers</div></div>`;
-  if(!total){ document.getElementById('inventory').innerHTML='<p class="muted">No PA loaded yet. Import a Soundvision file or load the demo.</p>'; return; }
+  if(!total){ document.getElementById('inventory').innerHTML = state.hangs.length ? '<p class="muted">Every stack is hidden. Show them on the Hangs tab to count them.</p>' : '<p class="muted">No PA loaded yet. Import a Soundvision file or load the demo.</p>'; return; }
   let html='<table><thead><tr><th>Model</th><th class="num">Qty</th><th>Used in</th><th class="num">Per dolly</th><th class="num">Dollies</th></tr></thead><tbody>';
   for(const [m,q] of Object.entries(boxes).sort((a,b)=>b[1]-a[1])){
-    const where=state.hangs.filter(h=>h.boxes.some(b=>b.model===m)).map(h=>`${esc(h.name)} ×${h.boxes.filter(b=>b.model===m).length}`).join(', ');
-    const d=state.hangs.reduce((a,h)=>a+dolliesFor(h).filter(x=>x.model===m).length,0);
-    const nCard=state.hangs.reduce((a,h)=>a+h.boxes.filter(b=>b.model===m&&b.cardioid).length,0);
+    const where=shown().filter(h=>h.boxes.some(b=>b.model===m)).map(h=>`${esc(h.name)} ×${h.boxes.filter(b=>b.model===m).length}`).join(', ');
+    const d=shown().reduce((a,h)=>a+dolliesFor(h).filter(x=>x.model===m).length,0);
+    const nCard=shown().reduce((a,h)=>a+h.boxes.filter(b=>b.model===m&&b.cardioid).length,0);
     html+=`<tr><td><b>${esc(m)}</b>${nCard?`<div class="small muted">${nCard} set cardioid</div>`:''}</td><td class="num"><b>${q}</b></td><td class="small">${where}</td><td class="num">${perDolly(m)}</td><td class="num">${d}</td></tr>`;
   }
   html+='</tbody></table>';
@@ -1023,9 +1028,11 @@ function renderInventory(){
   }
   if(Object.keys(rig).length){
     html+='<h3 style="margin-top:14px">Fly bars / bumpers</h3><table><thead><tr><th>Item</th><th class="num">Qty</th><th>Used in</th></tr></thead><tbody>';
-    for(const [m,q] of Object.entries(rig)) html+=`<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td><td class="small">${state.hangs.filter(h=>h.bumper && String(h.bumper).replace(/MBAR/i,'M-BAR').split('+').some(p=>p.trim().replace(/^\d+\s*x\s*/i,'')===m)).map(h=>esc(h.name)).join(', ')}</td></tr>`;
+    for(const [m,q] of Object.entries(rig)) html+=`<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td><td class="small">${shown().filter(h=>h.bumper && String(h.bumper).replace(/MBAR/i,'M-BAR').split('+').some(p=>p.trim().replace(/^\d+\s*x\s*/i,'')===m)).map(h=>esc(h.name)).join(', ')}</td></tr>`;
     html+='</tbody></table>';
   }
+  const nh=state.hangs.filter(h=>h.hidden).length;
+  if(nh) html=`<div class="msg warn" style="margin:0 0 12px">${plural(nh,'hidden stack isn’t','hidden stacks aren’t')} counted here: ${state.hangs.filter(h=>h.hidden).map(h=>esc(h.name)).join(', ')}. Show ${nh===1?'it':'them'} on the Hangs tab.</div>`+html;
   document.getElementById('inventory').innerHTML=html;
 }
 
@@ -1240,13 +1247,24 @@ function renderHangs(){
   const el=document.getElementById('hangs');
   if(!state.hangs.length){ el.innerHTML='<div class="panel muted">No hangs yet. Import a file or click “+ Add hang”.</div>'; return; }
   const models=[...new Set([...state.hangs.flatMap(h=>h.boxes.map(b=>b.model)),'K1','K2','K3','KARA II','KIVA II','KS28','KS21','A15 Wide','A15 Focus','A10 Wide','A10 Focus','L2','L2D','SYVA','X15','X12','X8'])];
+  const nHidden=state.hangs.filter(h=>h.hidden).length;
+  hiddenInfo.innerHTML = nHidden ? `${plural(nHidden,'stack is','stacks are')} hidden and not counted. <button class="btn small" id="btnShowAll">Show all</button>` : '';
   el.innerHTML = `<datalist id="pfList">${PF_OPTIONS.map(o=>`<option value="${o}">`).join('')}</datalist><datalist id="modelList">${models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>` + state.hangs.map((h,hi)=>{
     const total=h.boxes.reduce((a,b)=>a+(num(b.angle)||0),0);
+    if(h.hidden) return `<div class="panel hang hidden-hang" data-h="${hi}" style="${tapeVars(h)}">
+      <div class="hang-head" style="margin:0">
+        <b class="hidden-name">${esc(h.name)}</b>${h.group?`<span class="chip">${esc(h.group)}</span>`:''}
+        <span class="chip unk">Hidden</span><span class="small muted">${h.boxes.length}× ${esc([...new Set(h.boxes.map(b=>b.model))].join(' + '))} · not counted</span>
+        <span class="spacer"></span>
+        <button class="btn small primary" data-act="show">Show</button>
+        <button class="btn small danger" data-act="del">Delete</button>
+      </div></div>`;
     return `<div class="panel hang" data-h="${hi}" style="${tapeVars(h)}">
       <div class="hang-head">
         <input class="name" data-f="name" value="${esc(h.name)}" aria-label="Hang name">
         ${h.group?`<span class="chip">${esc(h.group)}</span>`:''}${mountChip(h.mount)}${h.hf?`<span class="chip">${esc(h.hf)}</span>`:''}
         <button class="btn small" data-act="up" aria-label="Move up">↑</button><button class="btn small" data-act="down" aria-label="Move down">↓</button>
+        <button class="btn small" data-act="hide" title="Leave this stack out of the inventory, amps, printout and labels without deleting it">Hide</button>
         <button class="btn small" data-act="dup">Duplicate</button>
         <button class="btn small danger" data-act="del">Delete</button>
       </div>
@@ -1295,9 +1313,9 @@ function renderReport(){
   rIncDiagram.checked=o.diagram; rIncDolly.checked=o.dolly; rIncCumul.checked=o.cumul;
   let h=`<div class="rep-brand">${LOGO_SVG}HANGTAG</div><h1>${esc(p.name||'PA Prep Sheet')}</h1>
   <div class="meta">${[p.venue,p.date,p.by&&('Prepped by '+p.by),p.source&&('From '+p.source)].filter(Boolean).map(v=>'<span>'+esc(v)+'</span>').join('')}</div>${p.notes?'<p class="muted" style="margin:0">'+esc(p.notes)+'</p>':''}`;
-  if(!state.hangs.length) return document.getElementById('report').innerHTML=h+'<p class="muted">Nothing loaded.</p>';
+  if(!shown().length) return document.getElementById('report').innerHTML=h+'<p class="muted">Nothing loaded.</p>';
   h+='<h3>Inventory</h3><table><thead><tr><th>Model</th><th class="num">Qty</th><th class="num">Dollies</th></tr></thead><tbody>';
-  for(const [m,q] of Object.entries(boxes)) h+=`<tr><td>${esc(m)}</td><td class="num"><b>${q}</b></td><td class="num">${state.hangs.reduce((a,x)=>a+dolliesFor(x).filter(d=>d.model===m).length,0)}</td></tr>`;
+  for(const [m,q] of Object.entries(boxes)) h+=`<tr><td>${esc(m)}</td><td class="num"><b>${q}</b></td><td class="num">${shown().reduce((a,x)=>a+dolliesFor(x).filter(d=>d.model===m).length,0)}</td></tr>`;
   for(const [m,q] of Object.entries(rig)) h+=`<tr><td>${esc(m)} <span class="muted small">(rigging)</span></td><td class="num"><b>${q}</b></td><td></td></tr>`;
   h+='</tbody></table>';
   const pfr=pfTable();
@@ -1311,12 +1329,12 @@ function renderReport(){
       (pl.missing.length?`<p class="small" style="color:var(--red)">Not counted: ${pl.missing.map(esc).join(', ')} (drive capacity not set).</p>`:'')+
       `<p class="small muted" style="margin:4px 0 0">${pl.perHang?'Each hang on its own amplifiers.':'Amplifiers shared between hangs.'}</p>`; } }
   h+='<h3 style="margin-top:16px">Hang summary</h3><table><thead><tr><th>Hang</th><th>Mount</th><th>Boxes</th><th>Fly bar</th><th>Direction</th><th>Hole</th><th>Panflex</th><th class="num">Site</th><th class="num">Trim</th></tr></thead><tbody>';
-  for(const x of state.hangs){
+  for(const x of shown()){
     const mix=Object.entries(x.boxes.reduce((a,b)=>(a[b.model]=(a[b.model]||0)+1,a),{})).map(([m,q])=>q+'× '+m).join(', ');
     h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(x.bumper)||'—'}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(x.hole)||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td></tr>`;
   }
   h+='</tbody></table>';
-  for(const x of state.hangs){
+  for(const x of shown()){
     const ds=dolliesFor(x);
     const dollyOf={}; ds.forEach((d,i)=>d.boxes.forEach(b=>dollyOf[b.pos]=i+1));
     let cum=num(x.site)||0;   // site of each box = array site minus the splay above it
@@ -1341,13 +1359,13 @@ function renderReport(){
 function renderDolly(){
   const d=state.dolly;
   labelSize.value=d.labelSize; groundOrder.value=d.groundOrder;
-  const models=[...new Set(state.hangs.flatMap(h=>h.boxes.map(b=>b.model)))];
+  const models=[...new Set(shown().flatMap(h=>h.boxes.map(b=>b.model)))];
   perDollyEl.innerHTML = models.length? models.map(m=>`<label class="f">${esc(m)}<input type="number" min="1" max="24" data-pm="${esc(m)}" value="${perDolly(m)}"></label>`).join('') : '<span class="muted">Load some PA first.</span>';
-  labelFilter.innerHTML='<option value="">All hangs</option>'+state.hangs.map(h=>`<option value="${h.id}" ${h.id===d.filter?'selected':''}>${esc(h.name)}</option>`).join('');
+  labelFilter.innerHTML='<option value="">All hangs</option>'+shown().map(h=>`<option value="${h.id}" ${h.id===d.filter?'selected':''}>${esc(h.name)}</option>`).join('');
 
   const L=document.getElementById('labels'); L.className='labels size-'+d.labelSize;
   let out='', total=0, sum=[];
-  for(const h of state.hangs){
+  for(const h of shown()){
     const ds=dolliesFor(h); total+=ds.length;
     sum.push(`<span class="chip" style="${tapeVars(h)}"><span class="dot"></span>${esc(h.name)}: ${plural(ds.length,'dolly','dollies')}</span>`);
     if(d.filter && h.id!==d.filter) continue;
@@ -1381,7 +1399,8 @@ function renderDolly(){
     });
   }
   L.innerHTML=out || '<div class="panel muted">No dollies yet.</div>';
-  dollySummary.innerHTML = state.hangs.length? `<p style="margin:0 0 8px"><b>${plural(total,'dolly','dollies')} in total</b></p>`+sum.join(''):'';
+  const nh=state.hangs.filter(h=>h.hidden).length;
+  dollySummary.innerHTML = shown().length? `<p style="margin:0 0 8px"><b>${plural(total,'dolly','dollies')} in total</b>${nh?` <span class="muted small">(${plural(nh,'hidden stack','hidden stacks')} left out)</span>`:''}</p>`+sum.join(''):'';
 }
 const perDollyEl=document.getElementById('perDolly');
 
@@ -1416,6 +1435,7 @@ rawSearch.oninput=renderRaw;
 
 btnDemo.onclick=()=>{ state.hangs=demoHangs(); state.project.name=state.project.name||'Demo Show'; state.project.source='demo'; save(); renderAll(); importMsg.innerHTML='<div class="msg ok">Demo show loaded.</div>'; };
 btnClear.onclick=()=>{ if(!armed(btnClear,'Click again to clear')) return; state=blankState(); rawText=''; renderRaw(); save(); renderAll(); importMsg.innerHTML=''; flash('Cleared.'); };
+document.addEventListener('click',e=>{ if(e.target.id==='btnShowAll'){ state.hangs.forEach(h=>delete h.hidden); save(); renderAll(); } });
 btnNewHang.onclick=btnAddHang.onclick=()=>{ const h=newHang('Hang '+(state.hangs.length+1)); h.boxes.push({model:'K2',angle:0,panflex:'',note:''}); state.hangs.push(h); save(); renderAll(); document.querySelector('#tabs [data-tab=hangs]').click(); };
 
 // Hang editor (delegated)
@@ -1439,6 +1459,8 @@ hangsEl.addEventListener('click',e=>{
   const a=e.target.dataset.act, ba=e.target.dataset.bact;
   if(e.target.dataset.tape!=null){ h.tape=+e.target.dataset.tape; save(); renderAll(); return; }
   if(a==='del'){ if(!armed(e.target,'Click again to delete')) return; state.hangs.splice(i,1); }
+  else if(a==='hide') h.hidden=true;
+  else if(a==='show') delete h.hidden;
   else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; state.hangs.splice(i+1,0,c); }
   else if(a==='up' && i>0) [state.hangs[i-1],state.hangs[i]]=[state.hangs[i],state.hangs[i-1]];
   else if(a==='down' && i<state.hangs.length-1) [state.hangs[i+1],state.hangs[i]]=[state.hangs[i],state.hangs[i+1]];

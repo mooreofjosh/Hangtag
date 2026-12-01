@@ -21,7 +21,7 @@ HANGTAG is a single-page web app. Import an L-Acoustics Soundvision file and it 
 Open `index.html` in Chrome, Edge, Safari or Firefox. There's nothing to install, and it works offline. Files are read in your browser and never uploaded anywhere.
 
 1. **Import & Inventory:** drop in a **Soundvision PDF report**, or click **Load demo show** to try it out.
-2. **Hangs & Angles:** check and edit anything the importer missed. Every field can be edited, and hangs can be added, duplicated and reordered.
+2. **Hangs & Angles:** check and edit anything the importer missed. Every field can be edited, and hangs can be added, duplicated, reordered, or **hidden** (left out of the inventory, amps, printout and labels without deleting them).
 3. **Amplifiers:** check the amplifier count, and enter how many boxes one amp drives for any model without a figure.
 4. **Dolly Labels:** set the boxes per dolly for each model, choose a label size (1, 2, 4 or 6 per A4 page) and print.
 5. **Printout:** print the prep sheet.
