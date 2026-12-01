@@ -240,6 +240,12 @@
   body.print-only-stickers #tab-amps > .panel:not(#stickerPanel){display:none !important}
   body.print-only-stickers #stickerPanel{border:0;padding:0}
   body.print-only-stickers #stickerPanel h2{display:none}
+  .subplan{width:100%;height:auto;display:block;margin:4px 0 2px;font-family:var(--body);break-inside:avoid;page-break-inside:avoid}
+  .subplan .sp-d{font-weight:800;font-size:17px;fill:#1F2E3B} .subplan .sp-g{font-size:12px;fill:#5E6E7B}
+  .subplan .sp-l{font-weight:700;font-size:13px;fill:#1F2E3B} .subplan .sp-m{font-size:11.5px;fill:#5E6E7B}
+  .subplan .sp-n{font-weight:800;font-size:13px} .subplan .sp-c{font-weight:700;font-size:11.5px;letter-spacing:.08em;fill:#1F2E3B}
+  .subplan .sp-side{font:800 24px var(--display);fill:#1F2E3B}
+  .subplace{break-inside:avoid;page-break-inside:avoid}
   .walks{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
   .walk-h{font:800 18px/1.2 var(--display);margin:4px 0 4px}
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;max-width:90vw}
@@ -1746,6 +1752,50 @@ function subSpacing(){
     return {name, rows, closest:rows.filter(r=>r.fromCentre===minC), spread: rows.length>1 ? r2(Math.hypot(rows[0].x-rows[rows.length-1].x,(rows[0].y||0)-(rows[rows.length-1].y||0))) : null};
   });
 }
+// footprint of a ground stack in metres: Soundvision's size when the report has it, else the box spec
+function footprint(h){
+  if(h.svWidth>0) return {w:h.svWidth, d:h.svDepth>0?h.svDepth:0.7, est:false};
+  const sp=specOf(h.boxes[0].model); return {w:(sp.w||sp.h*1.6)/1000, d:sp.d/1000, est:true};
+}
+// plan view of a line of ground subs with the walk-out measurements; +X (the L side) on the left, as named
+function subPlanSvg(hs, sides, steps, names){
+  const W=1000, r2=v=>Math.round(v*100)/100;
+  const fp=new Map(hs.map(h=>[h,footprint(h)]));
+  const maxX=Math.max(...hs.map(h=>Math.abs(h.posX)+fp.get(h).w/2))+0.6;
+  const k=(W/2-24)/maxX, sx=X=>W/2-X*k;
+  const my=hs.reduce((a,h)=>a+(h.posY||0),0)/hs.length;
+  const D1=62, D2=40, blockTop=96;
+  const bd=h=>Math.max(16,fp.get(h).d*k), byc=h=>blockTop+28+((h.posY||0)-my)*k;
+  let g='', dims='', labs='';
+  // centre line
+  g+=`<line x1="${W/2}" y1="14" x2="${W/2}" y2="226" stroke="#1F2E3B" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${W/2}" y="242" text-anchor="middle" class="sp-c">CENTRE OF STAGE</text>`;
+  sides.forEach((list,si)=>{
+    if(!list.length) return;
+    const sgn=list[0].posX>0?-1:1;
+    dims+=`<text x="${sgn<0?14:W-14}" y="22" text-anchor="${sgn<0?'start':'end'}" class="sp-side">${esc(names[si])}</text>`;
+    let px=W/2;
+    steps[si].forEach((st,j)=>{
+      const x=sx(st.to.posX), seg=Math.abs(x-px), mid=(x+px)/2, hi=seg<64 && j%2===1;
+      const y=hi?D2:D1;
+      dims+=`<line x1="${px}" y1="${y}" x2="${x}" y2="${y}" stroke="#1F2E3B" stroke-width="1.4" marker-start="url(#spA)" marker-end="url(#spA)"/>`;
+      dims+=`<line x1="${x}" y1="${y-6}" x2="${x}" y2="${byc(st.to)-bd(st.to)/2-2}" stroke="#8A97A3" stroke-width="1" stroke-dasharray="3 3"/>`;
+      dims+=`<text x="${mid}" y="${y-7}" text-anchor="middle" class="sp-d">${st.d} m</text>`;
+      if(seg>=84){ const f=fp.get(st.to), pf=j?fp.get(steps[si][j-1].to):null, gap=j? r2(st.d-f.w/2-pf.w/2) : r2(Math.abs(st.to.posX)-f.w/2);
+        dims+=`<text x="${mid}" y="${y+14}" text-anchor="middle" class="sp-g">gap ${(f.est||(pf&&pf.est))?'≈':''}${gap} m</text>`; }
+      px=x;
+    });
+  });
+  // blocks and names (staggered when neighbours are close)
+  const order=[...hs].sort((a,b)=>sx(a.posX)-sx(b.posX)); let lastX=-1e9, row=0;
+  order.forEach(h=>{
+    const t=tapeOf(h), f=fp.get(h), w=Math.max(10,f.w*k), d=bd(h), x=sx(h.posX), y=byc(h);
+    g+=`<rect x="${x-w/2}" y="${y-d/2}" width="${w}" height="${d}" rx="3" fill="${t.c}" stroke="#1F2E3B" stroke-width="1.5"/><text x="${x}" y="${y+4}" text-anchor="middle" class="sp-n" fill="${inkOn(t.c)}">${h.boxes.length}</text>`;
+    row = (x-lastX<110) ? 1-row : 0; lastX=x;
+    const ly=y+d/2+20+row*32;
+    labs+=`<line x1="${x}" y1="${y+d/2}" x2="${x}" y2="${ly-14}" stroke="#8A97A3" stroke-width="1"/><text x="${x}" y="${ly}" text-anchor="middle" class="sp-l">${esc(h.name)}</text><text x="${x}" y="${ly+15}" text-anchor="middle" class="sp-m">${h.boxes.length}× ${esc(h.boxes[0].model)}</text>`;
+  });
+  return `<svg class="subplan" viewBox="0 0 ${W} 250" role="img" aria-label="Sub placement plan"><defs><marker id="spA" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M6 0 L6 12 M2.5 9.5 L9.5 2.5" stroke="#1F2E3B" stroke-width="1.6" fill="none"/></marker></defs>${g}${dims}${labs}</svg>`;
+}
 function subSpacingHtml(){
   const G=subSpacing(); if(!G.length) return '';
   const r2=v=>Math.round(v*100)/100;
@@ -1756,20 +1806,19 @@ function subSpacingHtml(){
     if(Math.max(...ys)-Math.min(...ys)>2){ skipped.push(S.name); continue; }   // not in a line across the stage
     const sides=[hs.filter(h=>h.posX>0).sort((a,b)=>a.posX-b.posX), hs.filter(h=>h.posX<0).sort((a,b)=>b.posX-a.posX)];
     const onCentre=hs.filter(h=>h.posX===0);
-    const sideName=list=>{ const n=list.map(h=>h.name), m=n[0].match(/\b([LR])\b/i)||n[0].match(/([LR])+\s*$/i); return m?(m[1].toUpperCase()==='L'?'L side':'R side'):''; };
+    const sideName=list=>{ const n=list.map(h=>h.name), m=n[0].match(/\b([LR])\d*\b/i)||n[0].match(/([LR])+\s*$/i); return m?(m[1].toUpperCase()==='L'?'L side':'R side'):(list[0].posX>0?'L side':'R side'); };
     const walk=list=>{ const steps=[]; let prev=null;
       list.forEach(h=>{ const d = prev ? r2(Math.hypot(h.posX-prev.posX,(h.posY||0)-(prev.posY||0))) : r2(Math.abs(h.posX));
         const gap = prev && h.svWidth && prev.svWidth ? r2(d-h.svWidth/2-prev.svWidth/2) : (!prev && h.svWidth ? r2(Math.abs(h.posX)-h.svWidth/2) : null);
         steps.push({from:prev?prev.name:'Centre of stage', to:h, d, gap, first:!prev}); prev=h; });
       return steps; };
-    const tables=sides.filter(l=>l.length).map(list=>{ const st=walk(list), nm=sideName(list);
-      return `<div class="walk"><div class="walk-h">${esc(nm||'Side')}</div><table><thead><tr><th>From</th><th>To</th><th class="num">Distance</th><th class="num small">Gap between boxes</th></tr></thead><tbody>`+
-        st.map(x=>`<tr><td>${esc(x.from)}</td><td style="${tapeVars(x.to)}"><span class="dot"></span> <b>${esc(x.to.name)}</b> <span class="small muted">${x.to.boxes.length}× ${esc(x.to.boxes[0].model)}</span></td><td class="num"><b style="font-size:1.15em">${x.d} m</b></td><td class="num small muted">${x.gap==null?'—':x.gap+' m'+(x.first?' from centre':'')}</td></tr>`).join('')+'</tbody></table></div>'; }).join('');
-    out.push(`${G.length>1?`<div style="font-weight:700;margin:10px 0 4px">${esc(S.name)}</div>`:''}${onCentre.length?`<p style="margin:0 0 6px"><b>${onCentre.map(h=>esc(h.name)).join(', ')}</b> sits on the centre of the stage.</p>`:''}<div class="walks">${tables}</div>`);
+    const steps=sides.map(l=>walk(l));
+    const plan=subPlanSvg(hs, sides, steps, sides.map(l=>l.length?sideName(l):''));
+    out.push(`${G.length>1?`<div style="font-weight:700;margin:10px 0 4px">${esc(S.name)}</div>`:''}${onCentre.length?`<p style="margin:0 0 6px"><b>${onCentre.map(h=>esc(h.name)).join(', ')}</b> sits on the centre of the stage.</p>`:''}${plan}`);
   }
   if(!out.length) return '';
-  return `<h3>Sub placement (ground)</h3>`+out.join('')+
-    `<p class="small muted" style="margin:6px 0 0">Distances are centre to centre: from the centre of the stage to the centre of the first block, then from each block’s centre to the next block’s centre. The gap is the space between the boxes, as a check.${skipped.length?` ${skipped.map(esc).join(', ')} ${skipped.length>1?'aren’t':'isn’t'} in a line across the stage, so ${skipped.length>1?'they’re':'it’s'} not included.`:''}</p>`;
+  return `<div class="subplace"><h3>Sub placement (ground)</h3>`+out.join('')+
+    `<p class="small muted" style="margin:6px 0 0">Seen from above. Distances are centre to centre: from the centre of the stage to the centre of the first block, then from each block’s centre to the next. The small figure under each distance is the gap between the boxes, as a check (≈ where the block size is the HANGTAG default rather than from Soundvision).${skipped.length?` ${skipped.map(esc).join(', ')} ${skipped.length>1?'aren’t':'isn’t'} in a line across the stage, so ${skipped.length>1?'they’re':'it’s'} not included.`:''}</p></div>`;
 }
 function renderReport(){
   const p=state.project, {boxes,rig}=inventory(), o=state.report;
