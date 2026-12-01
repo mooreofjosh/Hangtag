@@ -340,6 +340,7 @@
       <label><input type="checkbox" id="rIncDiagram" checked> Side-view diagrams</label>
       <label><input type="checkbox" id="rIncDolly" checked> Dolly plan</label>
       <label><input type="checkbox" id="rIncCumul" checked> Site of each box</label>
+      <label><input type="checkbox" id="rIncSubs" checked> Sub spacing</label>
     </div>
   </div>
   <div class="report" id="report"></div>
@@ -488,7 +489,7 @@ const blankState = () => ({
   hangs:[],
   dolly:{perModel:{},labelSize:'quarter',groundOrder:'top',filter:''},
   specs:{},
-  report:{diagram:true,dolly:true,cumul:true},
+  report:{diagram:true,dolly:true,cumul:true,subs:true},
   amps:{drive:{},perHang:false,spares:{},net:'192.168.1',first:101}
 });
 let state = load() || blankState();
@@ -836,8 +837,8 @@ function parseSvReport(lines){
       continue; }
     if((m=L.match(/^Site:\s*(-?[\d.,]+)/i))){ if(h.site==='') h.site=n(m[1]); continue; }
     if((m=L.match(/^Azimuth:\s*(-?[\d.,]+)/i))){ h.azimuth=n(m[1]); continue; }
-    if((m=L.match(/^Position \(X; Y; Z[^:]*:\s*(-?[\d.,]+);\s*(-?[\d.,]+);\s*(-?[\d.,]+)/i))){ h.frameZ=Math.round(n(m[3])*distF*100)/100; continue; }
-    if((m=L.match(/^Spatial dimensions[^:]*:\s*(-?[\d.,]+);\s*(-?[\d.,]+);\s*(-?[\d.,]+)/i))){ h.svLength=Math.round(n(m[3])*distF*100)/100; continue; }
+    if((m=L.match(/^Position \(X; Y; Z[^:]*:\s*(-?[\d.,]+);\s*(-?[\d.,]+);\s*(-?[\d.,]+)/i))){ const r2=v=>Math.round(n(v)*distF*100)/100; h.posX=r2(m[1]); h.posY=r2(m[2]); h.posZ=r2(m[3]); h.frameZ=h.posZ; continue; }   // Soundvision position: centre of the source; X = 0 is the centre line
+    if((m=L.match(/^Spatial dimensions[^:]*:\s*(-?[\d.,]+);\s*(-?[\d.,]+);\s*(-?[\d.,]+)/i))){ const r2=v=>Math.round(n(v)*distF*100)/100; h.svWidth=r2(m[1]); h.svDepth=r2(m[2]); h.svLength=r2(m[3]); continue; }
     if((m=L.match(/^Bottom elevation:\s*(-?[\d.,]+)/i))){ h.trim=Math.round(n(m[1])*distF*100)/100; continue; }
     if((m=L.match(/^Total weight[^:]*:\s*(-?[\d.,]+)/i))){ h.svTotalKg=Math.round(n(m[1])*wF*10)/10; if(!/Enclosures \+ Frames/i.test(L)) h.svBoxKg=h.svTotalKg; else if(h.svBoxKg==null) h.svBoxKg=h.svTotalKg; continue; }
     if((m=L.match(/^Total enclosure weight:\s*(-?[\d.,]+)/i))){ h.svBoxKg=Math.round(n(m[1])*wF*10)/10; continue; }
@@ -1613,6 +1614,8 @@ function renderHangs(){
         <label class="f">Pickup hole<input data-f="hole" value="${esc(h.hole)}" size="5" placeholder="e.g. 7"></label>
         <label class="f">Box 1 site ° (+ is up)<input data-f="site" type="number" step="0.1" value="${esc(h.site)}"></label>
         <label class="f">Trim (m)<input data-f="trim" type="number" step="0.01" value="${esc(h.trim)}"></label>
+        <label class="f" title="Across the stage: 0 is the centre line (from Soundvision)">X (m)<input data-f="posX" type="number" step="0.01" value="${h.posX==null?'':esc(h.posX)}"></label>
+        <label class="f" title="Front to back (from Soundvision)">Y (m)<input data-f="posY" type="number" step="0.01" value="${h.posY==null?'':esc(h.posY)}"></label>
         <label class="f">Panflex – all boxes<select data-f="pfAll">
           <option value="">${pfSummary(h.boxes)? 'Current: '+esc(pfSummary(h.boxes)) : 'Set all…'}</option>
           ${PF_OPTIONS.map(o=>`<option value="${o}">${o}</option>`).join('')}<option value="__clear">Clear</option></select></label>
@@ -1644,9 +1647,33 @@ function renderHangs(){
     </div>`;}).join('');
 }
 
+// Ground-stacked subs, in order across the stage: centre-to-centre distance to the next block,
+// edge-to-edge gap, and distance from the centre line (X = 0). Positions are the centre of each block.
+function subSpacing(){
+  const r2=v=>Math.round(v*100)/100;
+  const all=shown().filter(h=>h.mount==='ground' && h.boxes.length && h.boxes.every(b=>lookOf(b.model).fam==='sub') && h.posX!=null && h.posX!=='');
+  // each group of subs (e.g. "Subs", "VIP DECK") is measured on its own; the first level of the group path decides
+  const groups=new Map(); all.forEach(h=>{ const g=(h.group||'Subs').split(' › ')[0]; if(!groups.has(g)) groups.set(g,[]); groups.get(g).push(h); });
+  return [...groups].map(([name,subs])=>{
+    subs.sort((a,b)=>b.posX-a.posX);
+    const rows=subs.map((h,i)=>{ const nx=subs[i+1]; let c2c=null,gap=null;
+      if(nx){ c2c=r2(Math.hypot(h.posX-nx.posX,(h.posY||0)-(nx.posY||0))); if(h.svWidth&&nx.svWidth) gap=r2(c2c-h.svWidth/2-nx.svWidth/2); }
+      return {h, i:i+1, x:h.posX, y:h.posY, fromCentre:r2(Math.abs(h.posX)), toNext:c2c, gap, next:nx}; });
+    const minC=Math.min(...rows.map(r=>r.fromCentre));
+    return {name, rows, closest:rows.filter(r=>r.fromCentre===minC), spread: rows.length>1 ? r2(Math.hypot(rows[0].x-rows[rows.length-1].x,(rows[0].y||0)-(rows[rows.length-1].y||0))) : null};
+  });
+}
+function subSpacingHtml(){
+  const G=subSpacing(); if(!G.length) return '';
+  return `<h3>Sub spacing (ground)</h3>`+G.map(S=>`${G.length>1?`<div style="font-weight:700;margin:10px 0 4px">${esc(S.name)}</div>`:''}<table><thead><tr><th class="num">Block</th><th>Stack</th><th class="num">X (m)</th><th class="num">Y (m)</th><th class="num">Centre to next block</th><th class="num">Gap to next (edge to edge)</th><th class="num">From centre line</th></tr></thead><tbody>`+
+    S.rows.map(r=>`<tr style="${tapeVars(r.h)}"><td class="num">${r.i}</td><td><span class="dot"></span> <b>${esc(r.h.name)}</b> <span class="small muted">${r.h.boxes.length}× ${esc(r.h.boxes[0].model)}</span></td><td class="num">${r.x}</td><td class="num">${r.y==null?'—':r.y}</td>
+      <td class="num">${r.toNext==null?'—':`<b>${r.toNext} m</b> <span class="small muted">to ${esc(r.next.name)}</span>`}</td><td class="num">${r.gap==null?'—':r.gap+' m'}</td><td class="num">${r.fromCentre===S.closest[0].fromCentre?`<b>${r.fromCentre} m</b>`:r.fromCentre+' m'}</td></tr>`).join('')+
+    `</tbody></table><p style="margin:6px 0 0"><b>Centre of stage to the closest block:</b> ${S.closest.map(r=>`${esc(r.h.name)} ${r.fromCentre} m`).join(', ')}${S.spread!=null?` · <b>Outer block to outer block:</b> ${S.spread} m`:''}</p>`).join('')+
+    `<p class="small muted" style="margin:4px 0 0">Measured to the centre of each block, from Soundvision positions. Centre of stage is the centre line, X = 0. Gaps use each block’s width from the report.</p>`;
+}
 function renderReport(){
   const p=state.project, {boxes,rig}=inventory(), o=state.report;
-  rIncDiagram.checked=o.diagram; rIncDolly.checked=o.dolly; rIncCumul.checked=o.cumul;
+  rIncDiagram.checked=o.diagram; rIncDolly.checked=o.dolly; rIncCumul.checked=o.cumul; rIncSubs.checked=o.subs!==false;
   let h=`<div class="rep-brand">${LOGO_SVG}HANGTAG</div><h1>${esc(p.name||'PA Prep Sheet')}</h1>
   <div class="meta">${[p.venue,p.date,p.by&&('Prepped by '+p.by),p.source&&('From '+p.source)].filter(Boolean).map(v=>'<span>'+esc(v)+'</span>').join('')}</div>${p.notes?'<p class="muted" style="margin:0">'+esc(p.notes)+'</p>':''}`;
   if(!shown().length) return document.getElementById('report').innerHTML=h+'<p class="muted">Nothing loaded.</p>';
@@ -1664,6 +1691,7 @@ function renderReport(){
     h+='<h3>Amplifiers</h3><table><thead><tr><th>Amplifier</th><th class="num">Qty</th></tr></thead><tbody>'+Object.entries(pl.total).map(([a,q])=>`<tr><td>${esc(a)}${pl.spares[a]?` <span class="muted small">(incl. ${pl.spares[a]} spare)</span>`:''}</td><td class="num"><b>${q}</b></td></tr>`).join('')+'</tbody></table>'+
       (pl.missing.length?`<p class="small" style="color:var(--red)">Not counted: ${pl.missing.map(esc).join(', ')} (drive capacity not set).</p>`:'')+
       `<p class="small muted" style="margin:4px 0 0">${pl.perHang?'Each hang on its own amplifiers.':'Amplifiers shared between hangs.'}</p>`; } }
+  if(o.subs!==false) h+=subSpacingHtml();
   h+='<h3 style="margin-top:16px">Hang summary</h3><table><thead><tr><th>Hang</th><th>Mount</th><th>Boxes</th><th>Fly bar</th><th>Direction</th><th>Hole</th><th>Panflex</th><th class="num">Site</th><th class="num">Trim</th><th class="num">Loom</th><th class="num">Links</th></tr></thead><tbody>';
   const CPr=cablePlan();
   for(const x of shown()){
@@ -1680,6 +1708,7 @@ function renderReport(){
       <div class="r-specs">
         <div><b>Fly bar</b>${esc(x.bumper)||'—'}</div><div><b>Direction</b>${esc(x.orientation)||'—'}</div>
         <div><b>Pickup hole</b>${esc(x.hole)||'—'}</div><div><b>Box 1 site / Trim</b>${fmtA(x.site)} / ${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</div>
+        <div><b>Position X / Y${x.posZ!=null?' / Z':''}</b>${x.posX!=null?`${x.posX} / ${x.posY!=null?x.posY:'—'}${x.posZ!=null?' / '+x.posZ:''} m`:'—'}${x.azimuth?` · azimuth ${x.azimuth}°`:''}</div>
         ${x.svTotalKg?`<div><b>Weight (Soundvision)</b>${x.svTotalKg} kg${x.svBoxKg&&x.svBoxKg!==x.svTotalKg?` (boxes ${x.svBoxKg} kg)`:''}</div>`:''}
         <div style="grid-column:1/-1;color:#1971c2"><b style="color:#1971c2">Centre of gravity (estimate, boxes only)</b>${cogText(x,hangGeom(x))}</div>
         ${x.warnings?`<div style="grid-column:1/-1" class="msg warn"><b>Mechanical warning:</b> ${esc(x.warnings)}</div>`:''}
@@ -1788,7 +1817,7 @@ hangsEl.addEventListener('change',e=>{
     const anyPF=h.boxes.some(b=>supportsPF(b.model));
     h.boxes.forEach(b=>{ if(!anyPF || supportsPF(b.model)) b.panflex=v; });
   }
-  else if(e.target.dataset.f){ const f=e.target.dataset.f; h[f]=(f==='site'||f==='trim')?(e.target.value===''?'':parseFloat(e.target.value)):e.target.value; }
+  else if(e.target.dataset.f){ const f=e.target.dataset.f; h[f]=(f==='posX'||f==='posY')?(e.target.value===''?null:parseFloat(e.target.value)):(f==='site'||f==='trim')?(e.target.value===''?'':parseFloat(e.target.value)):e.target.value; }
   const row=e.target.closest('[data-b]');
   if(row && e.target.dataset.bf==='ampIp'){
     const b=h.boxes[+row.dataset.b], v=e.target.value.trim(), auto=ampAssign().byBox.get(b), n=octOf(v);
@@ -1826,7 +1855,7 @@ document.getElementById('specs').addEventListener('click',e=>{
   const m=e.target.dataset.specreset; if(!m) return; delete state.specs[m]; save(); renderAll();
 });
 // Report options
-[['rIncDiagram','diagram'],['rIncDolly','dolly'],['rIncCumul','cumul']].forEach(([id,k])=>document.getElementById(id).onchange=e=>{state.report[k]=e.target.checked;save();renderReport();});
+[['rIncDiagram','diagram'],['rIncDolly','dolly'],['rIncCumul','cumul'],['rIncSubs','subs']].forEach(([id,k])=>document.getElementById(id).onchange=e=>{state.report[k]=e.target.checked;save();renderReport();});
 // Dolly options
 document.getElementById('driveTable').addEventListener('change',e=>{
   const t=e.target; state.amps=state.amps||{drive:{},perHang:false,spares:{}};
