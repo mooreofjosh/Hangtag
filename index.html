@@ -98,6 +98,8 @@
   .hang-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
   .hang-head input.name{font:800 32px/1 var(--display);flex:1;min-width:180px;border-color:transparent;padding:4px 8px;margin-left:-9px}
   .hang-head input.name:hover{border-color:var(--line)}
+  .hidden-hang{opacity:.7;padding-top:12px;padding-bottom:12px}
+  .hidden-hang .hidden-name{font:800 22px/1 var(--display)}
   .tapes{display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:-4px 0 14px}
   .tapes span{font-size:13px;color:var(--steel);margin-right:4px}
   .tapes button{width:22px;height:22px;border-radius:50%;border:2px solid #fff;background:var(--c);box-shadow:0 0 0 1px var(--line);cursor:pointer;padding:0}
@@ -110,6 +112,8 @@
   .boxes td input[data-bf=model]{min-width:92px}
   .boxes td input[data-bf=note]{min-width:80px}
   .boxes td input.pf{width:118px}
+  .boxes td input.ampip{width:72px;text-align:center;font-variant-numeric:tabular-nums}
+  .boxes td input.ampip.auto{color:var(--steel);font-style:italic}
   .boxes td input.pf.multi{width:228px}
 
   /* ---------- Printout ---------- */
@@ -160,6 +164,32 @@
   .label.size-sixth table td{font-size:12.5px;padding:3px 5px} .label.size-sixth table td.ang{font-size:20px}
   .label.size-sixth .bumper{font-size:12.5px;padding:5px 10px}
 
+  /* ---------- Amp stickers (rack door strips) ---------- */
+  /* strips are inline blocks, not flex items: browsers keep inline blocks whole when printing and move them to the next page */
+  .stk-sheet{display:block;font-size:0;line-height:0}
+  .stk-strip{--w:45mm;--h:70mm;display:inline-block;vertical-align:top;margin:0 6mm 6mm 0;font-size:12px;line-height:1.3;width:var(--w);border:.4mm solid #000;background:#fff;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stk-sheet.size-s .stk-strip{--w:38mm;--h:58mm} .stk-sheet.size-l .stk-strip{--w:60mm;--h:82mm}
+  .stk{height:var(--h);overflow:hidden;display:flex;flex-direction:column;border-bottom:.8mm solid #000;break-inside:avoid;page-break-inside:avoid}
+  .stk:last-of-type{border-bottom:0}
+  .stk-band{background:var(--tape);color:var(--tape-ink);font:900 calc(var(--w)*.13)/1.05 var(--display);padding:1.6mm 2mm;text-transform:none;word-break:break-word}
+  .stk-band{border-bottom:.3mm solid #000}
+  .cable-sw input[type=color]{width:34px;height:32px;padding:2px;border-radius:6px}
+  .stk-band{display:flex;justify-content:space-between;align-items:baseline;gap:1mm}
+  .stk-amp{font:900 calc(var(--w)*.2)/1 var(--display)}
+  .stk-iplbl{font-size:.62em;margin-right:.08em}
+  .stk-model{font:700 calc(var(--w)*.075)/1 var(--body);opacity:.9}
+  .stk-title{font:900 calc(var(--w)*.2)/1.05 var(--display);text-align:center;padding:2.5mm 1mm .8mm;word-break:break-word}
+  .stk-title.multi{font-size:calc(var(--w)*.085);line-height:1.15;padding-top:1.5mm}
+  .stk-ip{font-size:calc(var(--w)*.075);text-align:center;color:#333;padding-bottom:1mm}
+  .stk-boxes{font-size:calc(var(--w)*.085);font-weight:700;padding:1mm 2mm;border-top:.3mm solid #000;line-height:1.25}
+  .stk-boxes span{font-weight:500}
+  .stk-ab{display:grid;grid-template-columns:1fr 1fr;border-top:.3mm solid #000;margin-top:auto;min-height:calc(var(--h)*.32)}
+  .stk-ab div{font-size:calc(var(--w)*.075);text-align:center;padding-top:.8mm}
+  .stk-ab div+div{border-left:.3mm solid #000}
+  .stk-foot{font-size:calc(var(--w)*.065);color:#555;padding:1mm 2mm;border-top:.3mm solid #000;display:flex;justify-content:space-between}
+  body.print-only-stickers #tab-amps > .panel:not(#stickerPanel){display:none !important}
+  body.print-only-stickers #stickerPanel{border:0;padding:0}
+  body.print-only-stickers #stickerPanel h2{display:none}
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;max-width:90vw}
   #toast.show{opacity:1}
   @media (prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -264,6 +294,7 @@
   <div class="panel no-print">
     <div class="row">
       <button class="btn primary" id="btnAddHang">Add hang</button>
+      <span class="small" id="hiddenInfo"></span>
       <span class="small muted">Angles are the splay <b>between each box and the box above it</b> (as in Soundvision). Box 1 = top of the hang (flown) / top of the stack (ground stack).</span>
     </div>
   </div>
@@ -282,6 +313,9 @@
   <div class="panel no-print">
     <div class="row">
       <button class="btn primary printBtn" data-print="report">Print / Save as PDF</button>
+      <button class="btn" id="btnXlsx" title="Hang sheet with outlines and colours: opens in Google Sheets and Excel">Export hang sheet (Excel, for Google Sheets)</button>
+      <button class="btn small" id="btnCsv" title="Same sheet as plain text, without outlines or colours">CSV</button>
+      <label class="small">Hangs across <input type="number" id="csvAcross" min="1" max="12" value="4" style="width:60px"></label>
       <label><input type="checkbox" id="rIncDiagram" checked> Side-view diagrams</label>
       <label><input type="checkbox" id="rIncDolly" checked> Dolly plan</label>
       <label><input type="checkbox" id="rIncCumul" checked> Site of each box</label>
@@ -330,9 +364,34 @@
     <h2>Drive capacity</h2>
     <p class="small muted" style="max-width:76ch">For each box model, choose the amplified controller you use and how many of those boxes one controller drives. Figures marked <i>L-Acoustics</i> come from L-Acoustics’ drive capacity tables. Check them against the current L-Acoustics Preset Guide. Blank ones need filling in.</p>
     <div class="row" style="margin:6px 0 14px;align-items:center">
-      <label class="small"><input type="checkbox" id="ampPerHang"> Give every hang its own amplifiers (don’t share amps between hangs)</label>
+      <label class="small"><input type="checkbox" id="ampPerHang"> Give every hang its own amplifiers, even small fills</label>
     </div>
     <div id="driveTable"></div>
+  </div>
+  <div class="panel">
+    <h2>Amplifier list</h2>
+    <div class="row no-print" style="margin-bottom:12px;align-items:flex-end">
+      <label class="f">Network (first three parts)<input id="ampNet" value="192.168.1" style="width:130px" inputmode="decimal"></label>
+      <label class="f">First amp<input id="ampFirst" type="number" min="1" max="254" value="101" style="width:80px"></label>
+      <button class="btn small" id="btnAmpReset">Reset all to automatic</button>
+      <span class="small muted" style="max-width:60ch">Boxes show just the last part of the amp’s IP. Amps are numbered up from the first amp, filled by drive capacity. Change any box’s amp on the Hangs &amp; angles tab; typed numbers are kept, and the rest fill in around them.</span>
+    </div>
+    <div id="ampList"></div>
+  </div>
+  <div class="panel" id="stickerPanel">
+    <h2>Amp stickers</h2>
+    <div class="row no-print" style="margin-bottom:14px;align-items:flex-end">
+      <label class="f">Amps per rack<input id="stkRack" type="number" min="1" max="12" value="3" style="width:80px"></label>
+      <label class="f">Sticker size<select id="stkSize"><option value="s">Small (38 mm wide)</option><option value="m" selected>Medium (45 mm wide)</option><option value="l">Large (60 mm wide)</option></select></label>
+      <label class="small"><input type="checkbox" id="stkAB" checked> A | B boxes to write in</label>
+      <button class="btn primary printBtn" data-print="stickers">Print amp stickers</button>
+      <span class="small muted" style="max-width:52ch">One strip per rack, one section per amp, in amp number order. Stick each strip on the rack door beside its amps.</span>
+    </div>
+    <div class="no-print" style="margin:0 0 14px">
+      <div class="small" style="margin-bottom:6px"><b>Cable colours</b> <span class="muted">Each sticker is coloured like the cable it feeds: a stack’s cables are numbered from its top box down. Resistor colour code by default.</span> <button class="btn small" id="btnCableReset">Reset to resistor colours</button></div>
+      <div class="row" id="cableColours" style="gap:10px"></div>
+    </div>
+    <div id="stickers"></div>
   </div>
   <div class="panel">
     <h2>By hang</h2>
@@ -385,13 +444,15 @@ const blankState = () => ({
   dolly:{perModel:{},labelSize:'quarter',groundOrder:'top',filter:''},
   specs:{},
   report:{diagram:true,dolly:true,cumul:true},
-  amps:{drive:{},perHang:false,spares:{}}
+  amps:{drive:{},perHang:false,spares:{},net:'192.168.1',first:101}
 });
 let state = load() || blankState();
 let rawText = '';
 
 function save(){ try{localStorage.setItem('paprep.v1',JSON.stringify(state));}catch(e){} }
 function load(){ try{const s=JSON.parse(localStorage.getItem('paprep.v1')); if(s&&s.hangs) return Object.assign(blankState(),s);}catch(e){} return null; }
+// hidden hangs stay in the show but are left out of inventory, amps, printout and labels
+const shown=()=>state.hangs.filter(h=>!h.hidden);
 function newHang(name){ return {id:uid(),name:name||'New hang',mount:'flown',bumper:'',orientation:'',hole:'',site:'',trim:'',notes:'',boxes:[]}; }
 
 // =====================================================================
@@ -730,10 +791,12 @@ function parseSvReport(lines){
       continue; }
     if((m=L.match(/^Site:\s*(-?[\d.,]+)/i))){ if(h.site==='') h.site=n(m[1]); continue; }
     if((m=L.match(/^Azimuth:\s*(-?[\d.,]+)/i))){ h.azimuth=n(m[1]); continue; }
+    if((m=L.match(/^Position \(X; Y; Z[^:]*:\s*(-?[\d.,]+);\s*(-?[\d.,]+);\s*(-?[\d.,]+)/i))){ h.frameZ=Math.round(n(m[3])*distF*100)/100; continue; }
+    if((m=L.match(/^Spatial dimensions[^:]*:\s*(-?[\d.,]+);\s*(-?[\d.,]+);\s*(-?[\d.,]+)/i))){ h.svLength=Math.round(n(m[3])*distF*100)/100; continue; }
     if((m=L.match(/^Bottom elevation:\s*(-?[\d.,]+)/i))){ h.trim=Math.round(n(m[1])*distF*100)/100; continue; }
     if((m=L.match(/^Total weight[^:]*:\s*(-?[\d.,]+)/i))){ h.svTotalKg=Math.round(n(m[1])*wF*10)/10; if(!/Enclosures \+ Frames/i.test(L)) h.svBoxKg=h.svTotalKg; else if(h.svBoxKg==null) h.svBoxKg=h.svTotalKg; continue; }
     if((m=L.match(/^Total enclosure weight:\s*(-?[\d.,]+)/i))){ h.svBoxKg=Math.round(n(m[1])*wF*10)/10; continue; }
-    if((m=L.match(/^(Front|Rear) motor load:\s*(-?[\d.,]+)/i))){ h.notesList.push(m[1]+' motor load: '+Math.round(n(m[2])*wF*10)/10+' kg'); continue; }
+    if((m=L.match(/^(Front|Rear) motor load:\s*(-?[\d.,]+)/i))){ h[m[1].toLowerCase()==='front'?'frontKg':'rearKg']=Math.round(n(m[2])*wF*10)/10; h.notesList.push(m[1]+' motor load: '+Math.round(n(m[2])*wF*10)/10+' kg'); continue; }
     if(/^Mechanical warnings:?$/i.test(L)){ mode='warn'; continue; }
     if(/^#\s*Type\b/i.test(L)){ if(!table){ table=[]; cols=readCols(L); } continue; }   // a repeated heading after a page break continues the same table
     if(table && (m=L.match(/^#(\d+)\s+(.+)$/))){
@@ -844,7 +907,7 @@ async function importFile(file){
 // =====================================================================
 function inventory(){
   const boxes={}, rig={};
-  for(const h of state.hangs){
+  for(const h of shown()){
     for(const b of h.boxes){ const m=b.model||'?'; boxes[m]=(boxes[m]||0)+1; }
     if(h.bumper){ for(const part of String(h.bumper).split('+')){ const m=part.trim().match(/^(\d+)\s*x\s*(.+)$/i), q=m?+m[1]:1, item=(m?m[2]:part).trim().replace(/^MBAR$/i,'M-BAR'); if(item) rig[item]=(rig[item]||0)+q; } }   // "K2-BUMP + 1xK2-BAR" → 1 K2-BUMP, 1 K2-BAR
   }
@@ -852,7 +915,7 @@ function inventory(){
 }
 function pfTable(){
   const m=new Map();
-  for(const h of state.hangs) for(const b of h.boxes){
+  for(const h of shown()) for(const b of h.boxes){
     if(!b.panflex && !supportsPF(b.model)) continue;
     const k=b.model+'|'+(b.panflex||'');
     if(!m.has(k)) m.set(k,{model:b.model,pf:b.panflex||'',q:0,hangs:{}});
@@ -944,12 +1007,67 @@ function driveOf(model){
   const per=(o.per>0 && o.amp===amp)? o.per : (o.per>0 && !o.amp ? o.per : def);
   return {amp, per: per||null, fromLA: !!def && per===def};
 }
+// ---------- Amp IP per box: automatic from drive capacity, overridable per box ----------
+function ipAdd(base,n){
+  const m=String(base||'').trim().match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if(!m) return null;
+  let v=((+m[1])*16777216)+((+m[2])<<16>>>0)+((+m[3])<<8)+(+m[4])+n;
+  return [Math.floor(v/16777216)%256,(v>>>16)&255,(v>>>8)&255,v&255].join('.');
+}
+// Boxes carry only the last part of the amp's IP (e.g. 105); the first three parts are set once for the show.
+const ampNet=()=>{ const a=state.amps||{}; if(/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(a.net||'')) return a.net;
+  const m=String(a.baseIp||'').match(/^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/); return m?m[1]:'192.168.1'; };
+const ampFirst=()=>{ const a=state.amps||{}; const f=parseInt(a.first); if(f>=1&&f<=254) return f;
+  const m=String(a.baseIp||'').match(/\.(\d{1,3})$/); const g=m?+m[1]:101; return g>=1&&g<=254?g:101; };
+const octOf=v=>{ const t=String(v==null?'':v).trim(); if(!t) return null; const n=parseInt(t.includes('.')?t.split('.').pop():t,10); return n>=1&&n<=254&&/^\d+$/.test(t.includes('.')?t.split('.').pop():t)?n:null; };
+const fullIp=n=>ampNet()+'.'+n;
+// Returns: byBox (Map box → {ip, amp, label, auto}), list of amps [{ip, amp, label, models, boxes:[{h,b,pos}], per, auto}]
+function ampAssign(){
+  const perHang=!!(state.amps&&state.amps.perHang);
+  const byBox=new Map(), amps=new Map();   // ip → amp entry
+  const hangs=shown();
+  // boxes you typed an IP for are kept as they are
+  for(const h of hangs) h.boxes.forEach((b,i)=>{ if(b.ampIp){
+    const ip=octOf(b.ampIp), d=driveOf(b.model); if(ip==null) return;
+    if(!amps.has(ip)) amps.set(ip,{ip,amp:d.amp,label:'',models:new Set(),boxes:[],per:d.per,auto:false});
+    const a=amps.get(ip); a.models.add(b.model); a.boxes.push({h,b,pos:i+1});
+    byBox.set(b,{ip,amp:a.amp,auto:false});
+  }});
+  // the rest are filled in order, following the drive capacity:
+  // a hang that fills at least one amp gets its own amps for all its boxes (left and right never share);
+  // hangs smaller than one amp share amps with other small hangs of the same model, without being split
+  let next=0; const shared={}, typeCount={};
+  next=ampFirst(); let short=0;
+  const freeIp=()=>{ while(amps.has(next)) next++; return next<=254 ? next++ : null; };
+  const newAmp=(d,model)=>{ const ip=freeIp(); if(ip==null) short++; const a={ip,amp:d.amp,label:'',models:new Set([model]),boxes:[],per:d.per,auto:true}; amps.set(ip==null?'none'+short:ip,a); return a; };
+  const put=(a,x)=>{ a.boxes.push(x); byBox.set(x.b,{ip:a.ip,amp:a.amp,auto:true}); };
+  for(const h of hangs){
+    const groups=new Map();
+    h.boxes.forEach((b,i)=>{ if(b.ampIp) return; const k=norm(b.model); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push({h,b,pos:i+1}); });
+    // a hang with its own amps for any of its models keeps all its boxes on its own amps (e.g. KARA II under K2)
+    const own = perHang || [...groups.values()].some(list=>{ const d=driveOf(list[0].b.model); return d.per && list.length>=d.per; });
+    for(const [k,list] of groups){
+      const d=driveOf(list[0].b.model); if(!d.per) continue;
+      if(own){
+        let a=null; list.forEach(x=>{ if(!a || a.boxes.length>=d.per) a=newAmp(d,x.b.model); put(a,x); });
+      } else {
+        let a=shared[k]; if(!a || a.boxes.length+list.length>d.per) a=shared[k]=newAmp(d,list[0].b.model);
+        list.forEach(x=>put(a,x));
+      }
+    }
+  }
+  const list=[...amps.values()].sort((a,b)=>(a.ip==null?999:a.ip)-(b.ip==null?999:b.ip));
+  list.forEach(a=>{ typeCount[a.amp]=(typeCount[a.amp]||0)+1; a.label=a.amp+' '+typeCount[a.amp]; a.models=[...a.models];
+    a.over = a.per && a.models.length===1 && a.boxes.length>a.per; a.mixed=a.models.length>1; });
+  list.forEach(a=>a.boxes.forEach(x=>{ const e=byBox.get(x.b); if(e) e.label=a.label; }));
+  return {byBox,list,short};
+}
 function ampPlan(){
   const perHang=!!(state.amps&&state.amps.perHang);
   const byAmp={}, byHang=[], missing=new Set();
   const add=(amp,n)=>{ byAmp[amp]=(byAmp[amp]||0)+n; };
   const counts={};
-  for(const h of state.hangs){
+  for(const h of shown()){
     const row={h,items:[]};
     const per={}; h.boxes.forEach(b=>per[b.model]=(per[b.model]||0)+1);
     for(const [m,q] of Object.entries(per)){
@@ -963,32 +1081,95 @@ function ampPlan(){
   }
   if(!perHang) for(const [m,q] of Object.entries(counts)){ const d=driveOf(m); add(d.amp,Math.ceil(q/d.per)); }
   const spares=(state.amps&&state.amps.spares)||{};
-  const total={}; for(const a of new Set([...Object.keys(byAmp),...Object.keys(spares).filter(k=>spares[k]>0)])) total[a]=(byAmp[a]||0)+(spares[a]||0);
+  const used={}; ampAssign().list.forEach(a=>used[a.amp]=(used[a.amp]||0)+1);
+  const total={}; for(const a of new Set([...Object.keys(used),...Object.keys(spares).filter(k=>spares[k]>0)])) total[a]=(used[a]||0)+(spares[a]||0);
   return {byAmp,total,byHang,missing:[...missing],perHang,spares};
 }
 function renderAmps(){
   const plan=ampPlan();
   ampPerHang.checked=plan.perHang;
-  const models=[...new Set(state.hangs.flatMap(h=>h.boxes.map(b=>b.model)))];
+  const models=[...new Set(shown().flatMap(h=>h.boxes.map(b=>b.model)))];
   const tot=document.getElementById('ampTotals');
   if(!models.length){ tot.innerHTML='<p class="muted">Load a show first. Amplifier counts are worked out from the boxes in your hangs.</p>'; driveTable.innerHTML=''; ampByHang.innerHTML=''; return; }
   const amps=Object.keys(plan.total);
   tot.innerHTML = (amps.length? `<div class="kpis" style="border:0;padding:4px 0 10px;margin:0">${amps.map(a=>`<div class="kpi"><div class="v">${plan.total[a]}</div><div class="l">${esc(a)}${plan.spares[a]?` (incl. ${plan.spares[a]} spare)`:''}</div></div>`).join('')}</div>`:'')+
     (plan.missing.length?`<div class="msg warn">Not counted yet: <b>${plan.missing.map(esc).join(', ')}</b>. Enter how many of each one amplifier drives in the drive capacity table below.</div>`:'')+
-    `<p class="small muted" style="margin:10px 0 0">${plan.perHang?'Each hang has its own amplifiers.':'Amplifiers are shared between hangs: boxes of the same model are added up across the show before dividing.'} Spare amplifiers can be added in the table below.</p>`;
+    `<p class="small muted" style="margin:10px 0 0">${plan.perHang?'Each hang has its own amplifiers.':'Hangs that fill an amp get their own amplifiers, so left and right never share. Hangs smaller than one amp share with other small hangs of the same model.'} Counted from the amp IPs below, including any you typed. Spare amplifiers can be added in the drive capacity table.</p>`;
   driveTable.innerHTML='<table><thead><tr><th>Box model</th><th class="num">Boxes</th><th>Amplifier</th><th class="num">Boxes per amp</th><th>Source</th></tr></thead><tbody>'+
-    models.map(m=>{ const d=driveOf(m), q=state.hangs.reduce((a,h)=>a+h.boxes.filter(b=>b.model===m).length,0);
+    models.map(m=>{ const d=driveOf(m), q=shown().reduce((a,h)=>a+h.boxes.filter(b=>b.model===m).length,0);
       return `<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td>
       <td><select data-dm="${esc(m)}" data-df="amp">${AMP_MODELS.map(a=>`<option ${a===d.amp?'selected':''}>${a}</option>`).join('')}</select></td>
       <td class="num"><input type="number" min="1" max="64" data-dm="${esc(m)}" data-df="per" value="${d.per||''}" placeholder="?" style="width:78px"></td>
       <td class="small">${d.per? (d.fromLA?'<i>L-Acoustics</i>':'Entered by you') : '<span style="color:var(--red);font-weight:600">Needs a number</span>'}</td></tr>`; }).join('')+
     '</tbody></table>'+
     `<h3 style="margin-top:18px">Spares</h3><div class="row">${[...new Set([...Object.keys(plan.byAmp),...AMP_MODELS.filter(a=>plan.spares[a]>0)])].map(a=>`<label class="f">${esc(a)} spares<input type="number" min="0" max="20" data-spare="${esc(a)}" value="${plan.spares[a]||0}"></label>`).join('')||'<span class="muted small">Set drive capacities first.</span>'}</div>`;
+  const A=ampAssign();
+  ampNet.value=ampNet(); ampFirst.value=ampFirst();
+  const CAB=ampCables(A.list);
+  ampList.innerHTML = A.list.length ? (A.short?`<div class="msg err" style="margin:0 0 12px"><b>Not enough addresses:</b> ${plural(A.short,'amp needs','amps need')} a number above 254. Lower the first amp number or use fewer amps.</div>`:'')+'<table><thead><tr><th>Amp</th><th>Cable</th><th>Amplifier</th><th>Boxes</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
+    A.list.map(a=>{
+      const byH={}; a.boxes.forEach(x=>{ (byH[x.h.name]=byH[x.h.name]||{h:x.h,pos:[]}).pos.push(x.pos); });
+      const where=Object.values(byH).map(({h,pos})=>`<span style="${tapeVars(h)}"><span class="dot"></span> ${esc(h.name)}</span> <span class="muted">box${pos.length>1?'es':''} ${pos.join(', ')}</span>`).join('<br>');
+      const warn = a.over ? `<span style="color:var(--red);font-weight:700">Over capacity: ${a.per} max</span>` : a.mixed ? `<span style="color:var(--red);font-weight:700">Mixed models</span>` : '';
+      return `<tr><td>${a.ip==null?'<b style="color:var(--red)">—</b>':`<b style="font-size:17px">${a.ip}</b><div class="small muted">${esc(fullIp(a.ip))}</div>`}</td><td class="small">${a.ip==null?'':[...new Set(a.boxes.map(x=>x.h))].map(h=>{ const k=CAB.get(a.ip+'|'+h.id), c=cableColour(k); return `<span style="white-space:nowrap"><span class="dot" style="--tape:${c.c}"></span> ${esc(h.name)}-${k} <span class="muted">${esc(c.name)}</span></span>`; }).join('<br>')}</td><td>${esc(a.label)}${a.auto?'':' <span class="chip unk">typed</span>'}</td><td class="small">${a.models.map(esc).join(' + ')}<br>${where}</td><td class="num">${a.boxes.length}${a.per?' / '+a.per:''}</td><td class="small">${warn}</td></tr>`;
+    }).join('')+'</tbody></table>' : '<p class="muted">No boxes have an amp yet. Set drive capacities above.</p>';
   ampByHang.innerHTML='<table><thead><tr><th>Hang</th><th>Boxes</th><th>'+(plan.perHang?'Amplifiers':'Amplifiers if on its own')+'</th></tr></thead><tbody>'+
     plan.byHang.map(({h,items})=>`<tr style="${tapeVars(h)}"><td><span class="dot"></span> <b>${esc(h.name)}</b></td><td>${items.map(i=>i.q+'× '+esc(i.m)).join(', ')}</td><td>${items.map(i=>i.n==null?`<span class="muted">${esc(i.m)}: not set</span>`:`${i.n}× ${esc(i.amp)}`).join(', ')}</td></tr>`).join('')+'</tbody></table>'+
-    (plan.perHang?'':'<p class="small muted" style="margin:8px 0 0">The totals above share amps between hangs, so they can be lower than these added together.</p>');
+    (plan.perHang?'':'<p class="small muted" style="margin:8px 0 0">Small fills share amps, so the total can be lower than these added together.</p>');
 }
-function renderAll(){ renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); }
+// Cable colours by cable number in a stack's loom: resistor colour code (1 brown … 9 white, 10 black, 11 brown again…)
+const CABLE_DEFAULT={1:['Brown','#7B4A2A'],2:['Red','#D32F2F'],3:['Orange','#F57C00'],4:['Yellow','#FBC02D'],5:['Green','#2E7D32'],
+  6:['Blue','#1565C0'],7:['Violet','#7B1FA2'],8:['Grey','#8A8A8A'],9:['White','#FFFFFF'],0:['Black','#111111']};
+function cableColour(k){
+  const d=((k%10)+10)%10, o=(state.cableColours||{})[d]||{}, def=CABLE_DEFAULT[d];
+  return {name:o.n||def[0], c:/^#[0-9a-f]{6}$/i.test(o.c||'')?o.c:def[1], digit:d};
+}
+function inkOn(hex){ const n=parseInt(hex.slice(1),16), r=n>>16&255, g=n>>8&255, b=n&255; return (0.299*r+0.587*g+0.114*b)/255>0.62?'#1F2E3B':'#FFFFFF'; }
+// cable number of each stack on each amp: a stack's amps numbered from its top box down
+function ampCables(list){
+  const cable=new Map();
+  for(const h of shown()){
+    list.filter(a=>a.ip!=null && a.boxes.some(x=>x.h===h))
+        .sort((a,b)=>Math.min(...a.boxes.filter(x=>x.h===h).map(x=>x.pos))-Math.min(...b.boxes.filter(x=>x.h===h).map(x=>x.pos)))
+        .forEach((a,i)=>cable.set(a.ip+'|'+h.id,i+1));
+  }
+  return cable;
+}
+function renderCableColours(){
+  const el=document.getElementById('cableColours'); if(!el) return;
+  el.innerHTML=[1,2,3,4,5,6,7,8,9,10].map(k=>{ const c=cableColour(k);
+    return `<label class="f cable-sw">Cable ${k}<span class="row" style="gap:4px;flex-wrap:nowrap"><input type="color" data-cd="${c.digit}" data-cf="c" value="${c.c}"><input data-cd="${c.digit}" data-cf="n" value="${esc(c.name)}" style="width:74px"></span></label>`; }).join('');
+}
+const ranges=ns=>{ const a=[...ns].sort((x,y)=>x-y), out=[]; for(let i=0;i<a.length;i++){ let j=i; while(j+1<a.length&&a[j+1]===a[j]+1) j++; out.push(j>i?a[i]+'–'+a[j]:String(a[i])); i=j; } return out.join(', '); };
+function renderStickers(){
+  const el=document.getElementById('stickers'); if(!el) return;
+  state.stickers=state.stickers||{rack:3,size:'m',ab:true};
+  const o=state.stickers; stkRack.value=o.rack; stkSize.value=o.size; stkAB.checked=o.ab!==false;
+  const list=ampAssign().list.filter(a=>a.ip!=null);
+  if(!list.length){ el.innerHTML='<p class="muted">No amps yet. Set drive capacities above.</p>'; return; }
+  const cable=ampCables(list);
+  renderCableColours();
+  const per=Math.max(1,parseInt(o.rack)||3), strips=[];
+  for(let i=0;i<list.length;i+=per) strips.push(list.slice(i,i+per));
+  el.innerHTML=`<div class="stk-sheet size-${esc(o.size)}">`+strips.map((amps,si)=>`<div class="stk-strip">`+amps.map(a=>{
+    const byH=[]; a.boxes.forEach(x=>{ let g=byH.find(g=>g.h===x.h); if(!g) byH.push(g={h:x.h,pos:[],models:new Set()}); g.pos.push(x.pos); g.models.add(x.b.model); });
+    const one=byH.length===1, h0=byH[0].h;
+    // top: amp number on the left; title: stack name - cable number from the loom (e.g. "K2 L-1")
+    // band in the colour of the cable this amp feeds (a shared amp feeding cables of different colours gets stripes)
+    const cols=[...new Map(byH.map(g=>{ const c=cableColour(cable.get(a.ip+'|'+g.h.id)); return [c.c,c]; })).values()];
+    const bg = cols.length===1 ? cols[0].c : `linear-gradient(90deg,${cols.map((c,i)=>`${c.c} ${i*100/cols.length}% ${(i+1)*100/cols.length}%`).join(',')})`;
+    const ink = inkOn(cols[0].c);
+    const band = `<div class="stk-band" style="background:${bg};color:${ink}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${cols.map(c=>esc(c.name)).join(' / ')}</span></div>`;
+    const title = byH.map(g=>`${esc(g.h.name)}-${cable.get(a.ip+'|'+g.h.id)}`).join(one?'':' · ');
+    // a shared amp (small fills) gets one compact line instead of a line per stack
+    const allModels=[...new Set(byH.flatMap(g=>[...g.models]))];
+    const boxes = one
+      ? byH.map(g=>`${[...g.models].map(esc).join(' + ')} <span>· box${g.pos.length>1?'es':''} ${ranges(g.pos)}</span>`).join('<br>')
+      : `${allModels.map(esc).join(' + ')} <span>· ${byH.every(g=>g.pos.length===1)?'1 box each':byH.map(g=>g.pos.length).join(' + ')+' boxes'}</span>`;
+    return `<div class="stk">${band}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?'<div class="stk-ab"><div>A</div><div>B</div></div>':''}</div>`;
+  }).join('')+`<div class="stk-foot"><span>${esc(state.project.name||'')}</span><span>Rack ${si+1}</span></div></div>`).join('')+'</div>';
+}
+function renderAll(){ renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); }
 
 function renderProject(){
   const p=state.project;
@@ -998,20 +1179,20 @@ function renderProject(){
 function renderInventory(){
   const {boxes,rig}=inventory();
   const total=Object.values(boxes).reduce((a,b)=>a+b,0);
-  const dollyCount = state.hangs.reduce((a,h)=>a+dolliesFor(h).length,0);
+  const dollyCount = shown().reduce((a,h)=>a+dolliesFor(h).length,0);
   kpis.innerHTML=`
     <div class="kpi"><div class="v">${total}</div><div class="l">Total boxes</div></div>
     <div class="kpi"><div class="v">${Object.keys(boxes).length}</div><div class="l">Box models</div></div>
-    <div class="kpi"><div class="v">${state.hangs.length}</div><div class="l">Hangs / stacks</div></div>
-    <div class="kpi"><div class="v">${state.hangs.filter(h=>h.mount==='flown').length} / ${state.hangs.filter(h=>h.mount==='ground').length}</div><div class="l">Flown / Ground</div></div>
+    <div class="kpi"><div class="v">${shown().length}</div><div class="l">Hangs / stacks</div></div>
+    <div class="kpi"><div class="v">${shown().filter(h=>h.mount==='flown').length} / ${shown().filter(h=>h.mount==='ground').length}</div><div class="l">Flown / Ground</div></div>
     <div class="kpi"><div class="v">${dollyCount}</div><div class="l">Dollies to prep</div></div>
     <div class="kpi"><div class="v">${(()=>{const pl=ampPlan();const t=Object.values(pl.total).reduce((a,b)=>a+b,0);return t+(pl.missing.length?'+':'');})()}</div><div class="l">Amplifiers</div></div>`;
-  if(!total){ document.getElementById('inventory').innerHTML='<p class="muted">No PA loaded yet. Import a Soundvision file or load the demo.</p>'; return; }
+  if(!total){ document.getElementById('inventory').innerHTML = state.hangs.length ? '<p class="muted">Every stack is hidden. Show them on the Hangs tab to count them.</p>' : '<p class="muted">No PA loaded yet. Import a Soundvision file or load the demo.</p>'; return; }
   let html='<table><thead><tr><th>Model</th><th class="num">Qty</th><th>Used in</th><th class="num">Per dolly</th><th class="num">Dollies</th></tr></thead><tbody>';
   for(const [m,q] of Object.entries(boxes).sort((a,b)=>b[1]-a[1])){
-    const where=state.hangs.filter(h=>h.boxes.some(b=>b.model===m)).map(h=>`${esc(h.name)} ×${h.boxes.filter(b=>b.model===m).length}`).join(', ');
-    const d=state.hangs.reduce((a,h)=>a+dolliesFor(h).filter(x=>x.model===m).length,0);
-    const nCard=state.hangs.reduce((a,h)=>a+h.boxes.filter(b=>b.model===m&&b.cardioid).length,0);
+    const where=shown().filter(h=>h.boxes.some(b=>b.model===m)).map(h=>`${esc(h.name)} ×${h.boxes.filter(b=>b.model===m).length}`).join(', ');
+    const d=shown().reduce((a,h)=>a+dolliesFor(h).filter(x=>x.model===m).length,0);
+    const nCard=shown().reduce((a,h)=>a+h.boxes.filter(b=>b.model===m&&b.cardioid).length,0);
     html+=`<tr><td><b>${esc(m)}</b>${nCard?`<div class="small muted">${nCard} set cardioid</div>`:''}</td><td class="num"><b>${q}</b></td><td class="small">${where}</td><td class="num">${perDolly(m)}</td><td class="num">${d}</td></tr>`;
   }
   html+='</tbody></table>';
@@ -1023,9 +1204,11 @@ function renderInventory(){
   }
   if(Object.keys(rig).length){
     html+='<h3 style="margin-top:14px">Fly bars / bumpers</h3><table><thead><tr><th>Item</th><th class="num">Qty</th><th>Used in</th></tr></thead><tbody>';
-    for(const [m,q] of Object.entries(rig)) html+=`<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td><td class="small">${state.hangs.filter(h=>h.bumper && String(h.bumper).replace(/MBAR/i,'M-BAR').split('+').some(p=>p.trim().replace(/^\d+\s*x\s*/i,'')===m)).map(h=>esc(h.name)).join(', ')}</td></tr>`;
+    for(const [m,q] of Object.entries(rig)) html+=`<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td><td class="small">${shown().filter(h=>h.bumper && String(h.bumper).replace(/MBAR/i,'M-BAR').split('+').some(p=>p.trim().replace(/^\d+\s*x\s*/i,'')===m)).map(h=>esc(h.name)).join(', ')}</td></tr>`;
     html+='</tbody></table>';
   }
+  const nh=state.hangs.filter(h=>h.hidden).length;
+  if(nh) html=`<div class="msg warn" style="margin:0 0 12px">${plural(nh,'hidden stack isn’t','hidden stacks aren’t')} counted here: ${state.hangs.filter(h=>h.hidden).map(h=>esc(h.name)).join(', ')}. Show ${nh===1?'it':'them'} on the Hangs tab.</div>`+html;
   document.getElementById('inventory').innerHTML=html;
 }
 
@@ -1240,13 +1423,25 @@ function renderHangs(){
   const el=document.getElementById('hangs');
   if(!state.hangs.length){ el.innerHTML='<div class="panel muted">No hangs yet. Import a file or click “+ Add hang”.</div>'; return; }
   const models=[...new Set([...state.hangs.flatMap(h=>h.boxes.map(b=>b.model)),'K1','K2','K3','KARA II','KIVA II','KS28','KS21','A15 Wide','A15 Focus','A10 Wide','A10 Focus','L2','L2D','SYVA','X15','X12','X8'])];
+  const nHidden=state.hangs.filter(h=>h.hidden).length;
+  hiddenInfo.innerHTML = nHidden ? `${plural(nHidden,'stack is','stacks are')} hidden and not counted. <button class="btn small" id="btnShowAll">Show all</button>` : '';
+  const AA=ampAssign();
   el.innerHTML = `<datalist id="pfList">${PF_OPTIONS.map(o=>`<option value="${o}">`).join('')}</datalist><datalist id="modelList">${models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>` + state.hangs.map((h,hi)=>{
     const total=h.boxes.reduce((a,b)=>a+(num(b.angle)||0),0);
+    if(h.hidden) return `<div class="panel hang hidden-hang" data-h="${hi}" style="${tapeVars(h)}">
+      <div class="hang-head" style="margin:0">
+        <b class="hidden-name">${esc(h.name)}</b>${h.group?`<span class="chip">${esc(h.group)}</span>`:''}
+        <span class="chip unk">Hidden</span><span class="small muted">${h.boxes.length}× ${esc([...new Set(h.boxes.map(b=>b.model))].join(' + '))} · not counted</span>
+        <span class="spacer"></span>
+        <button class="btn small primary" data-act="show">Show</button>
+        <button class="btn small danger" data-act="del">Delete</button>
+      </div></div>`;
     return `<div class="panel hang" data-h="${hi}" style="${tapeVars(h)}">
       <div class="hang-head">
         <input class="name" data-f="name" value="${esc(h.name)}" aria-label="Hang name">
         ${h.group?`<span class="chip">${esc(h.group)}</span>`:''}${mountChip(h.mount)}${h.hf?`<span class="chip">${esc(h.hf)}</span>`:''}
         <button class="btn small" data-act="up" aria-label="Move up">↑</button><button class="btn small" data-act="down" aria-label="Move down">↓</button>
+        <button class="btn small" data-act="hide" title="Leave this stack out of the inventory, amps, printout and labels without deleting it">Hide</button>
         <button class="btn small" data-act="dup">Duplicate</button>
         <button class="btn small danger" data-act="del">Delete</button>
       </div>
@@ -1270,12 +1465,13 @@ function renderHangs(){
       </div>
       <div class="hang-body">
         <div>
-          <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th>Note</th><th></th></tr></thead><tbody>
+          <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th title="Last part of the amp's IP">Amp</th><th>Note</th><th></th></tr></thead><tbody>
           ${h.boxes.map((b,bi)=>`<tr data-b="${bi}">
             <td><b>${bi+1}</b></td>
             <td><input list="modelList" data-bf="model" value="${esc(b.model)}"></td>
             <td><input class="ang" type="number" step="0.25" data-bf="angle" value="${b.angle==null?'':b.angle}" title="${bi===0?'Box 1: angle to bumper (usually 0)':'Splay to box above'}"></td>
             <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" value="${esc(b.panflex||'')}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
+            <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip${b.ampIp?'':' auto'}" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="${driveOf(b.model).per?'—':'set amps'}" title="${a&&a.ip!=null?esc(a.label)+' · '+esc(fullIp(a.ip))+(a.auto?' · automatic: type to change':' · typed by you: clear to go back to automatic'):'Set this model’s drive capacity on the Amplifiers tab'}">`; })()}</td>
             <td><input data-bf="note" value="${esc(b.note)}"></td>
             <td><button class="btn small danger" data-bact="del">×</button></td></tr>`).join('')}
           </tbody></table>
@@ -1295,9 +1491,9 @@ function renderReport(){
   rIncDiagram.checked=o.diagram; rIncDolly.checked=o.dolly; rIncCumul.checked=o.cumul;
   let h=`<div class="rep-brand">${LOGO_SVG}HANGTAG</div><h1>${esc(p.name||'PA Prep Sheet')}</h1>
   <div class="meta">${[p.venue,p.date,p.by&&('Prepped by '+p.by),p.source&&('From '+p.source)].filter(Boolean).map(v=>'<span>'+esc(v)+'</span>').join('')}</div>${p.notes?'<p class="muted" style="margin:0">'+esc(p.notes)+'</p>':''}`;
-  if(!state.hangs.length) return document.getElementById('report').innerHTML=h+'<p class="muted">Nothing loaded.</p>';
+  if(!shown().length) return document.getElementById('report').innerHTML=h+'<p class="muted">Nothing loaded.</p>';
   h+='<h3>Inventory</h3><table><thead><tr><th>Model</th><th class="num">Qty</th><th class="num">Dollies</th></tr></thead><tbody>';
-  for(const [m,q] of Object.entries(boxes)) h+=`<tr><td>${esc(m)}</td><td class="num"><b>${q}</b></td><td class="num">${state.hangs.reduce((a,x)=>a+dolliesFor(x).filter(d=>d.model===m).length,0)}</td></tr>`;
+  for(const [m,q] of Object.entries(boxes)) h+=`<tr><td>${esc(m)}</td><td class="num"><b>${q}</b></td><td class="num">${shown().reduce((a,x)=>a+dolliesFor(x).filter(d=>d.model===m).length,0)}</td></tr>`;
   for(const [m,q] of Object.entries(rig)) h+=`<tr><td>${esc(m)} <span class="muted small">(rigging)</span></td><td class="num"><b>${q}</b></td><td></td></tr>`;
   h+='</tbody></table>';
   const pfr=pfTable();
@@ -1311,16 +1507,16 @@ function renderReport(){
       (pl.missing.length?`<p class="small" style="color:var(--red)">Not counted: ${pl.missing.map(esc).join(', ')} (drive capacity not set).</p>`:'')+
       `<p class="small muted" style="margin:4px 0 0">${pl.perHang?'Each hang on its own amplifiers.':'Amplifiers shared between hangs.'}</p>`; } }
   h+='<h3 style="margin-top:16px">Hang summary</h3><table><thead><tr><th>Hang</th><th>Mount</th><th>Boxes</th><th>Fly bar</th><th>Direction</th><th>Hole</th><th>Panflex</th><th class="num">Site</th><th class="num">Trim</th></tr></thead><tbody>';
-  for(const x of state.hangs){
+  for(const x of shown()){
     const mix=Object.entries(x.boxes.reduce((a,b)=>(a[b.model]=(a[b.model]||0)+1,a),{})).map(([m,q])=>q+'× '+m).join(', ');
     h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(x.bumper)||'—'}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(x.hole)||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td></tr>`;
   }
   h+='</tbody></table>';
-  for(const x of state.hangs){
+  for(const x of shown()){
     const ds=dolliesFor(x);
     const dollyOf={}; ds.forEach((d,i)=>d.boxes.forEach(b=>dollyOf[b.pos]=i+1));
     let cum=num(x.site)||0;   // site of each box = array site minus the splay above it
-    const hasPF=x.boxes.some(b=>b.panflex);
+    const hasPF=x.boxes.some(b=>b.panflex), AAr=ampAssign();
     h+=`<div class="r-hang" style="${tapeVars(x)}"><h2>${esc(x.name)} ${mountChip(x.mount)}<span class="chip"><span class="dot"></span>${tapeOf(x).n} tape</span></h2>
       <div class="r-specs">
         <div><b>Fly bar</b>${esc(x.bumper)||'—'}</div><div><b>Direction</b>${esc(x.orientation)||'—'}</div>
@@ -1330,8 +1526,8 @@ function renderReport(){
         ${x.warnings?`<div style="grid-column:1/-1" class="msg warn"><b>Mechanical warning:</b> ${esc(x.warnings)}</div>`:''}
       </div>
       <div class="r-hang-grid" style="${o.diagram?'':'grid-template-columns:1fr'}"><div>
-      <table><thead><tr><th>#</th><th>Model</th><th class="num">Angle</th>${hasPF?'<th>Panflex</th>':''}${o.cumul?'<th class="num">Box site</th>':''}${o.dolly?'<th class="num">Dolly</th>':''}<th>Note</th></tr></thead><tbody>
-      ${x.boxes.map((b,i)=>{if(i>0) cum-=num(b.angle)||0;return `<tr><td>${i+1}</td><td>${esc(b.model)}</td><td class="num"><b>${fmtA(b.angle)}</b></td>${hasPF?`<td><b>${esc(b.panflex)||'—'}</b></td>`:''}${o.cumul?`<td class="num">${fmtA(cum)}</td>`:''}${o.dolly?`<td class="num">${dollyOf[i+1]}</td>`:''}<td>${esc(b.note)}</td></tr>`}).join('')}
+      <table><thead><tr><th>#</th><th>Model</th><th class="num">Angle</th>${hasPF?'<th>Panflex</th>':''}${o.cumul?'<th class="num">Box site</th>':''}${o.dolly?'<th class="num">Dolly</th>':''}<th class="num">Amp</th><th>Note</th></tr></thead><tbody>
+      ${x.boxes.map((b,i)=>{if(i>0) cum-=num(b.angle)||0;return `<tr><td>${i+1}</td><td>${esc(b.model)}</td><td class="num"><b>${fmtA(b.angle)}</b></td>${hasPF?`<td><b>${esc(b.panflex)||'—'}</b></td>`:''}${o.cumul?`<td class="num">${fmtA(cum)}</td>`:''}${o.dolly?`<td class="num">${dollyOf[i+1]}</td>`:''}<td class="num">${(()=>{const a=AAr.byBox.get(b);return a&&a.ip!=null?a.ip:'—';})()}</td><td>${esc(b.note)}</td></tr>`}).join('')}
       </tbody></table>${x.notes?`<p><b>Notes:</b> ${esc(x.notes)}</p>`:''}</div>
       ${o.diagram?`<div>${hangSVG(x,180)}</div>`:''}</div></div>`;
   }
@@ -1341,13 +1537,13 @@ function renderReport(){
 function renderDolly(){
   const d=state.dolly;
   labelSize.value=d.labelSize; groundOrder.value=d.groundOrder;
-  const models=[...new Set(state.hangs.flatMap(h=>h.boxes.map(b=>b.model)))];
+  const models=[...new Set(shown().flatMap(h=>h.boxes.map(b=>b.model)))];
   perDollyEl.innerHTML = models.length? models.map(m=>`<label class="f">${esc(m)}<input type="number" min="1" max="24" data-pm="${esc(m)}" value="${perDolly(m)}"></label>`).join('') : '<span class="muted">Load some PA first.</span>';
-  labelFilter.innerHTML='<option value="">All hangs</option>'+state.hangs.map(h=>`<option value="${h.id}" ${h.id===d.filter?'selected':''}>${esc(h.name)}</option>`).join('');
+  labelFilter.innerHTML='<option value="">All hangs</option>'+shown().map(h=>`<option value="${h.id}" ${h.id===d.filter?'selected':''}>${esc(h.name)}</option>`).join('');
 
   const L=document.getElementById('labels'); L.className='labels size-'+d.labelSize;
   let out='', total=0, sum=[];
-  for(const h of state.hangs){
+  for(const h of shown()){
     const ds=dolliesFor(h); total+=ds.length;
     sum.push(`<span class="chip" style="${tapeVars(h)}"><span class="dot"></span>${esc(h.name)}: ${plural(ds.length,'dolly','dollies')}</span>`);
     if(d.filter && h.id!==d.filter) continue;
@@ -1381,7 +1577,8 @@ function renderDolly(){
     });
   }
   L.innerHTML=out || '<div class="panel muted">No dollies yet.</div>';
-  dollySummary.innerHTML = state.hangs.length? `<p style="margin:0 0 8px"><b>${plural(total,'dolly','dollies')} in total</b></p>`+sum.join(''):'';
+  const nh=state.hangs.filter(h=>h.hidden).length;
+  dollySummary.innerHTML = shown().length? `<p style="margin:0 0 8px"><b>${plural(total,'dolly','dollies')} in total</b>${nh?` <span class="muted small">(${plural(nh,'hidden stack','hidden stacks')} left out)</span>`:''}</p>`+sum.join(''):'';
 }
 const perDollyEl=document.getElementById('perDolly');
 
@@ -1416,6 +1613,7 @@ rawSearch.oninput=renderRaw;
 
 btnDemo.onclick=()=>{ state.hangs=demoHangs(); state.project.name=state.project.name||'Demo Show'; state.project.source='demo'; save(); renderAll(); importMsg.innerHTML='<div class="msg ok">Demo show loaded.</div>'; };
 btnClear.onclick=()=>{ if(!armed(btnClear,'Click again to clear')) return; state=blankState(); rawText=''; renderRaw(); save(); renderAll(); importMsg.innerHTML=''; flash('Cleared.'); };
+document.addEventListener('click',e=>{ if(e.target.id==='btnShowAll'){ state.hangs.forEach(h=>delete h.hidden); save(); renderAll(); } });
 btnNewHang.onclick=btnAddHang.onclick=()=>{ const h=newHang('Hang '+(state.hangs.length+1)); h.boxes.push({model:'K2',angle:0,panflex:'',note:''}); state.hangs.push(h); save(); renderAll(); document.querySelector('#tabs [data-tab=hangs]').click(); };
 
 // Hang editor (delegated)
@@ -1430,7 +1628,13 @@ hangsEl.addEventListener('change',e=>{
   }
   else if(e.target.dataset.f){ const f=e.target.dataset.f; h[f]=(f==='site'||f==='trim')?(e.target.value===''?'':parseFloat(e.target.value)):e.target.value; }
   const row=e.target.closest('[data-b]');
-  if(row && e.target.dataset.bf){ const b=h.boxes[+row.dataset.b], f=e.target.dataset.bf; b[f]= f==='panflex'? (e.target.value.includes('|')? e.target.value.trim() : normPanflex(e.target.value)) : f==='angle'? (e.target.value===''?null:parseFloat(e.target.value)) : (f==='model'? (matchModel(e.target.value)||e.target.value) : e.target.value); }
+  if(row && e.target.dataset.bf==='ampIp'){
+    const b=h.boxes[+row.dataset.b], v=e.target.value.trim(), auto=ampAssign().byBox.get(b), n=octOf(v);
+    if(!v) delete b.ampIp;                                            // empty: back to automatic
+    else if(n==null) flash('Type the last part of the amp’s IP, a number from 1 to 254.');
+    else if(!(auto && auto.auto && auto.ip===n)) b.ampIp=String(n);   // keep only real changes as typed
+  }
+  else if(row && e.target.dataset.bf){ const b=h.boxes[+row.dataset.b], f=e.target.dataset.bf; b[f]= f==='panflex'? (e.target.value.includes('|')? e.target.value.trim() : normPanflex(e.target.value)) : f==='angle'? (e.target.value===''?null:parseFloat(e.target.value)) : (f==='model'? (matchModel(e.target.value)||e.target.value) : e.target.value); }
   save(); renderAll();
 });
 hangsEl.addEventListener('click',e=>{
@@ -1439,6 +1643,8 @@ hangsEl.addEventListener('click',e=>{
   const a=e.target.dataset.act, ba=e.target.dataset.bact;
   if(e.target.dataset.tape!=null){ h.tape=+e.target.dataset.tape; save(); renderAll(); return; }
   if(a==='del'){ if(!armed(e.target,'Click again to delete')) return; state.hangs.splice(i,1); }
+  else if(a==='hide') h.hidden=true;
+  else if(a==='show') delete h.hidden;
   else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; state.hangs.splice(i+1,0,c); }
   else if(a==='up' && i>0) [state.hangs[i-1],state.hangs[i]]=[state.hangs[i],state.hangs[i-1]];
   else if(a==='down' && i<state.hangs.length-1) [state.hangs[i+1],state.hangs[i]]=[state.hangs[i],state.hangs[i+1]];
@@ -1469,6 +1675,31 @@ document.getElementById('driveTable').addEventListener('change',e=>{
     state.amps.drive[m]=cur; }
   save(); setTimeout(renderAll,0);
 });
+document.getElementById('ampNet').addEventListener('change',e=>{
+  state.amps=state.amps||{drive:{},perHang:false,spares:{}};
+  const v=e.target.value.trim().replace(/\.$/,'');
+  if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v) || v.split('.').some(x=>+x>255)){ flash('Type the first three parts of the IP, e.g. 192.168.1'); e.target.value=ampNet(); return; }
+  state.amps.net=v; delete state.amps.baseIp; save(); renderAll();
+});
+document.getElementById('ampFirst').addEventListener('change',e=>{
+  state.amps=state.amps||{drive:{},perHang:false,spares:{}};
+  const n=parseInt(e.target.value); if(!(n>=1&&n<=254)){ flash('The first amp must be a number from 1 to 254.'); e.target.value=ampFirst(); return; }
+  state.amps.first=n; delete state.amps.baseIp; save(); renderAll();
+});
+document.getElementById('btnAmpReset').addEventListener('click',e=>{
+  if(!armed(e.target,'Click again to reset typed IPs')) return;
+  state.hangs.forEach(h=>h.boxes.forEach(b=>delete b.ampIp)); save(); renderAll(); flash('All boxes are back on automatic amp IPs.');
+});
+document.getElementById('cableColours').addEventListener('change',e=>{
+  const d=e.target.dataset.cd, f=e.target.dataset.cf; if(d==null) return;
+  state.cableColours=state.cableColours||{}; state.cableColours[d]=Object.assign({},state.cableColours[d]);
+  const v=e.target.value.trim(); if(v) state.cableColours[d][f]=v; else delete state.cableColours[d][f];
+  save(); setTimeout(renderAll,0);
+});
+document.getElementById('btnCableReset').addEventListener('click',()=>{ delete state.cableColours; save(); renderAll(); flash('Cable colours are back to the resistor colour code.'); });
+['stkRack','stkSize','stkAB'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
+  state.stickers={rack:Math.max(1,parseInt(stkRack.value)||3), size:stkSize.value, ab:stkAB.checked}; save(); renderStickers();
+}));
 document.getElementById('ampPerHang').addEventListener('change',e=>{ state.amps=state.amps||{drive:{},perHang:false,spares:{}}; state.amps.perHang=e.target.checked; save(); renderAll(); });
 perDollyEl.addEventListener('change',e=>{ const m=e.target.dataset.pm; if(!m) return; state.dolly.perModel[m]=Math.max(1,parseInt(e.target.value)||1); save(); renderAll(); });
 labelSize.onchange=()=>{state.dolly.labelSize=labelSize.value;save();renderDolly();};
@@ -1480,6 +1711,172 @@ btnSaveJson.onclick=()=>offerFile(fileBase()+'.json', JSON.stringify(state,null,
 btnLoadJson.onclick=()=>jsonFile.click();
 jsonFile.onchange=async()=>{ try{ const s=JSON.parse(await jsonFile.files[0].text()); if(!s.hangs) throw 0; state=Object.assign(blankState(),s); save(); renderAll(); }catch(e){ flash('That is not a HANGTAG project file.'); } jsonFile.value=''; };
 
+// ---------- CSV export: hang sheet in the layout crews use in Google Sheets ----------
+// Per hang: a top table (frame height, bottom height, weights, angles, array length)
+// and a box table (BAR | Type | Angle), starting with the fly bar and its hole.
+function pfShort(v){
+  if(!v) return '';
+  if(String(v).includes('|')) return String(v);                 // L2 modules: keep as written
+  const m=String(v).match(/^(\d+)\s*\/\s*(\d+)$/);
+  if(m){ const a=+m[1], b=+m[2]; return a===b ? String(a+b) : `${a+b} (${a}/${b})`; }
+  return String(v).replace(/°/g,'');
+}
+function hangFigures(h){
+  const a1=num(h.boxes[0]&&h.boxes[0].angle)||0, site=num(h.site);
+  let last=site==null?null:site; h.boxes.forEach((b,i)=>{ if(i>0&&last!=null) last-= (num(b.angle)||0); });
+  const r2=v=>v==null||v===''||isNaN(v)?'':Math.round(v*100)/100;
+  let len=h.svLength;
+  if(len==null && h.layout!=='horizontal') len=h.boxes.reduce((a,b)=>a+specOf(b.model).h/1000,0);
+  return {
+    frame: h.frameZ!=null ? r2(h.frameZ) : '',
+    bottom: r2(num(h.trim)),
+    front: h.frontKg!=null ? r2(h.frontKg) : '',
+    rear: h.rearKg!=null ? r2(h.rearKg) : '',
+    total: h.svTotalKg!=null ? r2(h.svTotalKg) : '',
+    frameAngle: site==null ? '' : r2(h.mount==='flown' && h.bumper ? site+a1 : site),
+    bottomAngle: r2(last),
+    length: r2(len)
+  };
+}
+function csvCell(v){ v=v==null?'':String(v); return /[",\n\r]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }
+
+// The hang sheet as a grid of cells with styles; CSV uses the values, Excel also the styles.
+const DOLLY_FILLS=['#D8CBA0','#E8483B','#F5A623','#F2E15B','#4CAF50','#3F7FDB','#9B59B6','#E05A9A'];
+function buildGrid(){
+  const hangs=shown(), across=Math.max(1,parseInt(csvAcross.value)||4);
+  const cells={}, merges=[], boxes=[];   // boxes: rectangles to outline
+  let R=0;
+  const put=(r,c,v,st)=>{ cells[r+','+c]={v:v==null?'':v, st:Object.assign({},st||{})}; };
+  const outline=(r1,c1,r2,c2)=>boxes.push([r1,c1,r2,c2]);
+  const p=state.project;
+  put(R,0,p.name||'HANGTAG',{bold:1,size:14}); put(R,1,p.venue||''); put(R,2,p.date||''); R+=2;
+  const labels=['Frame Height','Bottom Height','Front Weight','Rear Weight','Total Weight','Frame Angle','Bottom Angle','Array Length','Pickup Hole'];
+  const units=['M','M',"KG's","KG's","KG's",'Degrees','Degrees','M',''];
+  for(let start=0; start<hangs.length; start+=across){
+    const band=hangs.slice(start,start+across), F=band.map(hangFigures);
+    const top=R;
+    labels.forEach((l,i)=>put(top+1+i,0,l,{bold:1,align:'right'}));
+    outline(top+1,0,top+labels.length,0);
+    band.forEach((h,k)=>{
+      const c=1+3*k, t=tapeOf(h), f=F[k];
+      put(top,c,h.name,{bold:1,size:13,fill:t.c,color:t.dark?'#1F2E3B':'#FFFFFF',align:'center'}); put(top,c+1,'',{fill:t.c}); put(top,c+2,'',{fill:t.c});
+      merges.push([top,c,top,c+2]);
+      const vals=[f.frame,f.bottom,f.front,f.rear,f.total,f.frameAngle,f.bottomAngle,f.length,h.hole||''];
+      vals.forEach((v,i)=>{ put(top+1+i,c,''); put(top+1+i,c+1,v,{align:'center',bold:i===5||i===6}); put(top+1+i,c+2,units[i],{align:'center',small:1}); });
+      outline(top,c,top+labels.length,c+2);
+    });
+    R=top+labels.length+2;
+    const hdr=R;
+    band.forEach((h,k)=>{
+      const c=1+3*k;
+      put(hdr,c,'',{}); put(hdr,c+1,'Type',{bold:1,align:'center'}); put(hdr,c+2,'Angle',{bold:1,align:'center'});
+      const hole=/rev/i.test(h.orientation||'')?'HOLE B':/norm/i.test(h.orientation||'')?'HOLE A':'';
+      put(hdr+1,c,'BAR',{bold:1,align:'center'}); put(hdr+1,c+1,h.bumper||(h.mount==='ground'?'Ground stack':''),{bold:1,align:'center'}); put(hdr+1,c+2,hole,{bold:1,align:'center'});
+      const dollyOf={}; dolliesFor(h).forEach((d,di)=>d.boxes.forEach(b=>dollyOf[b.pos]=di));
+      h.boxes.forEach((b,i)=>{
+        const r=hdr+2+i, fill=DOLLY_FILLS[(dollyOf[i+1]||0)%DOLLY_FILLS.length];
+        const type=[b.model,pfShort(b.panflex)].filter(Boolean).join(' ')+(b.cardioid?' (cardioid, faces back)':'');
+        put(r,c,i+1,{bold:1,align:'center'});   // dolly colours (DOLLY_FILLS / fill) left off for now
+        put(r,c+1,type,{align:'center',color:b.cardioid?'#B93A2E':null,bold:!!b.cardioid});
+        put(r,c+2,h.layout==='horizontal'?'':(num(b.angle)==null?'':num(b.angle)),{align:'center'});
+      });
+      outline(hdr,c,hdr+1+Math.max(1,h.boxes.length),c+2);
+    });
+    const n=Math.max(...band.map(h=>h.boxes.length));
+    R=hdr+2+n+2;
+  }
+  // thin lines inside every outlined block, medium around it
+  for(const [r1,c1,r2,c2] of boxes) for(let r=r1;r<=r2;r++) for(let c=c1;c<=c2;c++){
+    const k=r+','+c; if(!cells[k]) put(r,c,'');
+    const st=cells[k].st;
+    st.bt = r===r1?'medium':'thin'; st.bb = r===r2?'medium':'thin';
+    st.bl = c===c1?'medium':'thin'; st.br = c===c2?'medium':'thin';
+  }
+  const nCols=1+3*Math.min(across,Math.max(1,hangs.length));
+  return {cells,merges,nRows:R,nCols};
+}
+function buildCsv(){
+  const g=buildGrid(), out=[];
+  for(let r=0;r<g.nRows;r++){ const row=[]; for(let c=0;c<g.nCols;c++){ const x=g.cells[r+','+c]; row.push(x?x.v:''); } while(row.length&&row[row.length-1]==='') row.pop(); out.push(row.map(csvCell).join(',')); }
+  return out.join('\r\n')+'\r\n';
+}
+
+// ---------- minimal .xlsx writer (zip of SpreadsheetML parts, no library) ----------
+const CRC_T=(()=>{ const t=new Uint32Array(256); for(let n=0;n<256;n++){ let c=n; for(let k=0;k<8;k++) c = c&1 ? 0xEDB88320^(c>>>1) : c>>>1; t[n]=c>>>0; } return t; })();
+function crc32(u8){ let c=0xFFFFFFFF; for(let i=0;i<u8.length;i++) c=CRC_T[(c^u8[i])&255]^(c>>>8); return (c^0xFFFFFFFF)>>>0; }
+function zipStore(files){   // files: [{name, data:Uint8Array}] stored without compression
+  const enc=new TextEncoder(), parts=[], central=[]; let off=0;
+  for(const f of files){
+    const name=enc.encode(f.name), crc=crc32(f.data), n=f.data.length;
+    const lh=new DataView(new ArrayBuffer(30));
+    lh.setUint32(0,0x04034b50,true); lh.setUint16(4,20,true); lh.setUint16(8,0,true);
+    lh.setUint32(14,crc,true); lh.setUint32(18,n,true); lh.setUint32(22,n,true); lh.setUint16(26,name.length,true);
+    parts.push(new Uint8Array(lh.buffer),name,f.data);
+    const ch=new DataView(new ArrayBuffer(46));
+    ch.setUint32(0,0x02014b50,true); ch.setUint16(4,20,true); ch.setUint16(6,20,true);
+    ch.setUint32(16,crc,true); ch.setUint32(20,n,true); ch.setUint32(24,n,true); ch.setUint16(28,name.length,true); ch.setUint32(42,off,true);
+    central.push(new Uint8Array(ch.buffer),name);
+    off+=30+name.length+n;
+  }
+  const cdSize=central.reduce((a,b)=>a+b.length,0);
+  const end=new DataView(new ArrayBuffer(22));
+  end.setUint32(0,0x06054b50,true); end.setUint16(8,files.length,true); end.setUint16(10,files.length,true);
+  end.setUint32(12,cdSize,true); end.setUint32(16,off,true);
+  const all=[...parts,...central,new Uint8Array(end.buffer)], out=new Uint8Array(all.reduce((a,b)=>a+b.length,0));
+  let p=0; for(const a of all){ out.set(a,p); p+=a.length; } return out;
+}
+const xesc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const colName=c=>{ let s=''; c++; while(c){ const m=(c-1)%26; s=String.fromCharCode(65+m)+s; c=Math.floor((c-1)/26); } return s; };
+function buildXlsx(){
+  const g=buildGrid();
+  const fonts=['<font><sz val="10"/><name val="Arial"/></font>'], fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],
+        borders=['<border><left/><right/><top/><bottom/><diagonal/></border>'], xfs=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
+  const idx=(list,x)=>{ let i=list.indexOf(x); if(i<0){ list.push(x); i=list.length-1; } return i; };
+  const argb=h=>'FF'+h.replace('#','').toUpperCase();
+  const styleId=st=>{
+    if(!st||!Object.keys(st).length) return 0;
+    const font=idx(fonts,`<font>${st.bold?'<b/>':''}<sz val="${st.size||(st.small?9:10)}"/>${st.color?`<color rgb="${argb(st.color)}"/>`:''}<name val="Arial"/></font>`);
+    const fill=st.fill?idx(fills,`<fill><patternFill patternType="solid"><fgColor rgb="${argb(st.fill)}"/><bgColor indexed="64"/></patternFill></fill>`):0;
+    const side=(tag,v)=>v?`<${tag} style="${v}"><color rgb="FF000000"/></${tag}>`:`<${tag}/>`;
+    const border=(st.bl||st.br||st.bt||st.bb)?idx(borders,`<border>${side('left',st.bl)}${side('right',st.br)}${side('top',st.bt)}${side('bottom',st.bb)}<diagonal/></border>`):0;
+    const al=st.align?`<alignment horizontal="${st.align}" vertical="center"/>`:'';
+    return idx(xfs,`<xf numFmtId="0" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyFont="1"${fill?' applyFill="1"':''}${border?' applyBorder="1"':''}${al?' applyAlignment="1">'+al+'</xf>':'/>'}`);
+  };
+  let rowsXml='';
+  for(let r=0;r<g.nRows;r++){
+    let cx='';
+    for(let c=0;c<g.nCols;c++){
+      const x=g.cells[r+','+c]; if(!x) continue;
+      const ref=colName(c)+(r+1), sid=styleId(x.st), v=x.v;
+      if(v===''||v==null) cx+=`<c r="${ref}"${sid?` s="${sid}"`:''}/>`;
+      else if(typeof v==='number' && isFinite(v)) cx+=`<c r="${ref}"${sid?` s="${sid}"`:''}><v>${v}</v></c>`;
+      else cx+=`<c r="${ref}"${sid?` s="${sid}"`:''} t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+    }
+    if(cx) rowsXml+=`<row r="${r+1}">${cx}</row>`;
+  }
+  const widths=[]; for(let c=0;c<g.nCols;c++) widths.push(c===0?16:((c-1)%3===0?7:((c-1)%3===1?24:10)));
+  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsXml}</sheetData>${g.merges.length?`<mergeCells count="${g.merges.length}">${g.merges.map(([r1,c1,r2,c2])=>`<mergeCell ref="${colName(c1)}${r1+1}:${colName(c2)}${r2+1}"/>`).join('')}</mergeCells>`:''}<pageSetup orientation="landscape"/></worksheet>`;
+  const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const enc=new TextEncoder(), F=(name,x)=>({name,data:enc.encode(x)});
+  return zipStore([
+    F('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'),
+    F('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
+    F('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Hang sheet" sheetId="1" r:id="rId1"/></sheets></workbook>'),
+    F('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'),
+    F('xl/worksheets/sheet1.xml',sheet),
+    F('xl/styles.xml',styles)
+  ]);
+}
+document.getElementById('btnCsv').onclick=()=>{
+  if(!shown().length){ flash('Load a show first.'); return; }
+  offerFile(fileBase()+' - hang sheet.csv', '﻿'+buildCsv());
+};
+document.getElementById('btnXlsx').onclick=()=>{
+  if(!shown().length){ flash('Load a show first.'); return; }
+  offerFile(fileBase()+' - hang sheet.xlsx', buildXlsx());
+};
 // ---------- Hosted-viewer helpers: confirm, downloads, printing ----------
 const inFrame=(()=>{try{return window.self!==window.top;}catch(e){return true;}})();
 let dlApi=null;
@@ -1503,16 +1900,19 @@ async function offerFile(filename,data){
   flash('Saving files is not available in this view. Open the page on its own on claude.ai.'); return false;
 }
 function doPrint(kind){
-  if(!inFrame){ window.print(); return; }
+  if(!inFrame){
+    if(kind==='stickers'){ document.body.classList.add('print-only-stickers'); window.addEventListener('afterprint',()=>document.body.classList.remove('print-only-stickers'),{once:true}); }
+    window.print(); return; }
   const css=document.querySelector('style').textContent;
   const body = kind==='report' ? '<div class="report">'+document.getElementById('report').innerHTML+'</div>'
-                               : '<div class="'+document.getElementById('labels').className+'">'+document.getElementById('labels').innerHTML+'</div>';
-  const title=(state.project.name||'HANGTAG')+(kind==='report'?' – Prep sheet':' – Dolly labels');
+             : kind==='stickers' ? document.getElementById('stickers').innerHTML
+             : '<div class="'+document.getElementById('labels').className+'">'+document.getElementById('labels').innerHTML+'</div>';
+  const title=(state.project.name||'HANGTAG')+(kind==='report'?' – Prep sheet':kind==='stickers'?' – Amp stickers':' – Dolly labels');
   const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+css+' body{background:#fff} main{padding:12px}</style></head><body><main>'+body+'</main><script>window.addEventListener("load",function(){setTimeout(function(){window.print()},400)})<\/script></body></html>';
-  offerFile(fileBase()+(kind==='report'?' - prep sheet':' - dolly labels')+'.html', html);
+  offerFile(fileBase()+(kind==='report'?' - prep sheet':kind==='stickers'?' - amp stickers':' - dolly labels')+'.html', html);
 }
 document.querySelectorAll('.printBtn').forEach(b=>{
-  if(inFrame){ b.textContent = b.dataset.print==='report' ? 'Save printable sheet' : 'Save printable labels'; b.title='Saves a file that opens your print dialog'; }
+  if(inFrame){ b.textContent = b.dataset.print==='report' ? 'Save printable sheet' : b.dataset.print==='stickers' ? 'Save printable stickers' : 'Save printable labels'; b.title='Saves a file that opens your print dialog'; }
   b.onclick=()=>doPrint(b.dataset.print);
 });
 
