@@ -1351,12 +1351,6 @@ function renderInventory(){
     html+=`<tr><td><b>${esc(m)}</b>${nCard?`<div class="small muted">${nCard} set cardioid</div>`:''}</td><td class="num"><b>${q}</b></td><td class="small">${where}</td><td class="num">${perDolly(m)}</td><td class="num">${d}</td></tr>`;
   }
   html+='</tbody></table>';
-  const pfRows=pfTable();
-  if(pfRows.length){
-    html+='<h3 style="margin-top:14px">Panflex settings to prep</h3><table><thead><tr><th>Model</th><th>Panflex</th><th class="num">Qty</th><th>Used in</th></tr></thead><tbody>';
-    for(const r of pfRows) html+=`<tr><td><b>${esc(r.model)}</b></td><td><b>${esc(r.pf||'not set')}</b></td><td class="num">${r.q}</td><td class="small">${r.where}</td></tr>`;
-    html+='</tbody></table>';
-  }
   if(Object.keys(rig).length){
     html+='<h3 style="margin-top:14px">Fly bars / bumpers</h3><table><thead><tr><th>Item</th><th class="num">Qty</th><th>Used in</th></tr></thead><tbody>';
     for(const [m,q] of Object.entries(rig)) html+=`<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td><td class="small">${shown().filter(h=>h.bumper && String(h.bumper).replace(/MBAR/i,'M-BAR').split('+').some(p=>p.trim().replace(/^\d+\s*x\s*/i,'')===m)).map(h=>esc(h.name)).join(', ')}</td></tr>`;
