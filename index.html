@@ -164,6 +164,25 @@
   .label.size-sixth table td{font-size:12.5px;padding:3px 5px} .label.size-sixth table td.ang{font-size:20px}
   .label.size-sixth .bumper{font-size:12.5px;padding:5px 10px}
 
+  /* ---------- Amp stickers (rack door strips) ---------- */
+  .stk-sheet{display:flex;flex-wrap:wrap;gap:6mm;align-items:flex-start}
+  .stk-strip{--w:45mm;--h:70mm;width:var(--w);border:.4mm solid #000;background:#fff;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stk-sheet.size-s .stk-strip{--w:38mm;--h:58mm} .stk-sheet.size-l .stk-strip{--w:60mm;--h:92mm}
+  .stk{min-height:var(--h);display:flex;flex-direction:column;border-bottom:.8mm solid #000}
+  .stk:last-of-type{border-bottom:0}
+  .stk-band{background:var(--tape);color:var(--tape-ink);font:900 calc(var(--w)*.13)/1.05 var(--display);padding:1.6mm 2mm;text-transform:none;word-break:break-word}
+  .stk-band.multi{background:#1F2E3B;color:#fff;font-size:calc(var(--w)*.085)}
+  .stk-num{font:900 calc(var(--w)*.36)/1 var(--display);text-align:center;padding:1.5mm 1mm 0}
+  .stk-ip{font-size:calc(var(--w)*.075);text-align:center;color:#333;padding-bottom:1mm}
+  .stk-boxes{font-size:calc(var(--w)*.085);font-weight:700;padding:1mm 2mm;border-top:.3mm solid #000;line-height:1.25}
+  .stk-boxes span{font-weight:500}
+  .stk-ab{display:grid;grid-template-columns:1fr 1fr;border-top:.3mm solid #000;margin-top:auto;min-height:calc(var(--h)*.32)}
+  .stk-ab div{font-size:calc(var(--w)*.075);text-align:center;padding-top:.8mm}
+  .stk-ab div+div{border-left:.3mm solid #000}
+  .stk-foot{font-size:calc(var(--w)*.065);color:#555;padding:1mm 2mm;border-top:.3mm solid #000;display:flex;justify-content:space-between}
+  body.print-only-stickers #tab-amps > .panel:not(#stickerPanel){display:none !important}
+  body.print-only-stickers #stickerPanel{border:0;padding:0}
+  body.print-only-stickers #stickerPanel h2{display:none}
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;max-width:90vw}
   #toast.show{opacity:1}
   @media (prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -351,6 +370,17 @@
       <span class="small muted" style="max-width:60ch">Boxes show just the last part of the amp’s IP. Amps are numbered up from the first amp, filled by drive capacity. Change any box’s amp on the Hangs &amp; angles tab; typed numbers are kept, and the rest fill in around them.</span>
     </div>
     <div id="ampList"></div>
+  </div>
+  <div class="panel" id="stickerPanel">
+    <h2>Amp stickers</h2>
+    <div class="row no-print" style="margin-bottom:14px;align-items:flex-end">
+      <label class="f">Amps per rack<input id="stkRack" type="number" min="1" max="12" value="3" style="width:80px"></label>
+      <label class="f">Sticker size<select id="stkSize"><option value="s">Small (38 mm wide)</option><option value="m" selected>Medium (45 mm wide)</option><option value="l">Large (60 mm wide)</option></select></label>
+      <label class="small"><input type="checkbox" id="stkAB" checked> A | B boxes to write in</label>
+      <button class="btn primary printBtn" data-print="stickers">Print amp stickers</button>
+      <span class="small muted" style="max-width:52ch">One strip per rack, one section per amp, in amp number order. Stick each strip on the rack door beside its amps.</span>
+    </div>
+    <div id="stickers"></div>
   </div>
   <div class="panel">
     <h2>By hang</h2>
@@ -1075,7 +1105,25 @@ function renderAmps(){
     plan.byHang.map(({h,items})=>`<tr style="${tapeVars(h)}"><td><span class="dot"></span> <b>${esc(h.name)}</b></td><td>${items.map(i=>i.q+'× '+esc(i.m)).join(', ')}</td><td>${items.map(i=>i.n==null?`<span class="muted">${esc(i.m)}: not set</span>`:`${i.n}× ${esc(i.amp)}`).join(', ')}</td></tr>`).join('')+'</tbody></table>'+
     (plan.perHang?'':'<p class="small muted" style="margin:8px 0 0">Small fills share amps, so the total can be lower than these added together.</p>');
 }
-function renderAll(){ renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); }
+const ranges=ns=>{ const a=[...ns].sort((x,y)=>x-y), out=[]; for(let i=0;i<a.length;i++){ let j=i; while(j+1<a.length&&a[j+1]===a[j]+1) j++; out.push(j>i?a[i]+'–'+a[j]:String(a[i])); i=j; } return out.join(', '); };
+function renderStickers(){
+  const el=document.getElementById('stickers'); if(!el) return;
+  state.stickers=state.stickers||{rack:3,size:'m',ab:true};
+  const o=state.stickers; stkRack.value=o.rack; stkSize.value=o.size; stkAB.checked=o.ab!==false;
+  const list=ampAssign().list.filter(a=>a.ip!=null);
+  if(!list.length){ el.innerHTML='<p class="muted">No amps yet. Set drive capacities above.</p>'; return; }
+  const per=Math.max(1,parseInt(o.rack)||3), strips=[];
+  for(let i=0;i<list.length;i+=per) strips.push(list.slice(i,i+per));
+  el.innerHTML=`<div class="stk-sheet size-${esc(o.size)}">`+strips.map((amps,si)=>`<div class="stk-strip">`+amps.map(a=>{
+    const byH=[]; a.boxes.forEach(x=>{ let g=byH.find(g=>g.h===x.h); if(!g) byH.push(g={h:x.h,pos:[],models:new Set()}); g.pos.push(x.pos); g.models.add(x.b.model); });
+    const one=byH.length===1, h0=byH[0].h;
+    const band = one ? `<div class="stk-band" style="${tapeVars(h0)}">${esc(h0.name)}</div>`
+                     : `<div class="stk-band multi">${byH.map(g=>esc(g.h.name)).join(' + ')}</div>`;
+    const boxes=byH.map(g=>`${[...g.models].map(esc).join(' + ')} <span>· ${one?'':esc(g.h.name)+' '}box${g.pos.length>1?'es':''} ${ranges(g.pos)}</span>`).join('<br>');
+    return `<div class="stk">${band}<div class="stk-num">${a.ip}</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?'<div class="stk-ab"><div>A</div><div>B</div></div>':''}</div>`;
+  }).join('')+`<div class="stk-foot"><span>${esc(state.project.name||'')}</span><span>Rack ${si+1}</span></div></div>`).join('')+'</div>';
+}
+function renderAll(){ renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); }
 
 function renderProject(){
   const p=state.project;
@@ -1596,6 +1644,9 @@ document.getElementById('btnAmpReset').addEventListener('click',e=>{
   if(!armed(e.target,'Click again to reset typed IPs')) return;
   state.hangs.forEach(h=>h.boxes.forEach(b=>delete b.ampIp)); save(); renderAll(); flash('All boxes are back on automatic amp IPs.');
 });
+['stkRack','stkSize','stkAB'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
+  state.stickers={rack:Math.max(1,parseInt(stkRack.value)||3), size:stkSize.value, ab:stkAB.checked}; save(); renderStickers();
+}));
 document.getElementById('ampPerHang').addEventListener('change',e=>{ state.amps=state.amps||{drive:{},perHang:false,spares:{}}; state.amps.perHang=e.target.checked; save(); renderAll(); });
 perDollyEl.addEventListener('change',e=>{ const m=e.target.dataset.pm; if(!m) return; state.dolly.perModel[m]=Math.max(1,parseInt(e.target.value)||1); save(); renderAll(); });
 labelSize.onchange=()=>{state.dolly.labelSize=labelSize.value;save();renderDolly();};
@@ -1796,16 +1847,19 @@ async function offerFile(filename,data){
   flash('Saving files is not available in this view. Open the page on its own on claude.ai.'); return false;
 }
 function doPrint(kind){
-  if(!inFrame){ window.print(); return; }
+  if(!inFrame){
+    if(kind==='stickers'){ document.body.classList.add('print-only-stickers'); window.addEventListener('afterprint',()=>document.body.classList.remove('print-only-stickers'),{once:true}); }
+    window.print(); return; }
   const css=document.querySelector('style').textContent;
   const body = kind==='report' ? '<div class="report">'+document.getElementById('report').innerHTML+'</div>'
-                               : '<div class="'+document.getElementById('labels').className+'">'+document.getElementById('labels').innerHTML+'</div>';
-  const title=(state.project.name||'HANGTAG')+(kind==='report'?' – Prep sheet':' – Dolly labels');
+             : kind==='stickers' ? document.getElementById('stickers').innerHTML
+             : '<div class="'+document.getElementById('labels').className+'">'+document.getElementById('labels').innerHTML+'</div>';
+  const title=(state.project.name||'HANGTAG')+(kind==='report'?' – Prep sheet':kind==='stickers'?' – Amp stickers':' – Dolly labels');
   const html='<!DOCTYPE html><html><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>'+css+' body{background:#fff} main{padding:12px}</style></head><body><main>'+body+'</main><script>window.addEventListener("load",function(){setTimeout(function(){window.print()},400)})<\/script></body></html>';
-  offerFile(fileBase()+(kind==='report'?' - prep sheet':' - dolly labels')+'.html', html);
+  offerFile(fileBase()+(kind==='report'?' - prep sheet':kind==='stickers'?' - amp stickers':' - dolly labels')+'.html', html);
 }
 document.querySelectorAll('.printBtn').forEach(b=>{
-  if(inFrame){ b.textContent = b.dataset.print==='report' ? 'Save printable sheet' : 'Save printable labels'; b.title='Saves a file that opens your print dialog'; }
+  if(inFrame){ b.textContent = b.dataset.print==='report' ? 'Save printable sheet' : b.dataset.print==='stickers' ? 'Save printable stickers' : 'Save printable labels'; b.title='Saves a file that opens your print dialog'; }
   b.onclick=()=>doPrint(b.dataset.print);
 });
 
