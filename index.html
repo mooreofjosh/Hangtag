@@ -242,12 +242,15 @@
   body.print-only-stickers #stickerPanel h2{display:none}
   .kpi-racks{background:var(--signal-tint);border-radius:10px;padding:6px 22px 8px}
   .rack-per{white-space:nowrap} .rack-per input{width:56px;padding:3px 6px;font-size:14px;margin:0 2px}
-  .sheet-pick{margin-top:14px;padding-top:12px;border-top:1px solid var(--line-soft)}
-  .sheet-pick-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
-  .sheet-picks{display:flex;flex-wrap:wrap;gap:6px}
-  .sheet-picks label{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 8px;border:1px solid var(--line);border-radius:999px;font-size:13.5px;font-weight:600;cursor:pointer;user-select:none;background:#fff}
-  .sheet-picks label .dot{width:10px;height:10px;border-radius:50%;background:var(--tape);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
-  .sheet-picks label:has(input:not(:checked)){color:var(--steel);background:#F2F4F6;text-decoration:line-through}
+  .rep-tools{display:grid;gap:14px}
+  .rep-tool .hf-title{margin-bottom:8px}
+  #sheetPop{border:0;border-radius:14px;padding:18px 20px;width:min(720px,94vw);max-height:84vh;box-shadow:0 20px 60px rgba(31,46,59,.35)}
+  #sheetPop::backdrop{background:rgba(31,46,59,.45)}
+  #sheetPop .sp-head{display:flex;align-items:baseline;gap:12px}
+  .sheet-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;overflow:auto;max-height:52vh;padding:2px}
+  .sheet-picks label{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;user-select:none;background:#fff}
+  .sheet-picks label .dot{width:10px;height:10px;border-radius:50%;background:var(--tape);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);flex:none}
+  .sheet-picks label:has(input:not(:checked)){color:var(--steel);background:#F2F4F6}
   .sheet-picks input{margin:0}
   .subplan{width:100%;height:auto;display:block;margin:4px 0 2px;font-family:var(--body);break-inside:avoid;page-break-inside:avoid}
   .subplan .sp-d{font-weight:800;font-size:17px;fill:#1F2E3B} .subplan .sp-g{font-size:12px;fill:#5E6E7B}
@@ -402,22 +405,30 @@
 <!-- =============== TAB 3: REPORT =============== -->
 <section class="tab" id="tab-report">
   <div class="panel no-print">
-    <div class="row">
-      <button class="btn primary printBtn" data-print="report">Print / Save as PDF</button>
-      <button class="btn" id="btnXlsx" title="Hang sheet with outlines and colours: opens in Google Sheets and Excel">Export hang sheet (Excel, for Google Sheets)</button>
-      <button class="btn small" id="btnCsv" title="Same sheet as plain text, without outlines or colours">CSV</button>
-      <label class="small">Hangs across <input type="number" id="csvAcross" min="1" max="12" value="1" style="width:60px"></label>
-      <label><input type="checkbox" id="rIncDiagram" checked> Side-view diagrams</label>
-      <label><input type="checkbox" id="rIncDolly" checked> Dolly plan</label>
-      <label><input type="checkbox" id="rIncCumul" checked> Site of each box</label>
-      <label><input type="checkbox" id="rIncSubs" checked> Sub placement</label>
-    </div>
-    <div class="sheet-pick">
-      <div class="sheet-pick-h"><b>Stacks on the hang sheet</b> <span class="small muted" id="sheetPickCount"></span>
-        <button class="btn small" id="sheetAll" type="button">All</button><button class="btn small" id="sheetNone" type="button">None</button><button class="btn small" id="sheetFlown" type="button">Flown only</button><button class="btn small" id="sheetGround" type="button">Ground only</button></div>
-      <div class="sheet-picks" id="sheetPicks"></div>
+    <div class="rep-tools">
+      <div class="rep-tool"><div class="hf-title">Prep sheet</div>
+        <div class="row" style="align-items:center">
+          <button class="btn primary printBtn" data-print="report">Print / Save as PDF</button>
+          <label><input type="checkbox" id="rIncDiagram" checked> Side-view diagrams</label>
+          <label><input type="checkbox" id="rIncDolly" checked> Dolly plan</label>
+          <label><input type="checkbox" id="rIncCumul" checked> Site of each box</label>
+          <label><input type="checkbox" id="rIncSubs" checked> Sub placement</label>
+        </div></div>
+      <div class="rep-tool"><div class="hf-title">Hang sheet</div>
+        <div class="row" style="align-items:center">
+          <button class="btn" id="btnSheetPick" type="button" title="Choose which stacks go on the hang sheet">Stacks: <b id="sheetPickCount"></b> ▾</button>
+          <button class="btn" id="btnXlsx" title="Hang sheet with outlines and colours: opens in Google Sheets and Excel">Export Excel</button>
+          <button class="btn small" id="btnCsv" title="Same sheet as plain text, without outlines or colours">CSV</button>
+          <label class="small">Hangs across <input type="number" id="csvAcross" min="1" max="12" value="1" style="width:60px"></label>
+        </div></div>
     </div>
   </div>
+  <dialog id="sheetPop" class="no-print" aria-label="Stacks on the hang sheet">
+    <div class="sp-head"><h3 style="margin:0">Stacks on the hang sheet</h3><span class="small muted" id="sheetPopCount"></span><span class="spacer"></span><button class="btn small" type="button" id="sheetClose" aria-label="Close">✕</button></div>
+    <div class="row" style="gap:8px;margin:10px 0 12px"><button class="btn small" id="sheetAll" type="button">All</button><button class="btn small" id="sheetNone" type="button">None</button><button class="btn small" id="sheetFlown" type="button">Flown only</button><button class="btn small" id="sheetGround" type="button">Ground only</button></div>
+    <div class="sheet-picks" id="sheetPicks"></div>
+    <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn primary" type="button" id="sheetDone">Done</button></div>
+  </dialog>
   <div class="report" id="report"></div>
 </section>
 
@@ -1854,7 +1865,8 @@ function renderSheetPicks(){
   const el=document.getElementById('sheetPicks'); if(!el) return;
   const hs=shown(), off=state.sheetOff||[];
   el.innerHTML=hs.map(h=>`<label style="${tapeVars(h)}"><input type="checkbox" data-sheet="${h.id}" ${off.includes(h.id)?'':'checked'}><span class="dot"></span>${esc(h.name)}</label>`).join('') || '<span class="small muted">Load a show first.</span>';
-  sheetPickCount.textContent = hs.length ? `${sheetHangs().length} of ${hs.length}` : '';
+  sheetPickCount.textContent = hs.length ? (sheetHangs().length===hs.length ? 'all '+hs.length : `${sheetHangs().length} of ${hs.length}`) : '—';
+  sheetPopCount.textContent = hs.length ? `${sheetHangs().length} of ${hs.length} ticked` : '';
 }
 function renderReport(){
   renderSheetPicks();
@@ -2454,6 +2466,9 @@ document.getElementById('sheetPicks').addEventListener('change',e=>{
   const off=new Set(state.sheetOff||[]); if(e.target.checked) off.delete(id); else off.add(id);
   state.sheetOff=[...off]; save(); renderSheetPicks();
 });
+btnSheetPick.onclick=()=>{ renderSheetPicks(); sheetPop.showModal(); };
+sheetDone.onclick=sheetClose.onclick=()=>sheetPop.close();
+sheetPop.addEventListener('click',e=>{ if(e.target===sheetPop){ const r=sheetPop.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) sheetPop.close(); } });   // click outside closes
 sheetAll.onclick=()=>{ state.sheetOff=[]; save(); renderSheetPicks(); };
 sheetNone.onclick=()=>{ state.sheetOff=shown().map(h=>h.id); save(); renderSheetPicks(); };
 sheetFlown.onclick=()=>{ state.sheetOff=shown().filter(h=>h.mount!=='flown').map(h=>h.id); save(); renderSheetPicks(); };
