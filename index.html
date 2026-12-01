@@ -394,6 +394,10 @@
     <div id="stickers"></div>
   </div>
   <div class="panel">
+    <h2>Cables per hang</h2>
+    <div id="cablesPerHang"></div>
+  </div>
+  <div class="panel">
     <h2>By hang</h2>
     <div id="ampByHang"></div>
   </div>
@@ -1138,6 +1142,36 @@ function ampCables(list){
   }
   return cable;
 }
+// Cables per hang: one loom cable per amp feeding the hang, then box-to-box links for the
+// other boxes on that amp (3 boxes on one amp = 1 loom cable + 2 links). Links counted per box model.
+function cablePlan(){
+  const A=ampAssign(), CAB=ampCables(A.list), rows=[];
+  for(const h of shown()){
+    const amps=A.list.filter(a=>a.ip!=null && a.boxes.some(x=>x.h===h))
+      .map(a=>{ const bx=a.boxes.filter(x=>x.h===h).map(x=>x.pos).sort((p,q)=>p-q); return {a, pos:bx, links:bx.length-1, cable:CAB.get(a.ip+'|'+h.id), model:h.boxes[bx[0]-1].model}; })
+      .sort((p,q)=>p.cable-q.cable);
+    const links={}; amps.forEach(x=>{ if(x.links>0) links[x.model]=(links[x.model]||0)+x.links; });
+    const unassigned=h.boxes.filter(b=>{ const e=A.byBox.get(b); return !e||e.ip==null; }).length;
+    rows.push({h, loom:amps.length, links, linkTotal:Object.values(links).reduce((p,q)=>p+q,0), amps, unassigned});
+  }
+  const tot={loom:0,links:{},unassigned:0};
+  rows.forEach(r=>{ tot.loom+=r.loom; tot.unassigned+=r.unassigned; for(const [m,n] of Object.entries(r.links)) tot.links[m]=(tot.links[m]||0)+n; });
+  tot.linkTotal=Object.values(tot.links).reduce((p,q)=>p+q,0);
+  return {rows,tot};
+}
+const linksText = l => Object.entries(l).map(([m,n])=>`${n}× ${esc(m)}`).join(', ') || '—';
+function renderCables(){
+  const el=document.getElementById('cablesPerHang'); if(!el) return;
+  const {rows,tot}=cablePlan();
+  if(!rows.length){ el.innerHTML='<p class="muted">Load a show first.</p>'; return; }
+  el.innerHTML='<table><thead><tr><th>Hang</th><th class="num">Loom cables</th><th class="num">Links</th><th>Links by model</th><th>From each amp</th></tr></thead><tbody>'+
+    rows.map(r=>`<tr style="${tapeVars(r.h)}"><td><span class="dot"></span> <b>${esc(r.h.name)}</b>${r.unassigned?`<div class="small" style="color:var(--red)">${plural(r.unassigned,'box has','boxes have')} no amp yet</div>`:''}</td>
+      <td class="num"><b>${r.loom}</b></td><td class="num"><b>${r.linkTotal}</b></td><td class="small">${linksText(r.links)}</td>
+      <td class="small">${r.amps.map(x=>{ const c=cableColour(x.cable); return `<span style="white-space:nowrap"><span class="dot" style="--tape:${c.c}"></span> ${esc(r.h.name)}-${x.cable} · IP:${x.a.ip} · box${x.pos.length>1?'es':''} ${ranges(x.pos)} → ${plural(x.links,'link','links')}</span>`; }).join('<br>')}</td></tr>`).join('')+
+    `<tr><td><b>Total</b></td><td class="num"><b>${tot.loom}</b></td><td class="num"><b>${tot.linkTotal}</b></td><td class="small" colspan="2"><b>${linksText(tot.links)}</b></td></tr></tbody></table>`+
+    (tot.unassigned?`<p class="small" style="color:var(--red);margin:8px 0 0">${plural(tot.unassigned,'box isn’t','boxes aren’t')} counted because ${tot.unassigned===1?'its model has':'their models have'} no drive capacity yet.</p>`:'')+
+    '<p class="small muted" style="margin:8px 0 0">One loom cable runs from each amp up to the hang. Each further box on the same amp needs a link from the box above it, so an amp driving 3 boxes needs 1 loom cable and 2 links. Spares not included.</p>';
+}
 function renderCableColours(){
   const el=document.getElementById('cableColours'); if(!el) return;
   el.innerHTML=[1,2,3,4,5,6,7,8,9,10].map(k=>{ const c=cableColour(k);
@@ -1172,7 +1206,7 @@ function renderStickers(){
     return `<div class="stk">${band}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?'<div class="stk-ab"><div>A</div><div>B</div></div>':''}</div>`;
   }).join('')+`<div class="stk-foot"><span>${esc(state.project.name||'')}</span><span>Rack ${si+1}</span></div></div>`).join('')+'</div>';
 }
-function renderAll(){ renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); }
+function renderAll(){ renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); }
 
 function renderProject(){
   const p=state.project;
@@ -1428,7 +1462,7 @@ function renderHangs(){
   const models=[...new Set([...state.hangs.flatMap(h=>h.boxes.map(b=>b.model)),'K1','K2','K3','KARA II','KIVA II','KS28','KS21','A15 Wide','A15 Focus','A10 Wide','A10 Focus','L2','L2D','SYVA','X15','X12','X8'])];
   const nHidden=state.hangs.filter(h=>h.hidden).length;
   hiddenInfo.innerHTML = nHidden ? `${plural(nHidden,'stack is','stacks are')} hidden and not counted. <button class="btn small" id="btnShowAll">Show all</button>` : '';
-  const AA=ampAssign();
+  const AA=ampAssign(), CP=cablePlan();
   el.innerHTML = `<datalist id="pfList">${PF_OPTIONS.map(o=>`<option value="${o}">`).join('')}</datalist><datalist id="modelList">${models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>` + state.hangs.map((h,hi)=>{
     const total=h.boxes.reduce((a,b)=>a+(num(b.angle)||0),0);
     if(h.hidden) return `<div class="panel hang hidden-hang" data-h="${hi}" style="${tapeVars(h)}">
@@ -1480,7 +1514,7 @@ function renderHangs(){
           </tbody></table>
           <div class="row" style="margin-top:8px">
             <button class="btn small" data-act="addbox">Add box</button>
-            <span class="small muted">${h.boxes.length} boxes · total splay ${fmtA(total)} · ${dolliesFor(h).length} dolly(s)</span>
+            <span class="small muted">${h.boxes.length} boxes · total splay ${fmtA(total)} · ${dolliesFor(h).length} dolly(s)${(()=>{ const r=CP.rows.find(r=>r.h===h); return r&&r.loom?` · <b>${plural(r.loom,'loom cable','loom cables')}, ${plural(r.linkTotal,'link','links')}</b>${r.linkTotal?' ('+linksText(r.links)+')':''}`:''; })()}</span>
           </div>
           <label class="f" style="margin-top:8px">Hang notes<input data-f="notes" value="${esc(h.notes)}"></label>
         </div>
@@ -1509,10 +1543,11 @@ function renderReport(){
     h+='<h3>Amplifiers</h3><table><thead><tr><th>Amplifier</th><th class="num">Qty</th></tr></thead><tbody>'+Object.entries(pl.total).map(([a,q])=>`<tr><td>${esc(a)}${pl.spares[a]?` <span class="muted small">(incl. ${pl.spares[a]} spare)</span>`:''}</td><td class="num"><b>${q}</b></td></tr>`).join('')+'</tbody></table>'+
       (pl.missing.length?`<p class="small" style="color:var(--red)">Not counted: ${pl.missing.map(esc).join(', ')} (drive capacity not set).</p>`:'')+
       `<p class="small muted" style="margin:4px 0 0">${pl.perHang?'Each hang on its own amplifiers.':'Amplifiers shared between hangs.'}</p>`; } }
-  h+='<h3 style="margin-top:16px">Hang summary</h3><table><thead><tr><th>Hang</th><th>Mount</th><th>Boxes</th><th>Fly bar</th><th>Direction</th><th>Hole</th><th>Panflex</th><th class="num">Site</th><th class="num">Trim</th></tr></thead><tbody>';
+  h+='<h3 style="margin-top:16px">Hang summary</h3><table><thead><tr><th>Hang</th><th>Mount</th><th>Boxes</th><th>Fly bar</th><th>Direction</th><th>Hole</th><th>Panflex</th><th class="num">Site</th><th class="num">Trim</th><th class="num">Loom</th><th class="num">Links</th></tr></thead><tbody>';
+  const CPr=cablePlan();
   for(const x of shown()){
     const mix=Object.entries(x.boxes.reduce((a,b)=>(a[b.model]=(a[b.model]||0)+1,a),{})).map(([m,q])=>q+'× '+m).join(', ');
-    h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(x.bumper)||'—'}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(x.hole)||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td></tr>`;
+    h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(x.bumper)||'—'}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(x.hole)||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td>${(()=>{ const r=CPr.rows.find(r=>r.h===x); return r?`<td class="num">${r.loom}</td><td class="num" title="${esc(Object.entries(r.links).map(([m,n])=>n+'× '+m).join(', '))}">${r.linkTotal}</td>`:'<td></td><td></td>'; })()}</tr>`;
   }
   h+='</tbody></table>';
   for(const x of shown()){
