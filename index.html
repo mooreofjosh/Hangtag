@@ -165,10 +165,11 @@
   .label.size-sixth .bumper{font-size:12.5px;padding:5px 10px}
 
   /* ---------- Amp stickers (rack door strips) ---------- */
-  .stk-sheet{display:flex;flex-wrap:wrap;gap:6mm;align-items:flex-start}
-  .stk-strip{--w:45mm;--h:70mm;width:var(--w);border:.4mm solid #000;background:#fff;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .stk-sheet.size-s .stk-strip{--w:38mm;--h:58mm} .stk-sheet.size-l .stk-strip{--w:60mm;--h:92mm}
-  .stk{min-height:var(--h);display:flex;flex-direction:column;border-bottom:.8mm solid #000}
+  /* strips are inline blocks, not flex items: browsers keep inline blocks whole when printing and move them to the next page */
+  .stk-sheet{display:block;font-size:0;line-height:0}
+  .stk-strip{--w:45mm;--h:70mm;display:inline-block;vertical-align:top;margin:0 6mm 6mm 0;font-size:12px;line-height:1.3;width:var(--w);border:.4mm solid #000;background:#fff;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stk-sheet.size-s .stk-strip{--w:38mm;--h:58mm} .stk-sheet.size-l .stk-strip{--w:60mm;--h:82mm}
+  .stk{height:var(--h);overflow:hidden;display:flex;flex-direction:column;border-bottom:.8mm solid #000;break-inside:avoid;page-break-inside:avoid}
   .stk:last-of-type{border-bottom:0}
   .stk-band{background:var(--tape);color:var(--tape-ink);font:900 calc(var(--w)*.13)/1.05 var(--display);padding:1.6mm 2mm;text-transform:none;word-break:break-word}
   .stk-band.multi{background:#1F2E3B;color:#fff;font-size:calc(var(--w)*.085)}
@@ -176,7 +177,7 @@
   .stk-amp{font:900 calc(var(--w)*.2)/1 var(--display)}
   .stk-model{font:700 calc(var(--w)*.075)/1 var(--body);opacity:.9}
   .stk-title{font:900 calc(var(--w)*.2)/1.05 var(--display);text-align:center;padding:2.5mm 1mm .8mm;word-break:break-word}
-  .stk-title.multi{font-size:calc(var(--w)*.12)}
+  .stk-title.multi{font-size:calc(var(--w)*.085);line-height:1.15;padding-top:1.5mm}
   .stk-ip{font-size:calc(var(--w)*.075);text-align:center;color:#333;padding-bottom:1mm}
   .stk-boxes{font-size:calc(var(--w)*.085);font-weight:700;padding:1mm 2mm;border-top:.3mm solid #000;line-height:1.25}
   .stk-boxes span{font-weight:500}
@@ -1129,8 +1130,12 @@ function renderStickers(){
     const one=byH.length===1, h0=byH[0].h;
     // top: amp number on the left; title: stack name - cable number from the loom (e.g. "K2 L-1")
     const band = `<div class="stk-band${one?'':' multi'}" style="${one?tapeVars(h0):''}"><span class="stk-amp">${a.ip}</span><span class="stk-model">${esc(a.amp)}</span></div>`;
-    const title = byH.map(g=>`${esc(g.h.name)}-${cable.get(a.ip+'|'+g.h.id)}`).join('<br>');
-    const boxes=byH.map(g=>`${[...g.models].map(esc).join(' + ')} <span>· ${one?'':esc(g.h.name)+' '}box${g.pos.length>1?'es':''} ${ranges(g.pos)}</span>`).join('<br>');
+    const title = byH.map(g=>`${esc(g.h.name)}-${cable.get(a.ip+'|'+g.h.id)}`).join(one?'':' · ');
+    // a shared amp (small fills) gets one compact line instead of a line per stack
+    const allModels=[...new Set(byH.flatMap(g=>[...g.models]))];
+    const boxes = one
+      ? byH.map(g=>`${[...g.models].map(esc).join(' + ')} <span>· box${g.pos.length>1?'es':''} ${ranges(g.pos)}</span>`).join('<br>')
+      : `${allModels.map(esc).join(' + ')} <span>· ${byH.every(g=>g.pos.length===1)?'1 box each':byH.map(g=>g.pos.length).join(' + ')+' boxes'}</span>`;
     return `<div class="stk">${band}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?'<div class="stk-ab"><div>A</div><div>B</div></div>':''}</div>`;
   }).join('')+`<div class="stk-foot"><span>${esc(state.project.name||'')}</span><span>Rack ${si+1}</span></div></div>`).join('')+'</div>';
 }
