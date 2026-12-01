@@ -112,7 +112,7 @@
   .boxes td input[data-bf=model]{min-width:92px}
   .boxes td input[data-bf=note]{min-width:80px}
   .boxes td input.pf{width:118px}
-  .boxes td input.ampip{width:128px;font-variant-numeric:tabular-nums}
+  .boxes td input.ampip{width:72px;text-align:center;font-variant-numeric:tabular-nums}
   .boxes td input.ampip.auto{color:var(--steel);font-style:italic}
   .boxes td input.pf.multi{width:228px}
 
@@ -345,9 +345,10 @@
   <div class="panel">
     <h2>Amplifier list</h2>
     <div class="row no-print" style="margin-bottom:12px;align-items:flex-end">
-      <label class="f">First amp IP<input id="ampBaseIp" value="192.168.1.101" style="width:150px"></label>
+      <label class="f">Network (first three parts)<input id="ampNet" value="192.168.1" style="width:130px" inputmode="decimal"></label>
+      <label class="f">First amp<input id="ampFirst" type="number" min="1" max="254" value="101" style="width:80px"></label>
       <button class="btn small" id="btnAmpReset">Reset all to automatic</button>
-      <span class="small muted" style="max-width:60ch">Amps are numbered up from the first IP, filled by drive capacity. Change any box’s IP on the Hangs &amp; angles tab; typed IPs are kept, and the rest fill in around them.</span>
+      <span class="small muted" style="max-width:60ch">Boxes show just the last part of the amp’s IP. Amps are numbered up from the first amp, filled by drive capacity. Change any box’s amp on the Hangs &amp; angles tab; typed numbers are kept, and the rest fill in around them.</span>
     </div>
     <div id="ampList"></div>
   </div>
@@ -402,7 +403,7 @@ const blankState = () => ({
   dolly:{perModel:{},labelSize:'quarter',groundOrder:'top',filter:''},
   specs:{},
   report:{diagram:true,dolly:true,cumul:true},
-  amps:{drive:{},perHang:false,spares:{},baseIp:'192.168.1.101'}
+  amps:{drive:{},perHang:false,spares:{},net:'192.168.1',first:101}
 });
 let state = load() || blankState();
 let rawText = '';
@@ -972,7 +973,13 @@ function ipAdd(base,n){
   let v=((+m[1])*16777216)+((+m[2])<<16>>>0)+((+m[3])<<8)+(+m[4])+n;
   return [Math.floor(v/16777216)%256,(v>>>16)&255,(v>>>8)&255,v&255].join('.');
 }
-const ampBase=()=>{ const b=(state.amps&&state.amps.baseIp)||'192.168.1.101'; return ipAdd(b,0)?b:'192.168.1.101'; };
+// Boxes carry only the last part of the amp's IP (e.g. 105); the first three parts are set once for the show.
+const ampNet=()=>{ const a=state.amps||{}; if(/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(a.net||'')) return a.net;
+  const m=String(a.baseIp||'').match(/^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/); return m?m[1]:'192.168.1'; };
+const ampFirst=()=>{ const a=state.amps||{}; const f=parseInt(a.first); if(f>=1&&f<=254) return f;
+  const m=String(a.baseIp||'').match(/\.(\d{1,3})$/); const g=m?+m[1]:101; return g>=1&&g<=254?g:101; };
+const octOf=v=>{ const t=String(v==null?'':v).trim(); if(!t) return null; const n=parseInt(t.includes('.')?t.split('.').pop():t,10); return n>=1&&n<=254&&/^\d+$/.test(t.includes('.')?t.split('.').pop():t)?n:null; };
+const fullIp=n=>ampNet()+'.'+n;
 // Returns: byBox (Map box → {ip, amp, label, auto}), list of amps [{ip, amp, label, models, boxes:[{h,b,pos}], per, auto}]
 function ampAssign(){
   const perHang=!!(state.amps&&state.amps.perHang);
@@ -980,7 +987,7 @@ function ampAssign(){
   const hangs=shown();
   // boxes you typed an IP for are kept as they are
   for(const h of hangs) h.boxes.forEach((b,i)=>{ if(b.ampIp){
-    const ip=String(b.ampIp).trim(), d=driveOf(b.model);
+    const ip=octOf(b.ampIp), d=driveOf(b.model); if(ip==null) return;
     if(!amps.has(ip)) amps.set(ip,{ip,amp:d.amp,label:'',models:new Set(),boxes:[],per:d.per,auto:false});
     const a=amps.get(ip); a.models.add(b.model); a.boxes.push({h,b,pos:i+1});
     byBox.set(b,{ip,amp:a.amp,auto:false});
@@ -989,8 +996,9 @@ function ampAssign(){
   // a hang that fills at least one amp gets its own amps for all its boxes (left and right never share);
   // hangs smaller than one amp share amps with other small hangs of the same model, without being split
   let next=0; const shared={}, typeCount={};
-  const freeIp=()=>{ let ip; do{ ip=ipAdd(ampBase(),next++); } while(amps.has(ip)); return ip; };
-  const newAmp=(d,model)=>{ const ip=freeIp(), a={ip,amp:d.amp,label:'',models:new Set([model]),boxes:[],per:d.per,auto:true}; amps.set(ip,a); return a; };
+  next=ampFirst(); let short=0;
+  const freeIp=()=>{ while(amps.has(next)) next++; return next<=254 ? next++ : null; };
+  const newAmp=(d,model)=>{ const ip=freeIp(); if(ip==null) short++; const a={ip,amp:d.amp,label:'',models:new Set([model]),boxes:[],per:d.per,auto:true}; amps.set(ip==null?'none'+short:ip,a); return a; };
   const put=(a,x)=>{ a.boxes.push(x); byBox.set(x.b,{ip:a.ip,amp:a.amp,auto:true}); };
   for(const h of hangs){
     const groups=new Map();
@@ -1007,11 +1015,11 @@ function ampAssign(){
       }
     }
   }
-  const list=[...amps.values()].sort((a,b)=>{ const x=ipAdd(a.ip,0), y=ipAdd(b.ip,0); return x&&y ? x.split('.').reduce((s,v)=>s*256+ +v,0)-y.split('.').reduce((s,v)=>s*256+ +v,0) : String(a.ip).localeCompare(String(b.ip)); });
+  const list=[...amps.values()].sort((a,b)=>(a.ip==null?999:a.ip)-(b.ip==null?999:b.ip));
   list.forEach(a=>{ typeCount[a.amp]=(typeCount[a.amp]||0)+1; a.label=a.amp+' '+typeCount[a.amp]; a.models=[...a.models];
     a.over = a.per && a.models.length===1 && a.boxes.length>a.per; a.mixed=a.models.length>1; });
   list.forEach(a=>a.boxes.forEach(x=>{ const e=byBox.get(x.b); if(e) e.label=a.label; }));
-  return {byBox,list};
+  return {byBox,list,short};
 }
 function ampPlan(){
   const perHang=!!(state.amps&&state.amps.perHang);
@@ -1055,13 +1063,13 @@ function renderAmps(){
     '</tbody></table>'+
     `<h3 style="margin-top:18px">Spares</h3><div class="row">${[...new Set([...Object.keys(plan.byAmp),...AMP_MODELS.filter(a=>plan.spares[a]>0)])].map(a=>`<label class="f">${esc(a)} spares<input type="number" min="0" max="20" data-spare="${esc(a)}" value="${plan.spares[a]||0}"></label>`).join('')||'<span class="muted small">Set drive capacities first.</span>'}</div>`;
   const A=ampAssign();
-  ampBaseIp.value=ampBase();
-  ampList.innerHTML = A.list.length ? '<table><thead><tr><th>IP</th><th>Amplifier</th><th>Boxes</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
+  ampNet.value=ampNet(); ampFirst.value=ampFirst();
+  ampList.innerHTML = A.list.length ? (A.short?`<div class="msg err" style="margin:0 0 12px"><b>Not enough addresses:</b> ${plural(A.short,'amp needs','amps need')} a number above 254. Lower the first amp number or use fewer amps.</div>`:'')+'<table><thead><tr><th>Amp</th><th>Amplifier</th><th>Boxes</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
     A.list.map(a=>{
       const byH={}; a.boxes.forEach(x=>{ (byH[x.h.name]=byH[x.h.name]||{h:x.h,pos:[]}).pos.push(x.pos); });
       const where=Object.values(byH).map(({h,pos})=>`<span style="${tapeVars(h)}"><span class="dot"></span> ${esc(h.name)}</span> <span class="muted">box${pos.length>1?'es':''} ${pos.join(', ')}</span>`).join('<br>');
       const warn = a.over ? `<span style="color:var(--red);font-weight:700">Over capacity: ${a.per} max</span>` : a.mixed ? `<span style="color:var(--red);font-weight:700">Mixed models</span>` : '';
-      return `<tr><td><b>${esc(a.ip)}</b></td><td>${esc(a.label)}${a.auto?'':' <span class="chip unk">typed</span>'}</td><td class="small">${a.models.map(esc).join(' + ')}<br>${where}</td><td class="num">${a.boxes.length}${a.per?' / '+a.per:''}</td><td class="small">${warn}</td></tr>`;
+      return `<tr><td>${a.ip==null?'<b style="color:var(--red)">—</b>':`<b style="font-size:17px">${a.ip}</b><div class="small muted">${esc(fullIp(a.ip))}</div>`}</td><td>${esc(a.label)}${a.auto?'':' <span class="chip unk">typed</span>'}</td><td class="small">${a.models.map(esc).join(' + ')}<br>${where}</td><td class="num">${a.boxes.length}${a.per?' / '+a.per:''}</td><td class="small">${warn}</td></tr>`;
     }).join('')+'</tbody></table>' : '<p class="muted">No boxes have an amp yet. Set drive capacities above.</p>';
   ampByHang.innerHTML='<table><thead><tr><th>Hang</th><th>Boxes</th><th>'+(plan.perHang?'Amplifiers':'Amplifiers if on its own')+'</th></tr></thead><tbody>'+
     plan.byHang.map(({h,items})=>`<tr style="${tapeVars(h)}"><td><span class="dot"></span> <b>${esc(h.name)}</b></td><td>${items.map(i=>i.q+'× '+esc(i.m)).join(', ')}</td><td>${items.map(i=>i.n==null?`<span class="muted">${esc(i.m)}: not set</span>`:`${i.n}× ${esc(i.amp)}`).join(', ')}</td></tr>`).join('')+'</tbody></table>'+
@@ -1363,13 +1371,13 @@ function renderHangs(){
       </div>
       <div class="hang-body">
         <div>
-          <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th>Amp IP</th><th>Note</th><th></th></tr></thead><tbody>
+          <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th title="Last part of the amp's IP">Amp</th><th>Note</th><th></th></tr></thead><tbody>
           ${h.boxes.map((b,bi)=>`<tr data-b="${bi}">
             <td><b>${bi+1}</b></td>
             <td><input list="modelList" data-bf="model" value="${esc(b.model)}"></td>
             <td><input class="ang" type="number" step="0.25" data-bf="angle" value="${b.angle==null?'':b.angle}" title="${bi===0?'Box 1: angle to bumper (usually 0)':'Splay to box above'}"></td>
             <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" value="${esc(b.panflex||'')}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
-            <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip${b.ampIp?'':' auto'}" data-bf="ampIp" value="${esc(b.ampIp||(a?a.ip:''))}" placeholder="${driveOf(b.model).per?'':'set drive capacity'}" title="${a?esc(a.label)+(a.auto?' · automatic: type to change':' · typed by you: clear to go back to automatic'):'Set this model’s drive capacity on the Amplifiers tab'}">`; })()}</td>
+            <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip${b.ampIp?'':' auto'}" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="${driveOf(b.model).per?'—':'set amps'}" title="${a&&a.ip!=null?esc(a.label)+' · '+esc(fullIp(a.ip))+(a.auto?' · automatic: type to change':' · typed by you: clear to go back to automatic'):'Set this model’s drive capacity on the Amplifiers tab'}">`; })()}</td>
             <td><input data-bf="note" value="${esc(b.note)}"></td>
             <td><button class="btn small danger" data-bact="del">×</button></td></tr>`).join('')}
           </tbody></table>
@@ -1424,8 +1432,8 @@ function renderReport(){
         ${x.warnings?`<div style="grid-column:1/-1" class="msg warn"><b>Mechanical warning:</b> ${esc(x.warnings)}</div>`:''}
       </div>
       <div class="r-hang-grid" style="${o.diagram?'':'grid-template-columns:1fr'}"><div>
-      <table><thead><tr><th>#</th><th>Model</th><th class="num">Angle</th>${hasPF?'<th>Panflex</th>':''}${o.cumul?'<th class="num">Box site</th>':''}${o.dolly?'<th class="num">Dolly</th>':''}<th>Amp IP</th><th>Note</th></tr></thead><tbody>
-      ${x.boxes.map((b,i)=>{if(i>0) cum-=num(b.angle)||0;return `<tr><td>${i+1}</td><td>${esc(b.model)}</td><td class="num"><b>${fmtA(b.angle)}</b></td>${hasPF?`<td><b>${esc(b.panflex)||'—'}</b></td>`:''}${o.cumul?`<td class="num">${fmtA(cum)}</td>`:''}${o.dolly?`<td class="num">${dollyOf[i+1]}</td>`:''}<td class="small">${(()=>{const a=AAr.byBox.get(b);return a?esc(a.ip):'—';})()}</td><td>${esc(b.note)}</td></tr>`}).join('')}
+      <table><thead><tr><th>#</th><th>Model</th><th class="num">Angle</th>${hasPF?'<th>Panflex</th>':''}${o.cumul?'<th class="num">Box site</th>':''}${o.dolly?'<th class="num">Dolly</th>':''}<th class="num">Amp</th><th>Note</th></tr></thead><tbody>
+      ${x.boxes.map((b,i)=>{if(i>0) cum-=num(b.angle)||0;return `<tr><td>${i+1}</td><td>${esc(b.model)}</td><td class="num"><b>${fmtA(b.angle)}</b></td>${hasPF?`<td><b>${esc(b.panflex)||'—'}</b></td>`:''}${o.cumul?`<td class="num">${fmtA(cum)}</td>`:''}${o.dolly?`<td class="num">${dollyOf[i+1]}</td>`:''}<td class="num">${(()=>{const a=AAr.byBox.get(b);return a&&a.ip!=null?a.ip:'—';})()}</td><td>${esc(b.note)}</td></tr>`}).join('')}
       </tbody></table>${x.notes?`<p><b>Notes:</b> ${esc(x.notes)}</p>`:''}</div>
       ${o.diagram?`<div>${hangSVG(x,180)}</div>`:''}</div></div>`;
   }
@@ -1527,9 +1535,10 @@ hangsEl.addEventListener('change',e=>{
   else if(e.target.dataset.f){ const f=e.target.dataset.f; h[f]=(f==='site'||f==='trim')?(e.target.value===''?'':parseFloat(e.target.value)):e.target.value; }
   const row=e.target.closest('[data-b]');
   if(row && e.target.dataset.bf==='ampIp'){
-    const b=h.boxes[+row.dataset.b], v=e.target.value.trim(), auto=ampAssign().byBox.get(b);
-    if(!v) delete b.ampIp;                                   // empty: back to automatic
-    else if(!(auto && auto.auto && auto.ip===v)) b.ampIp=v;  // keep only real changes as typed
+    const b=h.boxes[+row.dataset.b], v=e.target.value.trim(), auto=ampAssign().byBox.get(b), n=octOf(v);
+    if(!v) delete b.ampIp;                                            // empty: back to automatic
+    else if(n==null) flash('Type the last part of the amp’s IP, a number from 1 to 254.');
+    else if(!(auto && auto.auto && auto.ip===n)) b.ampIp=String(n);   // keep only real changes as typed
   }
   else if(row && e.target.dataset.bf){ const b=h.boxes[+row.dataset.b], f=e.target.dataset.bf; b[f]= f==='panflex'? (e.target.value.includes('|')? e.target.value.trim() : normPanflex(e.target.value)) : f==='angle'? (e.target.value===''?null:parseFloat(e.target.value)) : (f==='model'? (matchModel(e.target.value)||e.target.value) : e.target.value); }
   save(); renderAll();
@@ -1572,10 +1581,16 @@ document.getElementById('driveTable').addEventListener('change',e=>{
     state.amps.drive[m]=cur; }
   save(); setTimeout(renderAll,0);
 });
-document.getElementById('ampBaseIp').addEventListener('change',e=>{
+document.getElementById('ampNet').addEventListener('change',e=>{
   state.amps=state.amps||{drive:{},perHang:false,spares:{}};
-  if(!ipAdd(e.target.value,0)){ flash('That isn’t an IP address, e.g. 192.168.1.101'); e.target.value=ampBase(); return; }
-  state.amps.baseIp=e.target.value.trim(); save(); renderAll();
+  const v=e.target.value.trim().replace(/\.$/,'');
+  if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v) || v.split('.').some(x=>+x>255)){ flash('Type the first three parts of the IP, e.g. 192.168.1'); e.target.value=ampNet(); return; }
+  state.amps.net=v; delete state.amps.baseIp; save(); renderAll();
+});
+document.getElementById('ampFirst').addEventListener('change',e=>{
+  state.amps=state.amps||{drive:{},perHang:false,spares:{}};
+  const n=parseInt(e.target.value); if(!(n>=1&&n<=254)){ flash('The first amp must be a number from 1 to 254.'); e.target.value=ampFirst(); return; }
+  state.amps.first=n; delete state.amps.baseIp; save(); renderAll();
 });
 document.getElementById('btnAmpReset').addEventListener('click',e=>{
   if(!armed(e.target,'Click again to reset typed IPs')) return;
