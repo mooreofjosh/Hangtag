@@ -2048,6 +2048,10 @@ function csvCell(v){ v=v==null?'':String(v); return /[",\n\r]/.test(v) ? '"'+v.r
 const DOLLY_FILLS=['#D8CBA0','#E8483B','#F5A623','#F2E15B','#4CAF50','#3F7FDB','#9B59B6','#E05A9A'];
 function buildGrid(){
   const hangs=shown(), across=Math.max(1,parseInt(csvAcross.value)||4);
+  // BAR numbers take the colour of the amp each box is on (its cable colour, or the colour set for that amp)
+  const AA=ampAssign(), CABS=ampCables(AA.list);
+  const ampFill=(h,b)=>{ const e=AA.byBox.get(b); if(!e||e.ip==null) return null;
+    const c=ampColourFor(e.ip, CABS.get(e.ip+'|'+h.id+'|'+PORT_OF[boxOut(b)]) ?? CABS.get(e.ip+'|'+h.id)); return {fill:c.c, color:inkOn(c.c)}; };
   const cells={}, merges=[], boxes=[];   // boxes: rectangles to outline
   let R=0;
   const put=(r,c,v,st)=>{ cells[r+','+c]={v:v==null?'':v, st:Object.assign({},st||{})}; };
@@ -2080,7 +2084,7 @@ function buildGrid(){
       h.boxes.forEach((b,i)=>{
         const r=hdr+2+i, fill=DOLLY_FILLS[(dollyOf[i+1]||0)%DOLLY_FILLS.length];
         const type=[b.model,pfShort(b.panflex)].filter(Boolean).join(' ')+(b.cardioid?' (cardioid, faces back)':'');
-        put(r,c,i+1,{bold:1,align:'center'});   // dolly colours (DOLLY_FILLS / fill) left off for now
+        put(r,c,i+1,Object.assign({bold:1,align:'center'},ampFill(h,b)||{}));
         put(r,c+1,type,{align:'center',color:b.cardioid?'#B93A2E':null,bold:!!b.cardioid});
         put(r,c+2,h.layout==='horizontal'?'':(num(b.angle)==null?'':num(b.angle)),{align:'center'});
       });
