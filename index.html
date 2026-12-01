@@ -172,7 +172,11 @@
   .stk:last-of-type{border-bottom:0}
   .stk-band{background:var(--tape);color:var(--tape-ink);font:900 calc(var(--w)*.13)/1.05 var(--display);padding:1.6mm 2mm;text-transform:none;word-break:break-word}
   .stk-band.multi{background:#1F2E3B;color:#fff;font-size:calc(var(--w)*.085)}
-  .stk-num{font:900 calc(var(--w)*.36)/1 var(--display);text-align:center;padding:1.5mm 1mm 0}
+  .stk-band{display:flex;justify-content:space-between;align-items:baseline;gap:1mm}
+  .stk-amp{font:900 calc(var(--w)*.2)/1 var(--display)}
+  .stk-model{font:700 calc(var(--w)*.075)/1 var(--body);opacity:.9}
+  .stk-title{font:900 calc(var(--w)*.2)/1.05 var(--display);text-align:center;padding:2.5mm 1mm .8mm;word-break:break-word}
+  .stk-title.multi{font-size:calc(var(--w)*.12)}
   .stk-ip{font-size:calc(var(--w)*.075);text-align:center;color:#333;padding-bottom:1mm}
   .stk-boxes{font-size:calc(var(--w)*.085);font-weight:700;padding:1mm 2mm;border-top:.3mm solid #000;line-height:1.25}
   .stk-boxes span{font-weight:500}
@@ -1112,15 +1116,22 @@ function renderStickers(){
   const o=state.stickers; stkRack.value=o.rack; stkSize.value=o.size; stkAB.checked=o.ab!==false;
   const list=ampAssign().list.filter(a=>a.ip!=null);
   if(!list.length){ el.innerHTML='<p class="muted">No amps yet. Set drive capacities above.</p>'; return; }
+  const cable=new Map();
+  for(const h of shown()){
+    list.filter(a=>a.boxes.some(x=>x.h===h))
+        .sort((a,b)=>Math.min(...a.boxes.filter(x=>x.h===h).map(x=>x.pos))-Math.min(...b.boxes.filter(x=>x.h===h).map(x=>x.pos)))
+        .forEach((a,i)=>cable.set(a.ip+'|'+h.id,i+1));
+  }
   const per=Math.max(1,parseInt(o.rack)||3), strips=[];
   for(let i=0;i<list.length;i+=per) strips.push(list.slice(i,i+per));
   el.innerHTML=`<div class="stk-sheet size-${esc(o.size)}">`+strips.map((amps,si)=>`<div class="stk-strip">`+amps.map(a=>{
     const byH=[]; a.boxes.forEach(x=>{ let g=byH.find(g=>g.h===x.h); if(!g) byH.push(g={h:x.h,pos:[],models:new Set()}); g.pos.push(x.pos); g.models.add(x.b.model); });
     const one=byH.length===1, h0=byH[0].h;
-    const band = one ? `<div class="stk-band" style="${tapeVars(h0)}">${esc(h0.name)}</div>`
-                     : `<div class="stk-band multi">${byH.map(g=>esc(g.h.name)).join(' + ')}</div>`;
+    // top: amp number on the left; title: stack name / cable number from the loom (e.g. "K2 L/1")
+    const band = `<div class="stk-band${one?'':' multi'}" style="${one?tapeVars(h0):''}"><span class="stk-amp">${a.ip}</span><span class="stk-model">${esc(a.amp)}</span></div>`;
+    const title = byH.map(g=>`${esc(g.h.name)}/${cable.get(a.ip+'|'+g.h.id)}`).join('<br>');
     const boxes=byH.map(g=>`${[...g.models].map(esc).join(' + ')} <span>· ${one?'':esc(g.h.name)+' '}box${g.pos.length>1?'es':''} ${ranges(g.pos)}</span>`).join('<br>');
-    return `<div class="stk">${band}<div class="stk-num">${a.ip}</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?'<div class="stk-ab"><div>A</div><div>B</div></div>':''}</div>`;
+    return `<div class="stk">${band}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?'<div class="stk-ab"><div>A</div><div>B</div></div>':''}</div>`;
   }).join('')+`<div class="stk-foot"><span>${esc(state.project.name||'')}</span><span>Rack ${si+1}</span></div></div>`).join('')+'</div>';
 }
 function renderAll(){ renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); }
