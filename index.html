@@ -385,8 +385,8 @@
 </header>
 
 <div id="toast"></div>
-<div id="tapePop" class="no-print" hidden role="dialog" aria-label="Tape colour">
-  <div style="font-weight:700;margin-bottom:2px" id="tapeTitle">Tape colour</div>
+<div id="tapePop" class="no-print" hidden role="dialog" aria-label="Location ID">
+  <div style="font-weight:700;margin-bottom:2px" id="tapeTitle">Location ID</div>
   <div class="small muted">Presets</div>
   <div id="tapePresets"></div>
   <div class="small muted" style="margin-bottom:4px">Or any colour</div>
@@ -1820,7 +1820,7 @@ function renderHangs(){
         <button class="btn small danger" data-act="del">Delete</button>
       </div>
       ${h.warnings?`<div class="msg warn" style="margin:0 0 12px"><b>Soundvision mechanical warning:</b> ${esc(h.warnings)}</div>`:''}
-      <div class="tapes"><span>Tape colour</span><button type="button" class="tape-btn" data-tapeopen="${hi}" title="Change the tape colour"><i style="background:${tapeOf(h).c}"></i>${esc(tapeOf(h).n)} <span aria-hidden="true">▾</span></button>
+      <div class="tapes"><span>Location ID</span><button type="button" class="tape-btn" data-tapeopen="${hi}" title="Change the location ID"><i style="background:${tapeOf(h).c}"></i>${esc(tapeOf(h).n)} <span aria-hidden="true">▾</span></button>
         <span class="sec-pick">Section <select data-f="sec" title="Which section of this tab the stack sits in (only changes this tab)">${secOptions(h)}</select></span></div>
       <div class="hf-group"><div class="hf-title">Rigging</div><div class="hang-fields">
         <label class="f">Mount<select data-f="mount">
@@ -2497,7 +2497,7 @@ document.getElementById('cableColours').addEventListener('change',e=>{
 let tapeIdx=null;
 function openTapePop(hi, btn){
   tapeIdx=hi; const h=state.hangs[hi], t=tapeOf(h), pop=document.getElementById('tapePop');
-  tapeTitle.textContent='Tape colour for '+h.name;
+  tapeTitle.textContent='Location ID for '+h.name;
   tapePresets.innerHTML=TAPES.map((x,i)=>`<button type="button" data-tp="${i}" style="--c:${x.c}" title="${x.n}" aria-label="${x.n}" aria-pressed="${!t.custom&&h.tape===i}"></button>`).join('');
   tapeColour.value=t.c; tapeName.value=t.n;
   pop.hidden=false;
