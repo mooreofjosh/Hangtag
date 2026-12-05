@@ -237,6 +237,14 @@
   /* ---------- Amp stickers (rack door strips) ---------- */
   /* strips are inline blocks, not flex items: browsers keep inline blocks whole when printing and move them to the next page */
   .stk-sheet{display:block;font-size:0;line-height:0}
+  .stk-main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+  .stk-main > :not(.stk-wm){position:relative;z-index:1}
+  .stk-wm{position:absolute;inset:1.5mm;z-index:0;background:var(--wm) center/contain no-repeat;opacity:var(--wmo,.12);pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stk-ab > div.unused{opacity:.85}
+  .logo-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+  .logo-prev{width:150px;height:96px;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;background:#fff;overflow:hidden;position:relative}
+  .logo-prev img{max-width:88%;max-height:88%}
+  .logo-op input{vertical-align:middle;width:140px}
   .stk-strip{--w:45mm;--h:70mm;display:inline-block;vertical-align:top;margin:0 6mm 6mm 0;font-size:12px;line-height:1.3;width:var(--w);border:.4mm solid #000;background:#fff;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .stk-sheet.size-s .stk-strip{--w:38mm;--h:58mm} .stk-sheet.size-l .stk-strip{--w:60mm;--h:82mm}
   .stk{height:var(--h);overflow:hidden;display:flex;flex-direction:column;border-bottom:.8mm solid #000;break-inside:avoid;page-break-inside:avoid}
@@ -409,6 +417,19 @@
       <label class="f">Date<input id="pDate" type="date"></label>
       <label class="f">Prepped by<input id="pBy" size="16"></label>
       <label class="f" style="flex:1;min-width:220px">Notes<input id="pNotes"></label>
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Company logo</h2>
+    <p class="small muted" style="margin-top:-4px">Printed faintly behind every amp sticker as a watermark (also in the VC-500W export). PNG with a transparent background works best. Kept with the show and in saved projects.</p>
+    <div class="logo-row">
+      <div class="logo-prev" id="logoPrev"><span class="muted small">No logo</span></div>
+      <div class="row" style="align-items:center">
+        <button class="btn" id="btnLogo">Choose image…</button><input type="file" id="logoFile" accept="image/*" hidden>
+        <label class="small logo-op" id="logoOpWrap">Strength <input type="range" id="logoOp" min="4" max="40" step="1"> <span id="logoOpVal"></span></label>
+        <button class="btn danger" id="btnLogoDel">Remove logo</button>
+      </div>
     </div>
   </div>
 
@@ -1457,12 +1478,13 @@ function renderStickers(){
   renderCableColours();
   const per=Math.max(1,parseInt(o.rack)||3), strips=[];
   for(let i=0;i<list.length;i+=per) strips.push(list.slice(i,i+per));
-  el.innerHTML=`<div class="stk-sheet size-${esc(o.size)}">`+strips.map((amps,si)=>`<div class="stk-strip">`+amps.map(a=>{
+  const lg=state.logo, wmCss=lg&&lg.src?` style="--wm:url('${lg.src}');--wmo:${(lg.opacity||12)/100}"`:'', wm=lg&&lg.src?'<i class="stk-wm"></i>':'';
+  el.innerHTML=`<div class="stk-sheet size-${esc(o.size)}"${wmCss}>`+strips.map((amps,si)=>`<div class="stk-strip">`+amps.map(a=>{
     if(a.spare){
       const ov=ampColourOverride(a.ip), c=ov||{c:'#5E6E7B',name:'Spare'};
-      return `<div class="stk stk-spare" data-key="${esc(ampKey(a))}"><div class="stk-band" data-amp="${a.ip}" data-defname="Spare" title="Click to change this amp’s colour" style="background:${c.c};color:${inkOn(c.c)}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${esc(c.name)}</span></div>
+      return `<div class="stk stk-spare" data-key="${esc(ampKey(a))}"><div class="stk-band" data-amp="${a.ip}" data-defname="Spare" title="Click to change this amp’s colour" style="background:${c.c};color:${inkOn(c.c)}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${esc(c.name)}</span></div><div class="stk-main">${wm}
         <div class="stk-title">SPARE</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes"><span>Spare amp, nothing patched</span></div>
-        ${o.ab!==false?'<div class="stk-ab"><div><div class="stk-out-lbl">NL4 A</div></div><div><div class="stk-out-lbl">NL4 B</div></div></div>':''}</div>`;
+        ${o.ab!==false?'<div class="stk-ab"><div><div class="stk-out-lbl">NL4 A</div></div><div><div class="stk-out-lbl">NL4 B</div></div></div>':''}</div></div>`;
     }
     const byH=[]; a.boxes.forEach(x=>{ let g=byH.find(g=>g.h===x.h); if(!g) byH.push(g={h:x.h,pos:[],models:new Set()}); g.pos.push(x.pos); g.models.add(x.b.model); });
     const one=byH.length===1, h0=byH[0].h;
@@ -1486,7 +1508,7 @@ function renderStickers(){
     const boxes = one
       ? byH.map(g=>`${[...g.models].map(esc).join(' + ')} <span>· box${g.pos.length>1?'es':''} ${ranges(g.pos)}${chTxt(g.h,g.pos)?' · '+chTxt(g.h,g.pos):''}</span>`).join('<br>')
       : `${allModels.map(esc).join(' + ')} <span>· ${byH.every(g=>g.pos.length===1)?'1 box each':byH.map(g=>g.pos.length).join(' + ')+' boxes'}</span>`;
-    return `<div class="stk" data-key="${esc(ampKey(a))}">${band}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?outHtml:''}</div>`;
+    return `<div class="stk" data-key="${esc(ampKey(a))}">${band}<div class="stk-main">${wm}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?outHtml:''}</div></div>`;
   }).join('')+`<div class="stk-foot"><span>${esc(state.project.name||'')}</span><span>Rack ${si+1}</span></div></div>`).join('')+'</div>';
 }
 // pickup points: 1 motor = one pickup hole; 2 motors = front and rear pickup holes (from the report's "# motors" and pickup positions)
@@ -1501,7 +1523,14 @@ function holeList(h){   // [[label, value]]
 const holeText = h => pickPts(h)===2 ? ((h.hole||h.holeRear) ? `Front ${h.hole||'—'} · Rear ${h.holeRear||'—'}` : '') : (h.hole||'');
 function renderAll(){ state.hangs.forEach(fixHoles); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); }
 
-function renderProject(){
+function renderLogo(){
+  const lg=state.logo, has=!!(lg&&lg.src);
+  logoPrev.innerHTML = has ? `<img src="${lg.src}" alt="Company logo" style="opacity:${Math.max(.25,(lg.opacity||12)/100*2.5)}">` : '<span class="muted small">No logo</span>';
+  logoOp.value=has?(lg.opacity||12):12; logoOpVal.textContent=(has?(lg.opacity||12):12)+'%';
+  logoOpWrap.style.display=btnLogoDel.style.display=has?'':'none';
+  btnLogo.textContent=has?'Change image…':'Choose image…';
+}
+function renderProject(){ renderLogo();
   const p=state.project;
   pName.value=p.name; pVenue.value=p.venue; pDate.value=p.date; pBy.value=p.by; pNotes.value=p.notes;
 }
@@ -2177,7 +2206,25 @@ rawSearch.oninput=renderRaw;
 });
 
 btnDemo.onclick=()=>{ state.hangs=demoHangs(); pruneSections(); state.project.name=state.project.name||'Demo Show'; state.project.source='demo'; save(); renderAll(); importMsg.innerHTML='<div class="msg ok">Demo show loaded.</div>'; };
-btnClear.onclick=async()=>{ if(!await sure('This clears the whole show: every stack, setting and amp. Save the project first if you might want it back.','Clear everything')) return; state=blankState(); rawText=''; renderRaw(); save(); renderAll(); importMsg.innerHTML=''; flash('Cleared.'); };
+// company logo: shrunk to at most 700 px so it keeps the saved show small
+btnLogo.onclick=()=>logoFile.click();
+logoFile.onchange=()=>{
+  const f=logoFile.files[0]; logoFile.value=''; if(!f) return;
+  if(!/^image\//.test(f.type)){ flash('That file isn’t an image. Use a PNG, JPG or SVG.'); return; }
+  const rd=new FileReader();
+  rd.onload=()=>{ const im=new Image();
+    im.onload=()=>{ let src=rd.result;
+      try{ const M=700, sc=Math.min(1,M/Math.max(im.naturalWidth||M,im.naturalHeight||M)), c=document.createElement('canvas');
+        c.width=Math.max(1,Math.round((im.naturalWidth||M)*sc)); c.height=Math.max(1,Math.round((im.naturalHeight||M)*sc));
+        c.getContext('2d').drawImage(im,0,0,c.width,c.height); src=c.toDataURL('image/png'); }catch(e){}
+      state.logo={src,opacity:(state.logo&&state.logo.opacity)||12,name:f.name}; save(); renderAll(); flash('Logo added to the amp stickers.'); };
+    im.onerror=()=>flash('That image couldn’t be read. Try a PNG or JPG.');
+    im.src=rd.result; };
+  rd.readAsDataURL(f);
+};
+logoOp.oninput=()=>{ if(!state.logo) return; state.logo.opacity=+logoOp.value; logoOpVal.textContent=logoOp.value+'%'; save(); renderLogo(); renderStickers(); };
+btnLogoDel.onclick=async()=>{ if(!await sure('Remove the company logo from the amp stickers?','Remove logo')) return; delete state.logo; save(); renderAll(); };
+btnClear.onclick=async()=>{ if(!await sure('This clears the whole show: every stack, setting and amp. Save the project first if you might want it back.','Clear everything')) return; const keepLogo=state.logo; state=blankState(); if(keepLogo) state.logo=keepLogo; rawText=''; renderRaw(); save(); renderAll(); importMsg.innerHTML=''; flash('Cleared.'); };
 document.addEventListener('click',e=>{ if(e.target.id==='btnShowAll'){ state.hangs.forEach(h=>delete h.hidden); save(); renderAll(); } });
 btnNewHang.onclick=btnAddHang.onclick=()=>{ const h=newHang('Hang '+(state.hangs.length+1)); h.boxes.push({model:'K2',angle:0,panflex:'',note:''}); state.hangs.push(h); save(); renderAll(); document.querySelector('#tabs [data-tab=hangs]').click(); };
 
@@ -2531,7 +2578,7 @@ function vcBand(ctx,cols,x,y,w,h){ cols.forEach((c,i)=>{ ctx.fillStyle=c.c; ctx.
 function vcDrawTall(ctx,S,Wmm,Hmm,showOuts){
   const k=VC_PX, W=Wmm*k, H=Hmm*k, pad=2*k;
   ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
-  const bandH=14*k; vcBand(ctx,S.cols,0,0,W,bandH);
+  const bandH=14*k; vcBand(ctx,S.cols,0,0,W,bandH); vcWatermark(ctx,0,bandH,W,H-bandH);
   const ink=inkOn(S.cols[0].c); ctx.fillStyle=ink; ctx.textBaseline='alphabetic';
   ctx.font=`900 ${5*k}px ${VC_DISP}`; ctx.fillText('IP:',pad,bandH-3.5*k); const ipx=pad+ctx.measureText('IP:').width+0.5*k;
   ctx.font=`900 ${10.5*k}px ${VC_DISP}`; ctx.fillText(String(S.ip),ipx,bandH-3.5*k);
@@ -2563,7 +2610,7 @@ function vcDrawTall(ctx,S,Wmm,Hmm,showOuts){
 function vcDrawWide(ctx,S,Lmm,Wmm){
   const k=VC_PX, L=Lmm*k, W=Wmm*k, pad=1.6*k, bw=19*k;
   ctx.fillStyle='#fff'; ctx.fillRect(0,0,L,W);
-  vcBand(ctx,S.cols,0,0,bw,W);
+  vcBand(ctx,S.cols,0,0,bw,W); vcWatermark(ctx,bw,0,L-bw,W);
   ctx.fillStyle=inkOn(S.cols[0].c); ctx.textAlign='center';
   ctx.font=`900 ${3.6*k}px ${VC_DISP}`; ctx.fillText('IP:',bw/2,6*k);
   const sz=vcFit(ctx,String(S.ip),s=>`900 ${s}px ${VC_DISP}`,11*k,bw-2*pad,5*k); ctx.fillText(String(S.ip),bw/2,6*k+sz*0.95);
@@ -2576,6 +2623,15 @@ function vcDrawWide(ctx,S,Lmm,Wmm){
   ctx.strokeStyle='#000'; ctx.lineWidth=0.4*k; ctx.strokeRect(0.2*k,0.2*k,L-0.4*k,W-0.4*k);
 }
 // one sticker as a canvas whose height is the tape width
+let VC_LOGO=null;   // the loaded logo image while building the VC-500W export
+function vcLoadLogo(){
+  const lg=state.logo; if(!lg||!lg.src) return Promise.resolve(VC_LOGO=null);
+  return new Promise(r=>{ const im=new Image(); im.onload=()=>r(VC_LOGO={im,op:(lg.opacity||12)/100}); im.onerror=()=>r(VC_LOGO=null); im.src=lg.src; });
+}
+function vcWatermark(ctx,x,y,w,h){   // logo fitted inside the box, faint
+  if(!VC_LOGO) return; const {im,op}=VC_LOGO, m=Math.min(w,h)*0.06, sc=Math.min((w-2*m)/im.width,(h-2*m)/im.height);
+  const iw=im.width*sc, ih=im.height*sc; ctx.save(); ctx.globalAlpha=op; ctx.drawImage(im,x+(w-iw)/2,y+(h-ih)/2,iw,ih); ctx.restore();
+}
 function vcSticker(S,tape,showOuts){
   const c=document.createElement('canvas'), k=VC_PX;
   if(tape>=50){ const Wmm=50, Hmm=78, up=document.createElement('canvas'); up.width=Wmm*k; up.height=Hmm*k; vcDrawTall(up.getContext('2d'),S,Wmm,Hmm,showOuts);
@@ -2593,7 +2649,7 @@ function vcStrip(canvases){   // a rack's stickers end to end, with cut lines be
 }
 const vcPng=cv=>new Promise(r=>cv.toBlob(b=>b.arrayBuffer().then(ab=>r(new Uint8Array(ab))),'image/png'));
 async function buildVcZip(tape){
-  await vcFonts();
+  await vcFonts(); await vcLoadLogo();
   const o=state.stickers||{rack:3,ab:true}, list=stickerOrder(ampAssign().list.filter(a=>a.ip!=null)), cable=ampCables(list);
   const per=Math.max(1,parseInt(o.rack)||3), safe=t=>String(t).replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim();
   const files=[], enc=new TextEncoder(), cvs=[];
@@ -2648,7 +2704,7 @@ btnSaveJson.onclick=()=>offerFile(fileBase()+'.json', JSON.stringify(Object.assi
 const isProject=o=>!!o && typeof o==='object' && !Array.isArray(o) && (o.app==='HANGTAG' || (Array.isArray(o.hangs) && o.project && typeof o.project==='object'));
 function loadProject(o,fileName){
   const s=Object.assign({},o); delete s.app; delete s.fileVersion;
-  state=Object.assign(blankState(),s); rawText=''; renderRaw(); save(); renderAll();
+  const keepLogo=state.logo; state=Object.assign(blankState(),s); if(!state.logo && keepLogo) state.logo=keepLogo; rawText='';   // a project saved without a logo keeps your company logo renderRaw(); save(); renderAll();
   const nb=state.hangs.reduce((a,h)=>a+h.boxes.length,0), nh=state.hangs.filter(h=>h.hidden).length;
   importMsg.innerHTML=`<div class="msg ok">Opened the saved show <b>${esc(state.project.name||fileName||'')}</b>: ${plural(state.hangs.length,'stack','stacks')}, ${plural(nb,'box','boxes')}${nh?`, ${nh} hidden`:''}. Amp numbers, drive capacities and cable colours came with it.</div>`;
 }
