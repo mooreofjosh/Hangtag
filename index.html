@@ -308,7 +308,7 @@
   .subplan{width:100%;height:auto;display:block;margin:4px 0 2px;font-family:var(--body);break-inside:avoid;page-break-inside:avoid}
   .subplan .sp-d{font-weight:800;font-size:17px;fill:#1F2E3B} .subplan .sp-g{font-size:12px;fill:#5E6E7B}
   .subplan .sp-l{font-weight:700;font-size:13px;fill:#1F2E3B} .subplan .sp-m{font-size:11.5px;fill:#5E6E7B}
-  .subplan .sp-n{font-weight:800;font-size:13px} .subplan .sp-c{font-weight:700;font-size:11.5px;letter-spacing:.08em;fill:#1F2E3B}
+  .subplan .sp-n{font-weight:800;font-size:13px} .subplan .sp-a{font-size:10.5px;fill:#1F2E3B} .subplan .sp-c{font-weight:700;font-size:11.5px;letter-spacing:.08em;fill:#1F2E3B}
   .subplan .sp-side{font:800 24px var(--display);fill:#1F2E3B}
   .subplace{break-inside:avoid;page-break-inside:avoid}
   .walks{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
@@ -1954,6 +1954,27 @@ function footprint(h){
   if(h.svWidth>0) return {w:h.svWidth, d:h.svDepth>0?h.svDepth:0.7, est:false};
   const sp=specOf(h.boxes[0].model); return {w:(sp.w||sp.h*1.6)/1000, d:sp.d/1000, est:true};
 }
+// each box of a sub block: the colour of the amp cable feeding it (as on the amp stickers), its amp and channel
+function subBoxes(h,A,cable){
+  return h.boxes.map(b=>{ const a=A.byBox.get(b), ip=a&&a.ip!=null?a.ip:null;
+    const col= ip==null ? {c:'#D5DADF',name:'No amp'} : ampColourFor(ip, cable.get(ip+'|'+h.id+'|'+PORT_OF[boxOut(b)]) || cable.get(ip+'|'+h.id) || 1);
+    return {c:col.c, name:col.name, ip, ch:b.ch?String(b.ch):'', out:OUT_LABEL[boxOut(b)]}; });
+}
+// how many boxes sit side by side in a block, from its footprint (subs often stand on their side, e.g. 4 KS28 = 2.23 m wide)
+function subCols(h,f){
+  const n=h.boxes.length, sp=specOf(h.boxes[0].model); if(n<2 || f.est) return 1;
+  let best=1, err=1e9;
+  for(const s of [sp.w,sp.h,sp.d].filter(v=>v>0)){ const c=f.w/(s/1000), r=Math.round(c);
+    if(r>=1 && r<=n && Math.abs(c-r)<err){ err=Math.abs(c-r); best=r; } }
+  return err<0.25 ? best : 1;
+}
+// one short line naming the amps feeding a block: "IP 127 · CA-COM", "IP 127 · NL4 A+B"
+function subAmpLine(bx){
+  const seen=new Map(); bx.forEach(x=>{ if(x.ip==null) return; if(!seen.has(x.ip)) seen.set(x.ip,new Set()); seen.get(x.ip).add(x.out); });
+  if(!seen.size) return 'No amp set';
+  const o=outs=>{ const a=[...outs], nl=a.filter(v=>v!=='CA-COM').map(v=>v.slice(4)).sort(); return [...(a.includes('CA-COM')?['CA-COM']:[]), ...(nl.length?['NL4 '+nl.join('+')]:[])].join(' + '); };
+  return [...seen.entries()].map(([ip,outs])=>`IP ${ip} · ${o(outs)}`).join(' / ');
+}
 // plan view of a line of ground subs with the walk-out measurements; +X (the L side) on the left, as named
 function subPlanSvg(hs, sides, steps, names){
   const W=1000, r2=v=>Math.round(v*100)/100;
@@ -1962,10 +1983,11 @@ function subPlanSvg(hs, sides, steps, names){
   const k=(W/2-24)/maxX, sx=X=>W/2-X*k;
   const my=hs.reduce((a,h)=>a+(h.posY||0),0)/hs.length;
   const D1=62, D2=40, blockTop=96;
-  const bd=h=>Math.max(16,fp.get(h).d*k), byc=h=>blockTop+28+((h.posY||0)-my)*k;
+  const A=ampAssign(), cable=ampCables(A.list);
+  const lay=new Map(hs.map(h=>{ const f=fp.get(h), cols=subCols(h,f), rows=Math.ceil(h.boxes.length/cols), rh=Math.max(22,f.d*k); return [h,{cols,rows,rh,bx:subBoxes(h,A,cable)}]; }));
+  const bd=h=>{ const L=lay.get(h); return L.rows>1 ? L.rows*L.rh : Math.max(22,fp.get(h).d*k); }, byc=h=>blockTop+bd(h)/2+8+((h.posY||0)-my)*k;
   let g='', dims='', labs='';
-  // centre line
-  g+=`<line x1="${W/2}" y1="14" x2="${W/2}" y2="226" stroke="#1F2E3B" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${W/2}" y="242" text-anchor="middle" class="sp-c">CENTRE OF STAGE</text>`;
+  let maxLy=0;
   sides.forEach((list,si)=>{
     if(!list.length) return;
     const sgn=list[0].posX>0?-1:1;
@@ -1985,13 +2007,20 @@ function subPlanSvg(hs, sides, steps, names){
   // blocks and names (staggered when neighbours are close)
   const order=[...hs].sort((a,b)=>sx(a.posX)-sx(b.posX)); let lastX=-1e9, row=0;
   order.forEach(h=>{
-    const t=tapeOf(h), f=fp.get(h), w=Math.max(10,f.w*k), d=bd(h), x=sx(h.posX), y=byc(h);
-    g+=`<rect x="${x-w/2}" y="${y-d/2}" width="${w}" height="${d}" rx="3" fill="${t.c}" stroke="#1F2E3B" stroke-width="1.5"/><text x="${x}" y="${y+4}" text-anchor="middle" class="sp-n" fill="${inkOn(t.c)}">${h.boxes.length}</text>`;
+    const f=fp.get(h), L=lay.get(h), d=bd(h), x=sx(h.posX), y=byc(h);
+    const w=Math.max(L.cols*20, f.w*k), cw=w/L.cols, ch=d/L.rows, x0=x-w/2, y0=y-d/2;
+    // every box in the block, in its amp colour, with its amp channel (box 1 top left)
+    L.bx.forEach((b,i)=>{ const cx=x0+(i%L.cols)*cw, cy=y0+Math.floor(i/L.cols)*ch;
+      g+=`<rect x="${cx+0.75}" y="${cy+0.75}" width="${cw-1.5}" height="${ch-1.5}" rx="2" fill="${b.c}" stroke="#1F2E3B" stroke-width="1"><title>${esc(h.name)} box ${i+1}${b.ip!=null?` · IP ${b.ip} ${esc(b.name)} · ${b.out}`:''}${b.ch?` · channel ${b.ch}`:''}</title></rect>`;
+      if(b.ch) g+=`<text x="${cx+cw/2}" y="${cy+ch/2+4.5}" text-anchor="middle" class="sp-n" fill="${inkOn(b.c)}">${esc(b.ch)}</text>`; });
+    g+=`<rect x="${x0}" y="${y0}" width="${w}" height="${d}" rx="3" fill="none" stroke="#1F2E3B" stroke-width="2"/>`;
     row = (x-lastX<110) ? 1-row : 0; lastX=x;
-    const ly=y+d/2+20+row*32;
-    labs+=`<line x1="${x}" y1="${y+d/2}" x2="${x}" y2="${ly-14}" stroke="#8A97A3" stroke-width="1"/><text x="${x}" y="${ly}" text-anchor="middle" class="sp-l">${esc(h.name)}</text><text x="${x}" y="${ly+15}" text-anchor="middle" class="sp-m">${h.boxes.length}× ${esc(h.boxes[0].model)}</text>`;
+    const ly=y+d/2+20+row*44; maxLy=Math.max(maxLy,ly);
+    labs+=`<line x1="${x}" y1="${y+d/2}" x2="${x}" y2="${ly-14}" stroke="#8A97A3" stroke-width="1"/><text x="${x}" y="${ly}" text-anchor="middle" class="sp-l">${esc(h.name)}</text><text x="${x}" y="${ly+15}" text-anchor="middle" class="sp-m">${h.boxes.length}× ${esc(h.boxes[0].model)}</text><text x="${x}" y="${ly+29}" text-anchor="middle" class="sp-a">${esc(subAmpLine(L.bx))}</text>`;
   });
-  return `<svg class="subplan" viewBox="0 0 ${W} 250" role="img" aria-label="Sub placement plan"><defs><marker id="spA" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M6 0 L6 12 M2.5 9.5 L9.5 2.5" stroke="#1F2E3B" stroke-width="1.6" fill="none"/></marker></defs>${g}${dims}${labs}</svg>`;
+  const H=Math.max(250, maxLy+62);
+  g=`<line x1="${W/2}" y1="14" x2="${W/2}" y2="${H-24}" stroke="#1F2E3B" stroke-width="1.5" stroke-dasharray="6 5"/><text x="${W/2}" y="${H-8}" text-anchor="middle" class="sp-c">CENTRE OF STAGE</text>`+g;
+  return `<svg class="subplan" viewBox="0 0 ${W} ${H}" role="img" aria-label="Sub placement plan"><defs><marker id="spA" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M6 0 L6 12 M2.5 9.5 L9.5 2.5" stroke="#1F2E3B" stroke-width="1.6" fill="none"/></marker></defs>${g}${dims}${labs}</svg>`;
 }
 // sub placement per group of ground subs in a line: each side walked out from the centre of the stage
 function subPlans(){
@@ -2012,7 +2041,7 @@ function subPlans(){
   }
   return {plans, skipped, many:G.length>1};
 }
-const SUB_NOTE='Seen from above. Distances are centre to centre: from the centre of the stage to the centre of the first block, then from each block’s centre to the next. The small figure under each distance is the gap between the boxes, as a check (≈ where the block size is the HANGTAG default rather than from Soundvision).';
+const SUB_NOTE='Seen from above. Each block shows its subs (box 1 first) in the colour of the amp cable feeding them, as on the amp stickers, with each sub’s amp channel. Distances are centre to centre: from the centre of the stage to the centre of the first block, then from each block’s centre to the next. The small figure under each distance is the gap between the boxes, as a check (≈ where the block size is the HANGTAG default rather than from Soundvision).';
 const subSkipNote=sk=>sk.length?` ${sk.join(', ')} ${sk.length>1?'aren’t':'isn’t'} in a line across the stage, so ${sk.length>1?'they’re':'it’s'} not included.`:'';
 function subSpacingHtml(){
   const {plans,skipped,many}=subPlans(); if(!plans.length) return '';
@@ -2024,6 +2053,7 @@ function subSpacingHtml(){
 // a dark centre-of-stage column, and the walk-out distances between them
 function buildSubGrid(){
   const {plans,skipped}=subPlans(); if(!plans.length) return null;
+  const SA=ampAssign(), SC=ampCables(SA.list);
   const cells={}, merges=[], rowHt={}; let R=0, nCols=1;
   const put=(r,c,v,st)=>{ cells[r+','+c]={v:v==null?'':v, st:Object.assign({},st||{})}; nCols=Math.max(nCols,c+1); };
   const p=state.project;
@@ -2041,11 +2071,12 @@ function buildSubGrid(){
     const rs=top+1, rd=top+2, rb=top+3, ri=top+4;
     if(L.length) put(rs,0,P.names[0],{bold:1,size:12});
     if(Rr.length) put(rs,seq.length-1,P.names[1],{bold:1,size:12,align:'right'});
-    rowHt[rd]=20; rowHt[rb]=34; rowHt[ri]=18;
+    rowHt[rd]=20; rowHt[rb]=34; rowHt[ri]=18; rowHt[ri+1]=18;
     seq.forEach((x,c)=>{
-      if(x.k==='b'){ const t=tapeOf(x.h), f=footprint(x.h);
+      if(x.k==='b'){ const bx=subBoxes(x.h,SA,SC), t=bx[0]||{c:'#D5DADF'};
         put(rb,c,x.h.name,{bold:1,size:11,fill:t.c,color:inkOn(t.c),align:'center',bl:'medium',br:'medium',bt:'medium',bb:'medium'});
-        put(ri,c,`${x.h.boxes.length}× ${x.h.boxes[0].model}`,{small:1,color:'#5E6E7B',align:'center'}); }
+        put(ri,c,`${x.h.boxes.length}× ${x.h.boxes[0].model}${bx.some(b=>b.ch)?' · Ch '+bx.map(b=>b.ch||'–').join(' '):''}`,{small:1,color:'#5E6E7B',align:'center'});
+        put(ri+1,c,subAmpLine(bx),{small:1,align:'center'}); }
       else if(x.k==='d'){
         put(rd,c,`◄ ${x.s.d} m ►`,{bold:1,size:12,align:'center',bb:'thin'});
         put(ri,c,`gap ${x.s.est?'≈':''}${x.s.gap} m`,{small:1,color:'#5E6E7B',align:'center'}); }
@@ -2054,7 +2085,7 @@ function buildSubGrid(){
         put(rb,c,on.length?on.map(h=>h.name).join(', '):'CENTRE',{bold:1,size:on.length?11:9,fill:on.length?tapeOf(on[0]).c:'#1F2E3B',color:on.length?inkOn(tapeOf(on[0]).c):'#FFFFFF',align:'center'});
         put(rs,c,'Centre of stage',{small:1,bold:1,align:'center'}); }
     });
-    R=ri+3;
+    R=ri+4;
   }
   // the note on short lines, so it doesn't stretch the printed width
   const words=(SUB_NOTE+subSkipNote(skipped)).split(' '); let line='';
