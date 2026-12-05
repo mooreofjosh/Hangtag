@@ -245,8 +245,8 @@
   .logo-prev{width:150px;height:96px;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;background:#fff;overflow:hidden;position:relative}
   .logo-prev img{max-width:88%;max-height:88%}
   .logo-op input{vertical-align:middle;width:140px}
-  .stk-strip{--w:45mm;--h:70mm;display:inline-block;vertical-align:top;margin:0 6mm 6mm 0;font-size:12px;line-height:1.3;width:var(--w);border:.4mm solid #000;background:#fff;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
-  .stk-sheet.size-s .stk-strip{--w:38mm;--h:58mm} .stk-sheet.size-l .stk-strip{--w:60mm;--h:82mm}
+  .stk-strip{--w:45mm;--h:90mm;display:inline-block;vertical-align:top;margin:0 6mm 6mm 0;font-size:12px;line-height:1.3;width:var(--w);border:.4mm solid #000;background:#fff;break-inside:avoid;page-break-inside:avoid;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stk-sheet.size-s .stk-strip{--w:38mm} .stk-sheet.size-l .stk-strip{--w:60mm}   /* every size is 90 mm tall: one amp */
   .stk{height:var(--h);overflow:hidden;display:flex;flex-direction:column;border-bottom:.8mm solid #000;break-inside:avoid;page-break-inside:avoid}
   .stk:last-of-type{border-bottom:0}
   .stk-band{background:var(--tape);color:var(--tape-ink);font:900 calc(var(--w)*.13)/1.05 var(--display);padding:1.6mm 2mm;text-transform:none;word-break:break-word}
@@ -575,7 +575,7 @@
       <b class="small">Brother VC-500W</b>
       <label class="f">Tape<select id="vcTape"><option value="50">50 mm (CZ-1005): full sticker</option><option value="25">25 mm (CZ-1004): compact</option></select></label>
       <button class="btn" id="btnVc" title="Downloads one image of every amp's sticker end to end, ready to print from Brother's app">Export for VC-500W</button>
-      <span class="small muted" style="max-width:62ch">One full-colour image of every amp’s sticker end to end, in rack order, exactly the tape width high, with dashed cut lines between stickers and a gap between racks. Print it from Brother’s Color Label Editor app (phone or tablet) or P-touch Editor (computer) as an image label at full tape height.</span>
+      <span class="small muted" style="max-width:62ch">One full-colour image of every amp’s sticker end to end, in rack order, exactly the tape width high, each sticker exactly 90 mm long (one amp high), a rack’s stickers touching, and a dashed cut line only between racks. Print it from Brother’s Color Label Editor app (phone or tablet) or P-touch Editor (computer) as an image label at full tape height.</span>
       <button class="btn small" id="btnStkOrderReset" title="Put the stickers back in amp number order">Reset order</button>
       <span class="small muted" style="max-width:52ch">One strip per rack, one section per amp, in amp number order. Stick each strip on the rack door beside its amps.</span>
     </div>
@@ -2595,7 +2595,7 @@ document.getElementById('ampTotals').addEventListener('change',e=>{
 // ---------- Brother VC-500W: amp stickers as images sized for the tape ----------
 // The VC-500W prints full colour on continuous rolls (9–50 mm wide). Each sticker is drawn at about 300 dpi with the
 // tape width as the image height, so Brother's apps print it full size: 50 mm tape = the full sticker turned on its
-// side (78 mm long), 25 mm tape = a compact sticker that reads along the tape (64 mm long).
+// side, 25 mm tape = a compact sticker that reads along the tape. Either way each sticker is exactly VC_LEN mm long: one amp's height.
 const VC_PX=12;   // pixels per mm (≈305 dpi)
 // amp channel(s) of some boxes of a stack, for the stickers: "Ch 2", or "Ch 1, 2, –" when they differ ('' if none set)
 function chTxt(h,pos){
@@ -2682,11 +2682,12 @@ function vcWatermark(ctx,x,y,w,h,alignR){   // logo fitted inside the box, sitti
   if(!VC_LOGO) return; const {im,op}=VC_LOGO, sc=Math.min(w/im.width,h/im.height);
   const iw=im.width*sc, ih=im.height*sc; ctx.save(); ctx.globalAlpha=op; ctx.drawImage(im,alignR?x+w-iw:x+(w-iw)/2,y+h-ih,iw,ih); ctx.restore();
 }
+const VC_LEN=90;   // mm along the tape for each amp: the height of one amp, never more or less
 function vcSticker(S,tape,showOuts){
   const c=document.createElement('canvas'), k=VC_PX;
-  if(tape>=50){ const Wmm=50, Hmm=78, up=document.createElement('canvas'); up.width=Wmm*k; up.height=Hmm*k; vcDrawTall(up.getContext('2d'),S,Wmm,Hmm,showOuts);
+  if(tape>=50){ const Wmm=50, Hmm=VC_LEN, up=document.createElement('canvas'); up.width=Wmm*k; up.height=Hmm*k; vcDrawTall(up.getContext('2d'),S,Wmm,Hmm,showOuts);
     c.width=Hmm*k; c.height=Wmm*k; const x=c.getContext('2d'); x.translate(0,c.height); x.rotate(-Math.PI/2); x.drawImage(up,0,0); }   // turned so the tape width is the sticker width
-  else { c.width=64*k; c.height=25*k; vcDrawWide(c.getContext('2d'),S,64,25); }
+  else { c.width=VC_LEN*k; c.height=25*k; vcDrawWide(c.getContext('2d'),S,VC_LEN,25); }
   return c;
 }
 function vcStrip(canvases){   // a rack's stickers end to end, with cut lines between
@@ -2698,23 +2699,24 @@ function vcStrip(canvases){   // a rack's stickers end to end, with cut lines be
   return c;
 }
 const vcPng=cv=>new Promise(r=>cv.toBlob(b=>b.arrayBuffer().then(ab=>r(new Uint8Array(ab))),'image/png'));
-// every amp's sticker on one long label image, in rack order, with dashed cut lines between and a gap between racks.
+// every amp's sticker on one long label image, in rack order: a rack's stickers butt up to each other (one per amp,
+// each exactly VC_LEN mm), with a dashed cut line and gap only between racks.
 // Very long shows are drawn at a lower resolution so the image stays within what browsers can make (about 30,000 px).
 async function buildVcImage(tape){
   await vcFonts(); await vcLoadLogo();
   const o=state.stickers||{rack:3,ab:true}, list=stickerOrder(ampAssign().list.filter(a=>a.ip!=null)), cable=ampCables(list);
   const per=Math.max(1,parseInt(o.rack)||3), k=VC_PX;
   const cvs=list.map(a=>vcSticker(stickerInfo(a,cable),tape,o.ab!==false));
-  const gap=3*k, rackGap=8*k, H=cvs[0].height;
-  const W=cvs.reduce((t,cv,i)=>t+cv.width+(i? (i%per===0?rackGap:gap):0),0);
+  const rackGap=8*k, H=cvs[0].height;
+  const W=cvs.reduce((t,cv,i)=>t+cv.width+(i&&i%per===0?rackGap:0),0);
   const sc=Math.min(1, 30000/W, Math.sqrt(16e6/(W*H)));
   const c=document.createElement('canvas'); c.width=Math.round(W*sc); c.height=Math.round(H*sc);
   const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.scale(sc,sc);
   let px=0;
   cvs.forEach((cv,i)=>{
-    if(i){ const g=i%per===0?rackGap:gap; x.strokeStyle='#999'; x.lineWidth=0.3*k; x.setLineDash([1.2*k,1*k]);
+    if(i && i%per===0){ const g=rackGap; x.strokeStyle='#999'; x.lineWidth=0.3*k; x.setLineDash([1.2*k,1*k]);
       x.beginPath(); x.moveTo(px+g/2,0); x.lineTo(px+g/2,H); x.stroke(); x.setLineDash([]);
-      if(i%per===0){ x.fillStyle='#5E6E7B'; x.font=`700 ${2.4*k}px ${VC_BODY}`; x.save(); x.translate(px+g/2-1*k,H-2*k); x.rotate(-Math.PI/2); x.fillText('Rack '+(i/per+1),0,0); x.restore(); }
+      x.fillStyle='#5E6E7B'; x.font=`700 ${2.4*k}px ${VC_BODY}`; x.save(); x.translate(px+g/2-1*k,H-2*k); x.rotate(-Math.PI/2); x.fillText('Rack '+(i/per+1),0,0); x.restore();
       px+=g; }
     x.drawImage(cv,px,0); px+=cv.width;
   });
@@ -2737,7 +2739,7 @@ Show: ${state.project.name||''}
 Tape: ${tapeTxt}. Load this tape before printing.
 
 Each image is exactly the tape width high, so print it at full height and it comes out at the right size
-(${tape>=50?'50 x 78 mm per sticker, turned on its side: stick it upright on the rack door':'25 x 64 mm per sticker, reading along the tape'}).
+(${tape>=50?'50 x '+VC_LEN+' mm per sticker, turned on its side: stick it upright on the rack door':'25 x '+VC_LEN+' mm per sticker, reading along the tape'}).
 
 "Stickers one per amp": one image per amp, in rack order (01, 02, ...).
 "Stickers one strip per rack": all of a rack's stickers on one label, with dashed cut lines between.
