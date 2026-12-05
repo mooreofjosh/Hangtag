@@ -2064,48 +2064,54 @@ function subSpacingHtml(){
 function buildSubGrid(){
   const {plans,skipped}=subPlans(); if(!plans.length) return null;
   const SA=ampAssign(), SC=ampCables(SA.list);
-  const cells={}, merges=[], rowHt={}; let R=0, nCols=1;
+  const cells={}, merges=[], rowHt={}, widths=[]; let R=0, nCols=1;
   const put=(r,c,v,st)=>{ cells[r+','+c]={v:v==null?'':v, st:Object.assign({},st||{})}; nCols=Math.max(nCols,c+1); };
+  const wide=(c,w)=>{ widths[c]=Math.max(widths[c]||0,w); };
   const p=state.project;
   put(R,0,(p.name||'HANGTAG')+' · Sub placement (ground)',{bold:1,size:14}); rowHt[R]=24; R+=2;
-  const kinds=[];   // column kinds, for widths
+  // laid out like the printout's diagram: each block is a row of its subs (one narrow column each, in the colour of
+  // the amp cable feeding it, with its amp channel), the name, model and amp underneath; distances and gaps above
   for(const P of plans){
-    // left to right: outermost L … L1, centre, R1 … outermost R; a distance column between neighbours
     const seq=[]; const L=P.sides[0], Rr=P.sides[1];
     for(let j=L.length-1;j>=0;j--){ seq.push({k:'b',h:L[j]}); seq.push({k:'d',s:P.steps[0][j]}); }
     seq.push({k:'c'});
     Rr.forEach((h,j)=>{ seq.push({k:'d',s:P.steps[1][j]}); seq.push({k:'b',h}); });
-    seq.forEach((x,c)=>{ if(!kinds[c] || x.k==='b') kinds[c]=x.k==='c'&&kinds[c]==='b'?'b':x.k; });
-    const top=R;
+    const top=R, rs=top+1, rd=top+2, rg=top+3, rb=top+4, rn=top+5, rm=top+6, ra=top+7;
     put(top,0,P.name,{bold:1,size:12}); rowHt[top]=20;
-    // a row per sub under each block's name: the sub in its amp colour, with its amp channel
-    const nSub=Math.max(...P.hs.map(h=>h.boxes.length));
-    const rs=top+1, rd=top+2, rb=top+3, ri=top+4+nSub;
-    if(L.length) put(rs,0,P.names[0],{bold:1,size:12});
-    if(Rr.length) put(rs,seq.length-1,P.names[1],{bold:1,size:12,align:'right'});
-    rowHt[rd]=20; rowHt[rb]=26; rowHt[ri]=18; rowHt[ri+1]=18; for(let i=0;i<nSub;i++) rowHt[rb+1+i]=20;
-    seq.forEach((x,c)=>{
-      if(x.k==='b'){ const bx=subBoxes(x.h,SA,SC);
-        put(rb,c,x.h.name,{bold:1,size:11,align:'center',bl:'medium',br:'medium',bt:'medium',bb:'thin'});
-        bx.forEach((b,i)=>put(rb+1+i,c,`${x.h.boxes[i].model} ${i+1} · Ch ${b.ch||'–'}`,{bold:1,size:11,fill:b.c,color:inkOn(b.c),align:'center',bl:'medium',br:'medium',bt:'thin',bb:i===bx.length-1?'medium':'thin'}));
-        put(ri,c,`${x.h.boxes.length}× ${x.h.boxes[0].model}`,{small:1,color:'#5E6E7B',align:'center'});
-        put(ri+1,c,subAmpLine(bx),{small:1,align:'center'}); }
-      else if(x.k==='d'){
+    rowHt[rs]=20; rowHt[rd]=20; rowHt[rg]=16; rowHt[rb]=28; rowHt[rn]=18; rowHt[rm]=15; rowHt[ra]=15;
+    let c=0, lastC=0;
+    seq.forEach(x=>{
+      if(x.k==='b'){
+        const bx=subBoxes(x.h,SA,SC), n=bx.length, cw=Math.max(4.5,Math.ceil(15/n*10)/10), c0=c, c1=c+n-1;
+        bx.forEach((b,i)=>{ wide(c+i,cw);
+          put(rb,c+i,b.ch||'',{bold:1,size:12,fill:b.c,color:inkOn(b.c),align:'center',bt:'medium',bb:'medium',bl:i?'thin':'medium',br:i===n-1?'medium':'thin'}); });
+        const span=(r,v,st)=>{ put(r,c0,v,st); for(let k=c0+1;k<=c1;k++) put(r,k,'',{}); if(c1>c0) merges.push([r,c0,r,c1]); };
+        span(rn,x.h.name,{bold:1,size:11,align:'center'});
+        span(rm,`${n}× ${x.h.boxes[0].model}`,{small:1,color:'#5E6E7B',align:'center'});
+        span(ra,subAmpLine(bx),{small:1,align:'center'});
+        c+=n;
+      } else if(x.k==='d'){ wide(c,12);
         put(rd,c,`◄ ${x.s.d} m ►`,{bold:1,size:12,align:'center',bb:'thin'});
-        put(ri,c,`gap ${x.s.est?'≈':''}${x.s.gap} m`,{small:1,color:'#5E6E7B',align:'center'}); }
-      else { const on=P.onCentre;
-        for(let r=rd;r<=ri;r++) put(r,c,'',{fill:on.length?tapeOf(on[0]).c:'#1F2E3B'});
-        put(rb,c,on.length?on.map(h=>h.name).join(', '):'CENTRE',{bold:1,size:on.length?11:9,fill:on.length?tapeOf(on[0]).c:'#1F2E3B',color:on.length?inkOn(tapeOf(on[0]).c):'#FFFFFF',align:'center'});
-        put(rs,c,'Centre of stage',{small:1,bold:1,align:'center'}); }
+        put(rg,c,`gap ${x.s.est?'≈':''}${x.s.gap} m`,{small:1,color:'#5E6E7B',align:'center'});
+        c++;
+      } else { wide(c,11); const on=P.onCentre, f=on.length?tapeOf(on[0]).c:'#1F2E3B';
+        for(let r=rd;r<=ra;r++) put(r,c,'',{fill:f});
+        put(rb,c,on.length?on.map(h=>h.name).join(', '):'CENTRE',{bold:1,size:on.length?11:9,fill:f,color:inkOn(f),align:'center'});
+        put(rs,c,'Centre of stage',{small:1,bold:1,align:'center'});
+        c++;
+      }
+      lastC=c-1;
     });
-    R=ri+4;
+    if(L.length) put(rs,0,P.names[0],{bold:1,size:12});
+    if(Rr.length) put(rs,lastC,P.names[1],{bold:1,size:12,align:'right'});
+    R=ra+3;
   }
   // the note on short lines, so it doesn't stretch the printed width
+  for(let i=0;i<nCols;i++) if(!widths[i]) widths[i]=10;
   const words=(SUB_NOTE+subSkipNote(skipped)).split(' '); let line='';
-  const maxC=Math.max(60,Math.round(kinds.reduce((t,k)=>t+(k==='b'?16:k==='c'?11:12),0)*1.1));
+  const maxC=Math.max(60,Math.round(widths.reduce((t,w)=>t+w,0)*1.1));
   for(const w of words){ if((line+' '+w).length>maxC && line){ put(R++,0,line,{small:1,color:'#5E6E7B'}); line=w; } else line=line?line+' '+w:w; }
   if(line) put(R++,0,line,{small:1,color:'#5E6E7B'});
-  const widths=[]; for(let c=0;c<nCols;c++) widths.push(kinds[c]==='b'?16:kinds[c]==='c'?11:12);
   return {cells,merges,nRows:R,nCols,widths,rowHt};
 }
 // which stacks go on the exported hang sheet: everything shown, minus the ones unticked (kept by id)
