@@ -311,7 +311,7 @@
   .subplan{width:100%;height:auto;display:block;margin:4px 0 2px;font-family:var(--body);break-inside:avoid;page-break-inside:avoid}
   .subplan .sp-d{font-weight:800;font-size:17px;fill:#1F2E3B} .subplan .sp-g{font-size:12px;fill:#5E6E7B}
   .subplan .sp-l{font-weight:700;font-size:13px;fill:#1F2E3B} .subplan .sp-m{font-size:11.5px;fill:#5E6E7B}
-  .subplan .sp-n{font-weight:800;font-size:13px} .subplan .sp-a{font-size:10.5px;fill:#1F2E3B} .subplan .sp-c{font-weight:700;font-size:11.5px;letter-spacing:.08em;fill:#1F2E3B}
+  .subplan .sp-n{font-weight:800;font-size:13px} .subplan .sp-card{font-weight:800;font-size:11.5px} .subplan .sp-a{font-size:10.5px;fill:#1F2E3B} .subplan .sp-c{font-weight:700;font-size:11.5px;letter-spacing:.08em;fill:#1F2E3B}
   .subplan .sp-side{font:800 24px var(--display);fill:#1F2E3B}
   .subplace{break-inside:avoid;page-break-inside:avoid}
   .walks{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
@@ -1968,7 +1968,7 @@ function footprint(h){
 function subBoxes(h,A,cable){
   return h.boxes.map(b=>{ const a=A.byBox.get(b), ip=a&&a.ip!=null?a.ip:null;
     const col= ip==null ? {c:'#D5DADF',name:'No amp'} : ampColourFor(ip, cable.get(ip+'|'+h.id+'|'+PORT_OF[boxOut(b)]) || cable.get(ip+'|'+h.id) || 1);
-    return {c:col.c, name:col.name, ip, ch:b.ch?String(b.ch):'', out:OUT_LABEL[boxOut(b)]}; });
+    return {c:col.c, name:col.name, ip, ch:b.ch?String(b.ch):'', out:OUT_LABEL[boxOut(b)], card:!!b.cardioid}; });
 }
 // how many boxes sit side by side in a block, from its footprint (subs often stand on their side, e.g. 4 KS28 = 2.23 m wide)
 function subCols(h,f){
@@ -2021,8 +2021,11 @@ function subPlanSvg(hs, sides, steps, names){
     const w=Math.max(L.cols*20, f.w*k), cw=w/L.cols, ch=d/L.rows, x0=x-w/2, y0=y-d/2;
     // every box in the block, in its amp colour, with its amp channel (box 1 top left)
     L.bx.forEach((b,i)=>{ const cx=x0+(i%L.cols)*cw, cy=y0+Math.floor(i/L.cols)*ch;
-      g+=`<rect x="${cx+0.75}" y="${cy+0.75}" width="${cw-1.5}" height="${ch-1.5}" rx="2" fill="${b.c}" stroke="#1F2E3B" stroke-width="1"><title>${esc(h.name)} box ${i+1}${b.ip!=null?` · IP ${b.ip} ${esc(b.name)} · ${b.out}`:''}${b.ch?` · channel ${b.ch}`:''}</title></rect>`;
-      if(b.ch) g+=`<text x="${cx+cw/2}" y="${cy+ch/2+4.5}" text-anchor="middle" class="sp-n" fill="${inkOn(b.c)}">${esc(b.ch)}</text>`; });
+      g+=`<rect x="${cx+0.75}" y="${cy+0.75}" width="${cw-1.5}" height="${ch-1.5}" rx="2" fill="${b.c}" stroke="#1F2E3B" stroke-width="1"><title>${esc(h.name)} box ${i+1}${b.ip!=null?` · IP ${b.ip} ${esc(b.name)} · ${b.out}`:''}${b.ch?` · channel ${b.ch}`:''}${b.card?' · cardioid: faces the back':''}</title></rect>`;
+      const ink=inkOn(b.c);
+      if(b.ch) g+=`<text x="${cx+cw/2}" y="${cy+ch/2+4.5}" text-anchor="middle" class="sp-n" fill="${ink}">${esc(b.ch)}</text>`;
+      if(b.card)   // cardioid sub: a C badge just above it
+        g+=`<circle cx="${cx+cw/2}" cy="${cy-9}" r="8.5" fill="#fff" stroke="#1F2E3B" stroke-width="1.4"/><text x="${cx+cw/2}" y="${cy-5}" text-anchor="middle" class="sp-card" fill="#1F2E3B">C</text>`; });
     g+=`<rect x="${x0}" y="${y0}" width="${w}" height="${d}" rx="3" fill="none" stroke="#1F2E3B" stroke-width="2"/>`;
     row = (x-lastX<110) ? 1-row : 0; lastX=x;
     const ly=y+d/2+20+row*44; maxLy=Math.max(maxLy,ly);
@@ -2051,7 +2054,7 @@ function subPlans(){
   }
   return {plans, skipped, many:G.length>1};
 }
-const SUB_NOTE='Seen from above. Each block shows its subs (box 1 first) in the colour of the amp cable feeding them, as on the amp stickers, with each sub’s amp channel. Distances are centre to centre: from the centre of the stage to the centre of the first block, then from each block’s centre to the next. The small figure under each distance is the gap between the boxes, as a check (≈ where the block size is the HANGTAG default rather than from Soundvision).';
+const SUB_NOTE='Seen from above. Each block shows its subs (box 1 first) in the colour of the amp cable feeding them, as on the amp stickers, with each sub’s amp channel. A sub marked C is cardioid, turned round to face the back. Distances are centre to centre: from the centre of the stage to the centre of the first block, then from each block’s centre to the next. The small figure under each distance is the gap between the boxes, as a check (≈ where the block size is the HANGTAG default rather than from Soundvision).';
 const subSkipNote=sk=>sk.length?` ${sk.join(', ')} ${sk.length>1?'aren’t':'isn’t'} in a line across the stage, so ${sk.length>1?'they’re':'it’s'} not included.`:'';
 function subSpacingHtml(){
   const {plans,skipped,many}=subPlans(); if(!plans.length) return '';
@@ -2090,7 +2093,7 @@ function buildSubGrid(){
       if(x.k==='b'){
         const bx=subBoxes(x.h,SA,SC), n=x.n;
         bx.forEach((b,j)=>{ const a=x.c0+2*j;
-          span(rb,a,a+1,b.ch||'',{bold:1,size:12,fill:b.c,color:inkOn(b.c),align:'center'},{fill:b.c,bt:'medium',bb:'medium',bl:j?'thin':'medium',br:j===n-1?'medium':'thin'}); });
+          span(rb,a,a+1,b.card?(b.ch?b.ch+' C':'C'):(b.ch||''),{bold:1,size:b.card?11:12,fill:b.c,color:inkOn(b.c),align:'center'},{fill:b.c,bt:'medium',bb:'medium',bl:j?'thin':'medium',br:j===n-1?'medium':'thin'}); });
         span(rn,x.c0,x.c1,x.h.name,{bold:1,size:11,align:'center'});
         span(rm,x.c0,x.c1,`${n}× ${x.h.boxes[0].model}`,{small:1,color:'#5E6E7B',align:'center'});
         span(ra,x.c0,x.c1,subAmpLine(bx),{small:1,align:'center'});
