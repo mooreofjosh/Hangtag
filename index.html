@@ -239,7 +239,7 @@
   .stk-sheet{display:block;font-size:0;line-height:0}
   .stk-main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
   .stk-main > :not(.stk-wm){position:relative;z-index:1}
-  .stk-wm{position:absolute;inset:1.5mm;z-index:0;background:var(--wm) center/contain no-repeat;opacity:var(--wmo,.12);pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  .stk-wm{position:absolute;left:2mm;right:2mm;bottom:1.2mm;height:calc(var(--h)*.13);z-index:0;background:var(--wm) center bottom/contain no-repeat;opacity:var(--wmo,.12);pointer-events:none;-webkit-print-color-adjust:exact;print-color-adjust:exact}
   .stk-ab > div.unused{opacity:.85}
   .logo-row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
   .logo-prev{width:150px;height:96px;border:1px solid var(--line);border-radius:10px;display:flex;align-items:center;justify-content:center;background:#fff;overflow:hidden;position:relative}
@@ -422,7 +422,7 @@
 
   <div class="panel">
     <h2>Company logo</h2>
-    <p class="small muted" style="margin-top:-4px">Printed faintly behind every amp sticker as a watermark (also in the VC-500W export). PNG with a transparent background works best. Kept with the show and in saved projects.</p>
+    <p class="small muted" style="margin-top:-4px">Printed faintly along the bottom of every amp sticker as a watermark (also in the VC-500W export). PNG with a transparent background works best. Kept with the show and in saved projects.</p>
     <div class="logo-row">
       <div class="logo-prev" id="logoPrev"><span class="muted small">No logo</span></div>
       <div class="row" style="align-items:center">
@@ -2578,7 +2578,7 @@ function vcBand(ctx,cols,x,y,w,h){ cols.forEach((c,i)=>{ ctx.fillStyle=c.c; ctx.
 function vcDrawTall(ctx,S,Wmm,Hmm,showOuts){
   const k=VC_PX, W=Wmm*k, H=Hmm*k, pad=2*k;
   ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H);
-  const bandH=14*k; vcBand(ctx,S.cols,0,0,W,bandH); vcWatermark(ctx,0,bandH,W,H-bandH);
+  const bandH=14*k; vcBand(ctx,S.cols,0,0,W,bandH); vcWatermark(ctx,2*k,H-1.4*k-H*0.13,W-4*k,H*0.13);
   const ink=inkOn(S.cols[0].c); ctx.fillStyle=ink; ctx.textBaseline='alphabetic';
   ctx.font=`900 ${5*k}px ${VC_DISP}`; ctx.fillText('IP:',pad,bandH-3.5*k); const ipx=pad+ctx.measureText('IP:').width+0.5*k;
   ctx.font=`900 ${10.5*k}px ${VC_DISP}`; ctx.fillText(String(S.ip),ipx,bandH-3.5*k);
@@ -2610,7 +2610,7 @@ function vcDrawTall(ctx,S,Wmm,Hmm,showOuts){
 function vcDrawWide(ctx,S,Lmm,Wmm){
   const k=VC_PX, L=Lmm*k, W=Wmm*k, pad=1.6*k, bw=19*k;
   ctx.fillStyle='#fff'; ctx.fillRect(0,0,L,W);
-  vcBand(ctx,S.cols,0,0,bw,W); vcWatermark(ctx,bw,0,L-bw,W);
+  vcBand(ctx,S.cols,0,0,bw,W); vcWatermark(ctx,L-26*k,W-1.2*k-6*k,24.5*k,6*k,true);
   ctx.fillStyle=inkOn(S.cols[0].c); ctx.textAlign='center';
   ctx.font=`900 ${3.6*k}px ${VC_DISP}`; ctx.fillText('IP:',bw/2,6*k);
   const sz=vcFit(ctx,String(S.ip),s=>`900 ${s}px ${VC_DISP}`,11*k,bw-2*pad,5*k); ctx.fillText(String(S.ip),bw/2,6*k+sz*0.95);
@@ -2628,9 +2628,9 @@ function vcLoadLogo(){
   const lg=state.logo; if(!lg||!lg.src) return Promise.resolve(VC_LOGO=null);
   return new Promise(r=>{ const im=new Image(); im.onload=()=>r(VC_LOGO={im,op:(lg.opacity||12)/100}); im.onerror=()=>r(VC_LOGO=null); im.src=lg.src; });
 }
-function vcWatermark(ctx,x,y,w,h){   // logo fitted inside the box, faint
-  if(!VC_LOGO) return; const {im,op}=VC_LOGO, m=Math.min(w,h)*0.06, sc=Math.min((w-2*m)/im.width,(h-2*m)/im.height);
-  const iw=im.width*sc, ih=im.height*sc; ctx.save(); ctx.globalAlpha=op; ctx.drawImage(im,x+(w-iw)/2,y+(h-ih)/2,iw,ih); ctx.restore();
+function vcWatermark(ctx,x,y,w,h,alignR){   // logo fitted inside the box, sitting on its bottom edge, faint
+  if(!VC_LOGO) return; const {im,op}=VC_LOGO, sc=Math.min(w/im.width,h/im.height);
+  const iw=im.width*sc, ih=im.height*sc; ctx.save(); ctx.globalAlpha=op; ctx.drawImage(im,alignR?x+w-iw:x+(w-iw)/2,y+h-ih,iw,ih); ctx.restore();
 }
 function vcSticker(S,tape,showOuts){
   const c=document.createElement('canvas'), k=VC_PX;
