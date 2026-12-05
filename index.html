@@ -574,8 +574,8 @@
     <div class="row no-print vc-row">
       <b class="small">Brother VC-500W</b>
       <label class="f">Tape<select id="vcTape"><option value="50">50 mm (CZ-1005): full sticker</option><option value="25">25 mm (CZ-1004): compact</option></select></label>
-      <button class="btn" id="btnVc" title="Downloads a .zip of sticker images, ready to print from Brother's app">Export for VC-500W</button>
-      <span class="small muted" style="max-width:62ch">A .zip of full-colour images sized for the tape: one per amp, plus one long strip per rack. Print them from Brother’s Color Label Editor app (phone or tablet) or P-touch Editor (computer) as image labels.</span>
+      <button class="btn" id="btnVc" title="Downloads one image of every amp's sticker end to end, ready to print from Brother's app">Export for VC-500W</button>
+      <span class="small muted" style="max-width:62ch">One full-colour image of every amp’s sticker end to end, in rack order, exactly the tape width high, with dashed cut lines between stickers and a gap between racks. Print it from Brother’s Color Label Editor app (phone or tablet) or P-touch Editor (computer) as an image label at full tape height.</span>
       <button class="btn small" id="btnStkOrderReset" title="Put the stickers back in amp number order">Reset order</button>
       <span class="small muted" style="max-width:52ch">One strip per rack, one section per amp, in amp number order. Stick each strip on the rack door beside its amps.</span>
     </div>
@@ -2698,6 +2698,28 @@ function vcStrip(canvases){   // a rack's stickers end to end, with cut lines be
   return c;
 }
 const vcPng=cv=>new Promise(r=>cv.toBlob(b=>b.arrayBuffer().then(ab=>r(new Uint8Array(ab))),'image/png'));
+// every amp's sticker on one long label image, in rack order, with dashed cut lines between and a gap between racks.
+// Very long shows are drawn at a lower resolution so the image stays within what browsers can make (about 30,000 px).
+async function buildVcImage(tape){
+  await vcFonts(); await vcLoadLogo();
+  const o=state.stickers||{rack:3,ab:true}, list=stickerOrder(ampAssign().list.filter(a=>a.ip!=null)), cable=ampCables(list);
+  const per=Math.max(1,parseInt(o.rack)||3), k=VC_PX;
+  const cvs=list.map(a=>vcSticker(stickerInfo(a,cable),tape,o.ab!==false));
+  const gap=3*k, rackGap=8*k, H=cvs[0].height;
+  const W=cvs.reduce((t,cv,i)=>t+cv.width+(i? (i%per===0?rackGap:gap):0),0);
+  const sc=Math.min(1, 30000/W, Math.sqrt(16e6/(W*H)));
+  const c=document.createElement('canvas'); c.width=Math.round(W*sc); c.height=Math.round(H*sc);
+  const x=c.getContext('2d'); x.fillStyle='#fff'; x.fillRect(0,0,c.width,c.height); x.scale(sc,sc);
+  let px=0;
+  cvs.forEach((cv,i)=>{
+    if(i){ const g=i%per===0?rackGap:gap; x.strokeStyle='#999'; x.lineWidth=0.3*k; x.setLineDash([1.2*k,1*k]);
+      x.beginPath(); x.moveTo(px+g/2,0); x.lineTo(px+g/2,H); x.stroke(); x.setLineDash([]);
+      if(i%per===0){ x.fillStyle='#5E6E7B'; x.font=`700 ${2.4*k}px ${VC_BODY}`; x.save(); x.translate(px+g/2-1*k,H-2*k); x.rotate(-Math.PI/2); x.fillText('Rack '+(i/per+1),0,0); x.restore(); }
+      px+=g; }
+    x.drawImage(cv,px,0); px+=cv.width;
+  });
+  return {png:await vcPng(c), n:list.length, racks:Math.ceil(list.length/per), mm:Math.round(W/k), reduced:sc<1};
+}
 async function buildVcZip(tape){
   await vcFonts(); await vcLoadLogo();
   const o=state.stickers||{rack:3,ab:true}, list=stickerOrder(ampAssign().list.filter(a=>a.ip!=null)), cable=ampCables(list);
@@ -2734,9 +2756,11 @@ Computer: P-touch Editor
 }
 btnVc.onclick=async()=>{
   if(!ampAssign().list.some(a=>a.ip!=null)){ flash('No amps yet. Set drive capacities first.'); return; }
-  const tape=+vcTape.value; btnVc.disabled=true; btnVc.textContent='Making images…';
-  try{ const z=await buildVcZip(tape); await offerFile(fileBase()+' - amp stickers VC-500W '+tape+'mm.zip', z); }
-  catch(e){ flash('Could not make the images: '+(e&&e.message||e)); }
+  const tape=+vcTape.value; btnVc.disabled=true; btnVc.textContent='Making image…';
+  try{ const r=await buildVcImage(tape);
+    if(await offerFile(fileBase()+' - amp stickers VC-500W '+tape+'mm.png', r.png))
+      flash(`One image of all ${r.n} amp stickers (${r.racks} rack${r.racks>1?'s':''}), ${(r.mm/1000).toFixed(2)} m long on ${tape} mm tape.`); }
+  catch(e){ flash('Could not make the image: '+(e&&e.message||e)); }
   btnVc.disabled=false; btnVc.textContent='Export for VC-500W';
 };
 ['stkRack','stkSize','stkAB'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
