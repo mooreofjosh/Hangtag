@@ -1477,14 +1477,14 @@ function renderStickers(){
     const band = `<div class="stk-band" data-amp="${a.ip}" data-defname="${esc(cableColour(cable.get(a.ip+'|'+byH[0].h.id)).name)}" title="Click to change this amp’s colour" style="background:${bg};color:${ink}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${cols.map(c=>esc(c.name)).join(' / ')}</span></div>`;
     const title = byH.map(g=>{ const ns=outs.flatMap(o=>o.parts.filter(pt=>pt.h===g.h).map(pt=>cable.get(a.ip+'|'+g.h.id+'|'+o.port))); return `${esc(g.h.name)}-${ns.join(' & ')}`; }).join(one?'':' · ');
     // outputs: CA-COM, or what goes on NL4 A and B
-    const partTxt=parts=>parts.map(pt=>`<b>${esc(pt.h.name)}-${cable.get(a.ip+'|'+pt.h.id+'|'+(outs.find(o=>o.parts.includes(pt)).port))}</b> · box${pt.pos.length>1?'es':''} ${ranges(pt.pos)}`).join('<br>');
+    const partTxt=parts=>parts.map(pt=>`<b>${esc(pt.h.name)}-${cable.get(a.ip+'|'+pt.h.id+'|'+(outs.find(o=>o.parts.includes(pt)).port))}</b> · box${pt.pos.length>1?'es':''} ${ranges(pt.pos)}${chTxt(pt.h,pt.pos)?` · <b>${chTxt(pt.h,pt.pos)}</b>`:''}`).join('<br>');
     const oC=outs.find(o=>o.port==='CA-COM'), oA=outs.find(o=>o.port==='A'), oB=outs.find(o=>o.port==='B');
     const outHtml = (oC?`<div class="stk-out"><div class="stk-out-lbl">CA-COM</div><div class="stk-out-body">${partTxt(oC.parts)}</div></div>`:'')+
       ((oA||oB)?`<div class="stk-ab">${[['A',oA],['B',oB]].map(([L,o])=>`<div class="${o?'':'unused'}"><div class="stk-out-lbl">NL4 ${L}</div><div class="stk-out-body">${o?partTxt(o.parts):'unused'}</div></div>`).join('')}</div>`:'');
     // a shared amp (small fills) gets one compact line instead of a line per stack
     const allModels=[...new Set(byH.flatMap(g=>[...g.models]))];
     const boxes = one
-      ? byH.map(g=>`${[...g.models].map(esc).join(' + ')} <span>· box${g.pos.length>1?'es':''} ${ranges(g.pos)}</span>`).join('<br>')
+      ? byH.map(g=>`${[...g.models].map(esc).join(' + ')} <span>· box${g.pos.length>1?'es':''} ${ranges(g.pos)}${chTxt(g.h,g.pos)?' · '+chTxt(g.h,g.pos):''}</span>`).join('<br>')
       : `${allModels.map(esc).join(' + ')} <span>· ${byH.every(g=>g.pos.length===1)?'1 box each':byH.map(g=>g.pos.length).join(' + ')+' boxes'}</span>`;
     return `<div class="stk" data-key="${esc(ampKey(a))}">${band}<div class="stk-title${one?'':' multi'}">${title}</div><div class="stk-ip">${esc(a.amp)} · ${esc(fullIp(a.ip))}</div><div class="stk-boxes">${boxes}</div>${o.ab!==false?outHtml:''}</div>`;
   }).join('')+`<div class="stk-foot"><span>${esc(state.project.name||'')}</span><span>Rack ${si+1}</span></div></div>`).join('')+'</div>';
@@ -2500,6 +2500,12 @@ document.getElementById('ampTotals').addEventListener('change',e=>{
 // tape width as the image height, so Brother's apps print it full size: 50 mm tape = the full sticker turned on its
 // side (78 mm long), 25 mm tape = a compact sticker that reads along the tape (64 mm long).
 const VC_PX=12;   // pixels per mm (≈305 dpi)
+// amp channel(s) of some boxes of a stack, for the stickers: "Ch 2", or "Ch 1, 2, –" when they differ ('' if none set)
+function chTxt(h,pos){
+  const cs=pos.map(p=>{ const b=h.boxes[p-1]; return b&&b.ch?String(b.ch):''; });
+  if(!cs.some(Boolean)) return '';
+  return 'Ch '+(new Set(cs).size===1 ? cs[0] : cs.map(c=>c||'–').join(', '));
+}
 function stickerInfo(a,cable){
   if(a.spare){ const ov=ampColourOverride(a.ip), c=ov||{c:'#5E6E7B',name:'Spare'};
     return {ip:a.ip, cols:[c], title:'SPARE', sub:a.amp+' · '+fullIp(a.ip), boxes:'Spare amp, nothing patched', outs:{A:[],B:[],ab:true}}; }
@@ -2509,9 +2515,9 @@ function stickerInfo(a,cable){
   const cols= ov ? [ov] : [...new Map(cabNos.map(k=>{ const c=cableColour(k); return [c.c,c]; })).values()];
   const title=byH.map(g=>{ const ns=outs.flatMap(o=>o.parts.filter(pt=>pt.h===g.h).map(pt=>cable.get(a.ip+'|'+g.h.id+'|'+o.port))); return `${g.h.name}-${ns.join(' & ')}`; }).join(' · ');
   const allModels=[...new Set(byH.flatMap(g=>[...g.models]))];
-  const boxes= one ? byH.map(g=>`${[...g.models].join(' + ')} · box${g.pos.length>1?'es':''} ${ranges(g.pos)}`).join(' ')
+  const boxes= one ? byH.map(g=>`${[...g.models].join(' + ')} · box${g.pos.length>1?'es':''} ${ranges(g.pos)}${chTxt(g.h,g.pos)?' · '+chTxt(g.h,g.pos):''}`).join(' ')
                    : `${allModels.join(' + ')} · ${byH.every(g=>g.pos.length===1)?'1 box each':byH.map(g=>g.pos.length).join(' + ')+' boxes'}`;
-  const part=(o,pt)=>`${pt.h.name}-${cable.get(a.ip+'|'+pt.h.id+'|'+o.port)} · box${pt.pos.length>1?'es':''} ${ranges(pt.pos)}`;
+  const part=(o,pt)=>`${pt.h.name}-${cable.get(a.ip+'|'+pt.h.id+'|'+o.port)} · box${pt.pos.length>1?'es':''} ${ranges(pt.pos)}${chTxt(pt.h,pt.pos)?' · '+chTxt(pt.h,pt.pos):''}`;
   const oC=outs.find(o=>o.port==='CA-COM'), oA=outs.find(o=>o.port==='A'), oB=outs.find(o=>o.port==='B');
   return {ip:a.ip, cols, title, multi:!one, sub:a.amp+' · '+fullIp(a.ip), boxes,
     outs:{ C: oC? oC.parts.map(pt=>part(oC,pt)) : null, A: oA? oA.parts.map(pt=>part(oA,pt)) : null, B: oB? oB.parts.map(pt=>part(oB,pt)) : null, ab: !!(oA||oB) }};
