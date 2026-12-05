@@ -113,7 +113,6 @@
     .hang-row.pair .boxes td input.ang{width:60px}
     .hang-row.pair .boxes th{white-space:nowrap}
     .hang-row.pair .boxes td input[data-bf=model]{min-width:0;width:62px}
-    .hang-row.pair .boxes td input[data-bf=note]{min-width:40px}
     .hang-row.pair .boxes td input.pf{width:112px;padding:5px 5px;font-size:14px}
     .hang-row.pair .boxes td input.ampip{width:44px;padding:5px 2px}
     .hang-row.pair .boxes td select.boxout{font-size:13px;padding:5px 3px;max-width:92px}
@@ -178,7 +177,8 @@
   .boxes td input{width:100%;padding:6px 8px}
   .boxes td input.ang{width:76px}
   .boxes td input[data-bf=model]{min-width:92px}
-  .boxes td input[data-bf=note]{min-width:80px}
+  .boxes td select.boxch{padding:6px 6px;font-size:14px;min-width:52px}
+  .boxes th.th2{white-space:normal !important;line-height:1.15;min-width:52px}
   .boxes td input.pf{width:140px}
   .boxes td select.boxout{padding:6px 6px;font-size:14px}
   .boxes td input.ampip{width:72px;text-align:center;font-variant-numeric:tabular-nums}
@@ -1806,21 +1806,21 @@ function renderHangs(){
           ${PF_OPTIONS.map(o=>`<option value="${o}">${o}</option>`).join('')}<option value="__clear">Clear</option></select></label>
         ${h.boxes.some(b=>String(b.panflex||'').split('|').some(x=>{const q=pfParts(x.trim());return q&&q[0]!==q[1];}))?(()=>{ const a=stageSide({...h,pfSide:''}); return `<label class="f" title="Which side of the stage this hang is on, so Panflex reads as outer fin (away from centre stage) and inner fin (toward centre). Worked out from Soundvision's X position.">Panflex side<select data-f="pfSide">
           <option value="" ${!h.pfSide?'selected':''}>Auto: ${a>0?'L side':a<0?'R side':'not known'}</option><option value="L" ${h.pfSide==='L'?'selected':''}>L side (X +)</option><option value="R" ${h.pfSide==='R'?'selected':''}>R side (X −)</option></select></label>`; })():''}
-        <label class="f">Output<select data-f="outAll">
+        <label class="f">Amp output<select data-f="outAll">
           <option value="">${(()=>{ const c={}; h.boxes.forEach(b=>{ const k=OUT_LABEL[boxOut(b)]; c[k]=(c[k]||0)+1; }); return 'Current: '+Object.entries(c).map(([k,n])=>n+'× '+k).join(', '); })()}</option>
           ${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
       </div></div>
       <div class="hang-body">
         <div>
-          <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th title="Last part of the amp's IP">Amp</th><th title="Which output on the amp this box runs from">Output</th><th>Note</th><th></th></tr></thead><tbody>
+          <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th title="Last part of the amp's IP">Amp</th><th class="th2" title="Which channel of the amp (1 to 4) drives this box">Amp channel</th><th class="th2" title="Which output on the amp this box runs from">Amp output</th><th></th></tr></thead><tbody>
           ${h.boxes.map((b,bi)=>`<tr data-b="${bi}">
             <td><b>${bi+1}</b></td>
             <td><input list="modelList" data-bf="model" value="${esc(b.model)}"></td>
             <td><input class="ang" type="number" step="0.25" data-bf="angle" value="${b.angle==null?'':b.angle}" title="${bi===0?'Box 1: angle to bumper (usually 0)':'Splay to box above'}"></td>
             <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" value="${esc(pfText(h,b.panflex||'',1))}" title="${pfParts(b.panflex)&&pfParts(b.panflex)[0]!==pfParts(b.panflex)[1]?'Soundvision: '+esc(b.panflex)+' · Outer = fin away from centre stage, Inner = fin toward centre':''}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
             <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip${b.ampIp?'':' auto'}" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="${driveOf(b.model).per?'—':'set amps'}" title="${a&&a.ip!=null?esc(a.label)+' · '+esc(fullIp(a.ip))+(a.auto?' · automatic: type to change':' · typed by you: clear to go back to automatic'):'Set this model’s drive capacity on the Amplifiers tab'}">`; })()}</td>
+            <td><select class="boxch" data-bf="ch" aria-label="Amp channel"><option value="">–</option>${[1,2,3,4].map(c=>`<option value="${c}" ${String(b.ch)===String(c)?'selected':''}>${c}</option>`).join('')}</select></td>
             <td><select class="boxout" data-bf="out">${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}" ${boxOut(b)===k?'selected':''}>${v}</option>`).join('')}</select></td>
-            <td><input data-bf="note" value="${esc(b.note)}"></td>
             <td><button class="btn small danger" data-bact="del">×</button></td></tr>`).join('')}
           </tbody></table>
           <div class="row" style="margin-top:8px">
