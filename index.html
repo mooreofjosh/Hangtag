@@ -2067,44 +2067,50 @@ function buildSubGrid(){
   const cells={}, merges=[], rowHt={}, widths=[]; let R=0, nCols=1;
   const put=(r,c,v,st)=>{ cells[r+','+c]={v:v==null?'':v, st:Object.assign({},st||{})}; nCols=Math.max(nCols,c+1); };
   const wide=(c,w)=>{ widths[c]=Math.max(widths[c]||0,w); };
+  const span=(r,c0,c1,v,st,edge)=>{ for(let k=c0;k<=c1;k++){ const s=Object.assign({},k===c0?st:{}); if(edge){ Object.assign(s,edge); if(k>c0) delete s.bl; if(k<c1) delete s.br; } put(r,k,k===c0?v:'',s); } if(c1>c0) merges.push([r,c0,r,c1]); };
   const p=state.project;
   put(R,0,(p.name||'HANGTAG')+' · Sub placement (ground)',{bold:1,size:14}); rowHt[R]=24; R+=2;
-  // laid out like the printout's diagram: each block is a row of its subs (one narrow column each, in the colour of
-  // the amp cable feeding it, with its amp channel), the name, model and amp underneath; distances and gaps above
+  // laid out like the printout's diagram. Each sub takes two narrow columns, so every block has a column edge
+  // at its centre: the distance lines run exactly from centre to centre. The centre of the stage is a thin dashed line.
   for(const P of plans){
     const seq=[]; const L=P.sides[0], Rr=P.sides[1];
-    for(let j=L.length-1;j>=0;j--){ seq.push({k:'b',h:L[j]}); seq.push({k:'d',s:P.steps[0][j]}); }
+    for(let j=L.length-1;j>=0;j--){ seq.push({k:'b',h:L[j]}); seq.push({k:'d',s:P.steps[0][j],side:0}); }
     seq.push({k:'c'});
-    Rr.forEach((h,j)=>{ seq.push({k:'d',s:P.steps[1][j]}); seq.push({k:'b',h}); });
-    const top=R, rs=top+1, rd=top+2, rg=top+3, rb=top+4, rn=top+5, rm=top+6, ra=top+7;
+    Rr.forEach((h,j)=>{ seq.push({k:'d',s:P.steps[1][j],side:1}); seq.push({k:'b',h}); });
+    // columns: a block = 2 per sub, a spacer between blocks, a narrow column for the centre line
+    let c=0; seq.forEach(x=>{ x.c0=c;
+      if(x.k==='b'){ x.n=x.h.boxes.length; x.c1=c+2*x.n-1; x.mid=c+x.n; const hw=Math.max(2.3,Math.ceil(15/x.n*10)/20); for(let i=c;i<=x.c1;i++) wide(i,hw); c=x.c1+1; }
+      else if(x.k==='d'){ wide(c,10); x.c1=c; c++; }
+      else { wide(c,0.6); x.c1=c; c++; } });
+    const top=R, rs=top+1, rd=top+2, rg=top+3, rb=top+4, rn=top+5, rm=top+6, ra=top+7, rc=top+8;
     put(top,0,P.name,{bold:1,size:12}); rowHt[top]=20;
-    rowHt[rs]=20; rowHt[rd]=20; rowHt[rg]=16; rowHt[rb]=28; rowHt[rn]=18; rowHt[rm]=15; rowHt[ra]=15;
-    let c=0, lastC=0;
-    seq.forEach(x=>{
+    rowHt[rs]=20; rowHt[rd]=20; rowHt[rg]=16; rowHt[rb]=28; rowHt[rn]=18; rowHt[rm]=15; rowHt[ra]=15; rowHt[rc]=16;
+    const ci=seq.findIndex(x=>x.k==='c'), cc=seq[ci].c0;
+    seq.forEach((x,i)=>{
       if(x.k==='b'){
-        const bx=subBoxes(x.h,SA,SC), n=bx.length, cw=Math.max(4.5,Math.ceil(15/n*10)/10), c0=c, c1=c+n-1;
-        bx.forEach((b,i)=>{ wide(c+i,cw);
-          put(rb,c+i,b.ch||'',{bold:1,size:12,fill:b.c,color:inkOn(b.c),align:'center',bt:'medium',bb:'medium',bl:i?'thin':'medium',br:i===n-1?'medium':'thin'}); });
-        const span=(r,v,st)=>{ put(r,c0,v,st); for(let k=c0+1;k<=c1;k++) put(r,k,'',{}); if(c1>c0) merges.push([r,c0,r,c1]); };
-        span(rn,x.h.name,{bold:1,size:11,align:'center'});
-        span(rm,`${n}× ${x.h.boxes[0].model}`,{small:1,color:'#5E6E7B',align:'center'});
-        span(ra,subAmpLine(bx),{small:1,align:'center'});
-        c+=n;
-      } else if(x.k==='d'){ wide(c,12);
-        put(rd,c,`◄ ${x.s.d} m ►`,{bold:1,size:12,align:'center',bb:'thin'});
-        put(rg,c,`gap ${x.s.est?'≈':''}${x.s.gap} m`,{small:1,color:'#5E6E7B',align:'center'});
-        c++;
-      } else { wide(c,11); const on=P.onCentre, f=on.length?tapeOf(on[0]).c:'#1F2E3B';
-        for(let r=rd;r<=ra;r++) put(r,c,'',{fill:f});
-        put(rb,c,on.length?on.map(h=>h.name).join(', '):'CENTRE',{bold:1,size:on.length?11:9,fill:f,color:inkOn(f),align:'center'});
-        put(rs,c,'Centre of stage',{small:1,bold:1,align:'center'});
-        c++;
+        const bx=subBoxes(x.h,SA,SC), n=x.n;
+        bx.forEach((b,j)=>{ const a=x.c0+2*j;
+          span(rb,a,a+1,b.ch||'',{bold:1,size:12,fill:b.c,color:inkOn(b.c),align:'center'},{fill:b.c,bt:'medium',bb:'medium',bl:j?'thin':'medium',br:j===n-1?'medium':'thin'}); });
+        span(rn,x.c0,x.c1,x.h.name,{bold:1,size:11,align:'center'});
+        span(rm,x.c0,x.c1,`${n}× ${x.h.boxes[0].model}`,{small:1,color:'#5E6E7B',align:'center'});
+        span(ra,x.c0,x.c1,subAmpLine(bx),{small:1,align:'center'});
+      } else if(x.k==='d'){
+        // from the centre of the block (or the centre line) on one side to the centre of the next
+        const prev=seq[i-1], next=seq[i+1];
+        const a = prev.k==='b' ? prev.mid : cc, b = next.k==='b' ? next.mid-1 : cc-1;
+        span(rd,a,b,`${x.s.d} m`,{bold:1,size:12,align:'center'},{bb:'thin',bl:'thin',br:'thin'});
+        span(rg,a,b,`gap ${x.s.est?'≈':''}${x.s.gap} m`,{small:1,color:'#5E6E7B',align:'center'});
+      } else {
+        const on=P.onCentre;
+        put(rc,cc,on.length?'CENTRE OF STAGE: '+on.map(h=>h.name).join(', '):'CENTRE OF STAGE',{small:1,bold:1,align:'center'});
       }
-      lastC=c-1;
     });
+    // the centre line: a dashed edge down the narrow centre column (where a distance starts there, its end tick is the line)
+    for(let r=rs;r<=ra;r++){ const k=r+','+cc; if(!cells[k]) put(r,cc,'',{}); if(!cells[k].st.bl) cells[k].st.bl='mediumDashed'; }
+    const last=seq[seq.length-1].c1;
     if(L.length) put(rs,0,P.names[0],{bold:1,size:12});
-    if(Rr.length) put(rs,lastC,P.names[1],{bold:1,size:12,align:'right'});
-    R=ra+3;
+    if(Rr.length) put(rs,last,P.names[1],{bold:1,size:12,align:'right'});
+    R=rc+3;
   }
   // the note on short lines, so it doesn't stretch the printed width
   for(let i=0;i<nCols;i++) if(!widths[i]) widths[i]=10;
