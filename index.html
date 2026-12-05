@@ -2078,20 +2078,23 @@ function buildSubGrid(){
     seq.forEach((x,c)=>{ if(!kinds[c] || x.k==='b') kinds[c]=x.k==='c'&&kinds[c]==='b'?'b':x.k; });
     const top=R;
     put(top,0,P.name,{bold:1,size:12}); rowHt[top]=20;
-    const rs=top+1, rd=top+2, rb=top+3, ri=top+4;
+    // a row per sub under each block's name: the sub in its amp colour, with its amp channel
+    const nSub=Math.max(...P.hs.map(h=>h.boxes.length));
+    const rs=top+1, rd=top+2, rb=top+3, ri=top+4+nSub;
     if(L.length) put(rs,0,P.names[0],{bold:1,size:12});
     if(Rr.length) put(rs,seq.length-1,P.names[1],{bold:1,size:12,align:'right'});
-    rowHt[rd]=20; rowHt[rb]=34; rowHt[ri]=18; rowHt[ri+1]=18;
+    rowHt[rd]=20; rowHt[rb]=26; rowHt[ri]=18; rowHt[ri+1]=18; for(let i=0;i<nSub;i++) rowHt[rb+1+i]=20;
     seq.forEach((x,c)=>{
-      if(x.k==='b'){ const bx=subBoxes(x.h,SA,SC), t=bx[0]||{c:'#D5DADF'};
-        put(rb,c,x.h.name,{bold:1,size:11,fill:t.c,color:inkOn(t.c),align:'center',bl:'medium',br:'medium',bt:'medium',bb:'medium'});
-        put(ri,c,`${x.h.boxes.length}× ${x.h.boxes[0].model}${bx.some(b=>b.ch)?' · Ch '+bx.map(b=>b.ch||'–').join(' '):''}`,{small:1,color:'#5E6E7B',align:'center'});
+      if(x.k==='b'){ const bx=subBoxes(x.h,SA,SC);
+        put(rb,c,x.h.name,{bold:1,size:11,align:'center',bl:'medium',br:'medium',bt:'medium',bb:'thin'});
+        bx.forEach((b,i)=>put(rb+1+i,c,`${x.h.boxes[i].model} ${i+1} · Ch ${b.ch||'–'}`,{bold:1,size:11,fill:b.c,color:inkOn(b.c),align:'center',bl:'medium',br:'medium',bt:'thin',bb:i===bx.length-1?'medium':'thin'}));
+        put(ri,c,`${x.h.boxes.length}× ${x.h.boxes[0].model}`,{small:1,color:'#5E6E7B',align:'center'});
         put(ri+1,c,subAmpLine(bx),{small:1,align:'center'}); }
       else if(x.k==='d'){
         put(rd,c,`◄ ${x.s.d} m ►`,{bold:1,size:12,align:'center',bb:'thin'});
         put(ri,c,`gap ${x.s.est?'≈':''}${x.s.gap} m`,{small:1,color:'#5E6E7B',align:'center'}); }
       else { const on=P.onCentre;
-        for(const r of [rd,rb,ri]) put(r,c,'',{fill:on.length?tapeOf(on[0]).c:'#1F2E3B'});
+        for(let r=rd;r<=ri;r++) put(r,c,'',{fill:on.length?tapeOf(on[0]).c:'#1F2E3B'});
         put(rb,c,on.length?on.map(h=>h.name).join(', '):'CENTRE',{bold:1,size:on.length?11:9,fill:on.length?tapeOf(on[0]).c:'#1F2E3B',color:on.length?inkOn(tapeOf(on[0]).c):'#FFFFFF',align:'center'});
         put(rs,c,'Centre of stage',{small:1,bold:1,align:'center'}); }
     });
