@@ -287,6 +287,10 @@
   .rep-tool .hf-title{margin-bottom:8px}
   #sheetPop{border:0;border-radius:14px;padding:18px 20px;width:min(720px,94vw);max-height:84vh;box-shadow:0 20px 60px rgba(31,46,59,.35)}
   #sheetPop::backdrop{background:rgba(31,46,59,.45)}
+  #sureDlg{border:0;border-radius:14px;padding:20px 22px;width:min(440px,92vw);box-shadow:0 20px 60px rgba(31,46,59,.35)}
+  #sureDlg::backdrop{background:rgba(31,46,59,.45)}
+  #sureDlg h3{font:800 26px/1.1 var(--display)}
+  #sureYes{background:var(--red);border-color:var(--red);color:#fff}
   #sheetPop .sp-head{display:flex;align-items:baseline;gap:12px}
   .sheet-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:6px;overflow:auto;max-height:52vh;padding:2px}
   .sheet-picks label{display:flex;align-items:center;gap:8px;padding:7px 10px;border:1px solid var(--line);border-radius:8px;font-size:14px;font-weight:600;cursor:pointer;user-select:none;background:#fff}
@@ -2170,7 +2174,7 @@ rawSearch.oninput=renderRaw;
 });
 
 btnDemo.onclick=()=>{ state.hangs=demoHangs(); pruneSections(); state.project.name=state.project.name||'Demo Show'; state.project.source='demo'; save(); renderAll(); importMsg.innerHTML='<div class="msg ok">Demo show loaded.</div>'; };
-btnClear.onclick=()=>{ if(!armed(btnClear,'Click again to clear')) return; state=blankState(); rawText=''; renderRaw(); save(); renderAll(); importMsg.innerHTML=''; flash('Cleared.'); };
+btnClear.onclick=async()=>{ if(!await sure('This clears the whole show: every stack, setting and amp. Save the project first if you might want it back.','Clear everything')) return; state=blankState(); rawText=''; renderRaw(); save(); renderAll(); importMsg.innerHTML=''; flash('Cleared.'); };
 document.addEventListener('click',e=>{ if(e.target.id==='btnShowAll'){ state.hangs.forEach(h=>delete h.hidden); save(); renderAll(); } });
 btnNewHang.onclick=btnAddHang.onclick=()=>{ const h=newHang('Hang '+(state.hangs.length+1)); h.boxes.push({model:'K2',angle:0,panflex:'',note:''}); state.hangs.push(h); save(); renderAll(); document.querySelector('#tabs [data-tab=hangs]').click(); };
 
@@ -2183,8 +2187,11 @@ hangsEl.addEventListener('click',e=>{
   if(a==='tog') sec.closed=!sec.closed;
   else if(a==='up'||a==='down'){ const t=si+(a==='up'?-1:1); if(t<0||t>=S.length) return; [S[si],S[t]]=[S[t],S[si]]; }
   else if(a==='del'){
-    if(S.length<2 || !armed(act,'Click again: stacks move to the section above')) return;
-    const to=S[si?si-1:1]; state.hangs.forEach(h=>{ if(h.sec===sec.id) h.sec=to.id; }); to.closed=false; to.auto=false; S.splice(si,1);
+    if(S.length<2) return;
+    const to=S[si?si-1:1], n=state.hangs.filter(h=>h.sec===sec.id).length;
+    sure(`Remove the section “${sec.name}”?`+(n?` Its ${plural(n,'stack moves','stacks move')} to “${to.name}”. No stacks are deleted.`:''),'Remove section').then(ok=>{ if(!ok) return;
+      state.hangs.forEach(h=>{ if(h.sec===sec.id) h.sec=to.id; }); to.closed=false; to.auto=false; S.splice(S.indexOf(sec),1); save(); renderHangs(); });
+    return;
   }
   save(); renderHangs();
 });
@@ -2232,7 +2239,7 @@ hangsEl.addEventListener('click',e=>{
   const i=+card.dataset.h, h=state.hangs[i];
   const a=e.target.dataset.act, ba=e.target.dataset.bact;
   const tb=e.target.closest('[data-tapeopen]'); if(tb){ openTapePop(+tb.dataset.tapeopen, tb); return; }
-  if(a==='del'){ if(!armed(e.target,'Click again to delete')) return; state.hangs.splice(i,1); }
+  if(a==='del'){ sure(`Delete “${h.name}” and its ${plural(h.boxes.length,'box','boxes')}? (Hide keeps it without counting it.)`,'Delete stack').then(ok=>{ if(ok){ state.hangs.splice(state.hangs.indexOf(h),1); save(); renderAll(); } }); return; }
   else if(a==='hide') h.hidden=true;
   else if(a==='show') delete h.hidden;
   else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; state.hangs.splice(i+1,0,c); }
@@ -2244,7 +2251,8 @@ hangsEl.addEventListener('click',e=>{
     const old=state.hangs.slice(), order=rows.flat(); idx.forEach((slot,n)=>state.hangs[slot]=old[order[n]]);
   }
   else if(a==='addbox'){ const last=h.boxes[h.boxes.length-1]; h.boxes.push({model:last?last.model:'K2',angle:last?last.angle:0,panflex:last?(last.panflex||''):'',note:''}); }
-  else if(ba==='del'){ h.boxes.splice(+e.target.closest('[data-b]').dataset.b,1); }
+  else if(ba==='del'){ const bi=+e.target.closest('[data-b]').dataset.b, b=h.boxes[bi];
+    sure(`Remove box ${bi+1} (${b.model||'?'}) from “${h.name}”?`,'Remove box').then(ok=>{ if(ok){ const k=h.boxes.indexOf(b); if(k>=0) h.boxes.splice(k,1); save(); renderAll(); } }); return; }
   else return;
   save(); renderAll();
 });
@@ -2281,8 +2289,8 @@ document.getElementById('ampFirst').addEventListener('change',e=>{
   const n=parseInt(e.target.value); if(!(n>=1&&n<=254)){ flash('The first amp must be a number from 1 to 254.'); e.target.value=ampFirst(); return; }
   state.amps.first=n; delete state.amps.baseIp; save(); renderAll();
 });
-document.getElementById('btnAmpReset').addEventListener('click',e=>{
-  if(!armed(e.target,'Click again to reset typed IPs')) return;
+document.getElementById('btnAmpReset').addEventListener('click',async e=>{
+  if(!await sure('Remove every amp IP you typed in, so all boxes go back to automatic amp IPs?','Reset IPs')) return;
   state.hangs.forEach(h=>h.boxes.forEach(b=>delete b.ampIp)); save(); renderAll(); flash('All boxes are back on automatic amp IPs.');
 });
 document.getElementById('cableColours').addEventListener('change',e=>{
@@ -2469,10 +2477,11 @@ document.getElementById('ampList').addEventListener('change',e=>{
 });
 document.getElementById('ampList').addEventListener('click',e=>{
   const key=e.target.dataset.sprm; if(key==null) return;
+  sure(`Remove this spare ${key.split('|')[0]} amp?`,'Remove spare').then(ok=>{ if(!ok) return;
   const st=spareStore(), [m,iS]=key.split('|'), i=+iS, n=+st.spares[m]||0;
   for(let j=i;j<n-1;j++){ const nx=st.spareIps[m+'|'+(j+1)]; if(nx!=null) st.spareIps[m+'|'+j]=nx; else delete st.spareIps[m+'|'+j]; }
   delete st.spareIps[m+'|'+(n-1)]; st.spares[m]=Math.max(0,n-1); if(!st.spares[m]) delete st.spares[m];
-  save(); renderAll(); flash(`Spare ${m} removed.`);
+  save(); renderAll(); flash(`Spare ${m} removed.`); });
 });
 document.getElementById('ampList').addEventListener('click',e=>{
   const ip=e.target.dataset.acr; if(ip==null) return;
@@ -2842,6 +2851,18 @@ const inFrame=(()=>{try{return window.self!==window.top;}catch(e){return true;}}
 let dlApi=null;
 try{ if(window.claude && typeof window.claude.use==='function') window.claude.use('downloads').then(n=>{dlApi=n;}).catch(()=>{}); }catch(e){}
 function flash(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(flash._t); flash._t=setTimeout(()=>el.classList.remove('show'),3500); }
+// "Are you sure?" before anything is removed. Resolves true only on the red button.
+function sure(msg,yes='Remove'){
+  const d=document.getElementById('sureDlg'), Y=document.getElementById('sureYes'), N=document.getElementById('sureNo');
+  document.getElementById('sureMsg').textContent=msg; Y.textContent=yes;
+  return new Promise(res=>{
+    const done=v=>{ d.onclose=d.onclick=Y.onclick=N.onclick=null; if(d.open) d.close(); res(v); };
+    Y.onclick=()=>done(true); N.onclick=()=>done(false);
+    d.onclose=()=>done(false);                                   // Esc
+    d.onclick=e=>{ if(e.target===d) done(false); };              // click outside
+    d.showModal(); N.focus();
+  });
+}
 function armed(btn,txt){
   if(btn.dataset.armed){ return true; }
   const old=btn.textContent; btn.dataset.armed='1'; btn.textContent=txt;
@@ -2894,5 +2915,10 @@ function demoHangs(){
 
 renderAll();
 </script>
+<dialog id="sureDlg" class="no-print" aria-labelledby="sureTitle">
+  <h3 id="sureTitle" style="margin:0 0 6px">Are you sure?</h3>
+  <p id="sureMsg" style="margin:0 0 16px"></p>
+  <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" type="button" id="sureNo">Cancel</button><button class="btn" type="button" id="sureYes">Remove</button></div>
+</dialog>
 </body>
 </html>
