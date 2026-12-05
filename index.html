@@ -2102,7 +2102,10 @@ function buildSubGrid(){
         span(rg,a,b,`gap ${x.s.est?'≈':''}${x.s.gap} m`,{small:1,color:'#5E6E7B',align:'center'});
       } else {
         const on=P.onCentre;
-        put(rc,cc,on.length?'CENTRE OF STAGE: '+on.map(h=>h.name).join(', '):'CENTRE OF STAGE',{small:1,bold:1,align:'center'});
+        // "Centre of stage" at both ends of the line, each across the columns either side so it sits centred on the line
+        const lo=cc>0?cc-1:cc, hi=cc+1<seq[seq.length-1].c1+1?cc+1:cc, txt=on.length?'CENTRE OF STAGE: '+on.map(h=>h.name).join(', '):'CENTRE OF STAGE';
+        span(rc,lo,hi,txt,{small:1,bold:1,align:'center'});
+        if(lo>0) span(top,lo,hi,'CENTRE OF STAGE',{small:1,bold:1,align:'center'});
       }
     });
     // the centre line: a dashed edge down the narrow centre column (where a distance starts there, its end tick is the line)
