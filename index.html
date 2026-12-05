@@ -296,7 +296,10 @@
   #sheetPop{border:0;border-radius:14px;padding:18px 20px;width:min(720px,94vw);max-height:84vh;box-shadow:0 20px 60px rgba(31,46,59,.35)}
   #sheetPop::backdrop{background:rgba(31,46,59,.45)}
   #sureDlg{border:0;border-radius:14px;padding:20px 22px;width:min(440px,92vw);box-shadow:0 20px 60px rgba(31,46,59,.35)}
-  #sureDlg::backdrop{background:rgba(31,46,59,.45)}
+  #sureDlg::backdrop,#saveDlg::backdrop{background:rgba(31,46,59,.45)}
+  #saveDlg{border:0;border-radius:14px;padding:20px 22px;width:min(480px,92vw);box-shadow:0 20px 60px rgba(31,46,59,.35)}
+  #saveDlg h3{font:800 26px/1.1 var(--display)}
+  .save-name{display:flex;align-items:center;gap:6px;margin-top:4px} .save-name input{flex:1;min-width:0;height:42px;font-size:16px} .save-name span{color:var(--steel)}
   #sureDlg h3{font:800 26px/1.1 var(--display)}
   #sureYes{background:var(--red);border-color:var(--red);color:#fff}
   #sheetPop .sp-head{display:flex;align-items:baseline;gap:12px}
@@ -606,6 +609,13 @@
   </div>
 </section>
 </main>
+<dialog id="saveDlg" class="no-print" aria-labelledby="saveTitle"><form method="dialog">
+  <h3 id="saveTitle" style="margin:0 0 10px">Save project as</h3>
+  <label class="f" style="display:block">File name
+    <span class="save-name"><input id="saveName" autocomplete="off" spellcheck="false"><span>.json</span></span></label>
+  <p class="small muted" style="margin:8px 0 16px">Saves everything about this show to a file you can open again with <b>Open project</b>.</p>
+  <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" type="button" id="saveCancel">Cancel</button><button class="btn primary" type="submit">Save</button></div>
+</form></dialog>
 
 <script>
 /* =====================================================================
@@ -2700,7 +2710,27 @@ labelFilter.onchange=()=>{state.dolly.filter=labelFilter.value;save();renderDoll
 
 // Save / open project JSON
 // saved shows carry a marker so HANGTAG recognises them wherever they're opened
-btnSaveJson.onclick=()=>offerFile(fileBase()+'.json', JSON.stringify(Object.assign({app:'HANGTAG',fileVersion:1},state),null,2));
+// Save project: you choose the file name (and, where the browser allows it, the folder)
+const projJson=()=>JSON.stringify(Object.assign({app:'HANGTAG',fileVersion:1},state),null,2);
+const cleanName=n=>String(n||'').replace(/\.json$/i,'').replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim();
+btnSaveJson.onclick=async()=>{
+  const suggest=cleanName(state.project.saveName)||fileBase();
+  if(window.showSaveFilePicker && !inFrame){   // Chrome / Edge: the computer's own Save As window
+    try{
+      const fh=await window.showSaveFilePicker({suggestedName:suggest+'.json',types:[{description:'HANGTAG project',accept:{'application/json':['.json']}}]});
+      const w=await fh.createWritable(); await w.write(projJson()); await w.close();
+      state.project.saveName=cleanName(fh.name); save(); flash('Saved '+fh.name); return;
+    }catch(e){ if(e && e.name==='AbortError') return; }   // cancelled: do nothing; anything else falls back to the name box
+  }
+  saveName.value=suggest; saveDlg.showModal(); saveName.select();
+};
+saveDlg.addEventListener('submit',async e=>{
+  e.preventDefault(); const n=cleanName(saveName.value);
+  if(!n){ saveName.focus(); flash('Type a name for the project file.'); return; }
+  saveDlg.close();
+  if(await offerFile(n+'.json', projJson())){ state.project.saveName=n; save(); }
+});
+saveCancel.onclick=()=>saveDlg.close();
 const isProject=o=>!!o && typeof o==='object' && !Array.isArray(o) && (o.app==='HANGTAG' || (Array.isArray(o.hangs) && o.project && typeof o.project==='object'));
 function loadProject(o,fileName){
   const s=Object.assign({},o); delete s.app; delete s.fileVersion;
