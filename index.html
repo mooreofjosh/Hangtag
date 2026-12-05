@@ -98,7 +98,27 @@
   .kpi .l{font-size:13.5px;color:var(--steel);margin-top:4px}
 
   /* ---------- Hang cards ---------- */
-  .grid-hangs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,680px),1fr));gap:18px}
+  .grid-hangs{display:grid;grid-template-columns:1fr;gap:18px}
+  .hang-row{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
+  .hang-row > .panel{margin-bottom:0}
+  .hang-row.pair{gap:8px}   /* narrow window: L above R, kept close together */
+  /* wide window: the stack list uses the full width so a left/right pair sits side by side */
+  @media screen and (min-width:1500px){
+    #hangs:not(.reordering){width:min(calc(100vw - 64px),1960px);margin-left:calc(50% - min(50vw - 32px,980px))}
+    .hang-row.pair{grid-template-columns:1fr 1fr;gap:16px}
+    .hang-row.pair .hang{padding-right:16px;padding-left:30px}
+    .hang-row.pair .hang-body{grid-template-columns:minmax(0,1fr) 136px;gap:8px}
+    .hang-row.pair .boxes td{padding:4px 3px}
+    .hang-row.pair .boxes td input{padding:5px 6px}
+    .hang-row.pair .boxes td input.ang{width:60px}
+    .hang-row.pair .boxes th{white-space:nowrap}
+    .hang-row.pair .boxes td input[data-bf=model]{min-width:0;width:62px}
+    .hang-row.pair .boxes td input[data-bf=note]{min-width:40px}
+    .hang-row.pair .boxes td input.pf{width:112px;padding:5px 5px;font-size:14px}
+    .hang-row.pair .boxes td input.ampip{width:44px;padding:5px 2px}
+    .hang-row.pair .boxes td select.boxout{font-size:13px;padding:5px 3px;max-width:92px}
+    .hang-row.pair .hang-body > div:first-child{overflow-x:auto}
+  }
   .hang{position:relative;padding-left:34px}
   .hang::before{content:"";position:absolute;left:0;top:0;bottom:0;width:12px;background:var(--tape);border-radius:11px 0 0 11px;box-shadow:inset -1px 0 0 rgba(0,0,0,.12)}
   .hang-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
@@ -107,6 +127,7 @@
   .hang .grip:hover{background:var(--line-soft);color:var(--ink)}
   .hang.hidden-hang .grip{top:50%;transform:translateY(-50%)}
   #hangs.reordering{grid-template-columns:1fr;gap:8px;user-select:none}
+  #hangs.reordering .hang-row{display:contents}
   #hangs.reordering .hang > :not(.hang-head):not(.grip){display:none}
   #hangs.reordering .hang{padding-top:10px;padding-bottom:10px}
   #hangs.reordering .hang-head{margin:0;pointer-events:none}
@@ -1711,7 +1732,7 @@ function renderHangs(){
   const nHidden=state.hangs.filter(h=>h.hidden).length;
   hiddenInfo.innerHTML = nHidden ? `${plural(nHidden,'stack is','stacks are')} hidden and not counted. <button class="btn small" id="btnShowAll">Show all</button>` : '';
   const AA=ampAssign(), CP=cablePlan();
-  el.innerHTML = `<datalist id="pfList">${PF_OPTIONS.map(o=>`<option value="${o}">`).join('')}</datalist><datalist id="modelList">${models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>` + state.hangs.map((h,hi)=>{
+  el.innerHTML = `<datalist id="pfList">${PF_OPTIONS.map(o=>`<option value="${o}">`).join('')}</datalist><datalist id="modelList">${models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>` + hangRowsHtml(state.hangs.map((h,hi)=>{
     const total=h.boxes.reduce((a,b)=>a+(num(b.angle)||0),0);
     if(h.hidden) return `<div class="panel hang hidden-hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder" aria-label="Drag to reorder">⠿</button>
       <div class="hang-head" style="margin:0">
@@ -1780,7 +1801,33 @@ function renderHangs(){
         </div>
         <div>${hangSVG(h)}<div class="small" style="color:#1971c2;margin-top:4px"><b>CoG</b> ${cogText(h,hangGeom(h))}</div>${h.svTotalKg?`<div class="small muted" style="margin-top:4px">Soundvision weight: <b>${h.svTotalKg} kg</b>${h.svBoxKg&&h.svBoxKg!==h.svTotalKg?` (boxes ${h.svBoxKg} kg)`:''}</div>`:''}</div>
       </div>
-    </div>`;}).join('');
+    </div>`;}));
+}
+// Tab 2 layout: a left/right pair of stacks sits side by side on one row (L on the left), anything else on a row of its own.
+// Pairs are found from the names: "Main L"/"Main R", "KS28 LL"/"KS28 RR", "Ground Sub L1"/"Ground Sub R1", "Left"/"Right", SL/SR.
+function sideKey(h){
+  const t=String(h.name||'').trim().split(/\s+/);
+  for(let i=t.length-1;i>=0;i--){
+    let m=t[i].match(/^(L+|R+)(\d*)$/);
+    if(m){ const side=m[1][0]; return {side, key:[...t.slice(0,i),'#'+m[1].length+'.'+m[2],...t.slice(i+1)].join(' ').toLowerCase()}; }
+    m=t[i].match(/^\(?(left|right)\)?$/i) || t[i].match(/^(SL|SR|HL|HR)$/i);
+    if(m){ const w=m[1].toUpperCase(), side=(w==='LEFT'||w.endsWith('L'))?'L':'R'; return {side, key:[...t.slice(0,i),'#'+(w.length>2?'w':w[0]),...t.slice(i+1)].join(' ').toLowerCase()}; }
+  }
+  return null;
+}
+function hangRows(hangs){   // [[i], [iL, iR], ...] in list order; a partner is pulled up next to the first of the two
+  const rows=[], used=new Set(), info=hangs.map(h=>h.hidden?null:sideKey(h));
+  hangs.forEach((h,i)=>{
+    if(used.has(i)) return; used.add(i);
+    const a=info[i];
+    const j = a ? hangs.findIndex((g,k)=>!used.has(k) && info[k] && info[k].key===a.key && info[k].side!==a.side && (g.group||'')===(h.group||'') && g.mount===h.mount) : -1;
+    if(j<0){ rows.push([i]); return; }
+    used.add(j); rows.push(a.side==='L'?[i,j]:[j,i]);
+  });
+  return rows;
+}
+function hangRowsHtml(cards){
+  return hangRows(state.hangs).map(r=>r.length===2 ? `<div class="hang-row pair">${cards[r[0]]}${cards[r[1]]}</div>` : `<div class="hang-row">${cards[r[0]]}</div>`).join('');
 }
 
 // Ground-stacked subs, in order across the stage: centre-to-centre distance to the next block,
@@ -2094,8 +2141,12 @@ hangsEl.addEventListener('click',e=>{
   else if(a==='hide') h.hidden=true;
   else if(a==='show') delete h.hidden;
   else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; state.hangs.splice(i+1,0,c); }
-  else if(a==='up' && i>0) [state.hangs[i-1],state.hangs[i]]=[state.hangs[i],state.hangs[i-1]];
-  else if(a==='down' && i<state.hangs.length-1) [state.hangs[i+1],state.hangs[i]]=[state.hangs[i],state.hangs[i+1]];
+  else if(a==='up'||a==='down'){   // moves the whole row: a left/right pair moves together
+    const rows=hangRows(state.hangs), r=rows.findIndex(x=>x.includes(i)), t=r+(a==='up'?-1:1);
+    if(t<0||t>=rows.length) return;
+    [rows[r],rows[t]]=[rows[t],rows[r]];
+    const old=state.hangs; state.hangs=rows.flat().map(k=>old[k]);
+  }
   else if(a==='addbox'){ const last=h.boxes[h.boxes.length-1]; h.boxes.push({model:last?last.model:'K2',angle:last?last.angle:0,panflex:last?(last.panflex||''):'',note:''}); }
   else if(ba==='del'){ h.boxes.splice(+e.target.closest('[data-b]').dataset.b,1); }
   else return;
