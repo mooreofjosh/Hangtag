@@ -1843,29 +1843,76 @@ function subPlanSvg(hs, sides, steps, names){
   });
   return `<svg class="subplan" viewBox="0 0 ${W} 250" role="img" aria-label="Sub placement plan"><defs><marker id="spA" viewBox="0 0 12 12" refX="6" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto"><path d="M6 0 L6 12 M2.5 9.5 L9.5 2.5" stroke="#1F2E3B" stroke-width="1.6" fill="none"/></marker></defs>${g}${dims}${labs}</svg>`;
 }
-function subSpacingHtml(){
-  const G=subSpacing(); if(!G.length) return '';
-  const r2=v=>Math.round(v*100)/100;
-  const out=[], skipped=[];
+// sub placement per group of ground subs in a line: each side walked out from the centre of the stage
+function subPlans(){
+  const G=subSpacing(), r2=v=>Math.round(v*100)/100, plans=[], skipped=[];
   for(const S of G){
-    const hs=S.rows.map(r=>r.h);
-    const ys=hs.map(h=>h.posY||0);
+    const hs=S.rows.map(r=>r.h), ys=hs.map(h=>h.posY||0);
     if(Math.max(...ys)-Math.min(...ys)>2){ skipped.push(S.name); continue; }   // not in a line across the stage
     const sides=[hs.filter(h=>h.posX>0).sort((a,b)=>a.posX-b.posX), hs.filter(h=>h.posX<0).sort((a,b)=>b.posX-a.posX)];
     const onCentre=hs.filter(h=>h.posX===0);
     const sideName=list=>{ const n=list.map(h=>h.name), m=n[0].match(/\b([LR])\d*\b/i)||n[0].match(/([LR])+\s*$/i); return m?(m[1].toUpperCase()==='L'?'L side':'R side'):(list[0].posX>0?'L side':'R side'); };
     const walk=list=>{ const steps=[]; let prev=null;
       list.forEach(h=>{ const d = prev ? r2(Math.hypot(h.posX-prev.posX,(h.posY||0)-(prev.posY||0))) : r2(Math.abs(h.posX));
-        const gap = prev && h.svWidth && prev.svWidth ? r2(d-h.svWidth/2-prev.svWidth/2) : (!prev && h.svWidth ? r2(Math.abs(h.posX)-h.svWidth/2) : null);
-        steps.push({from:prev?prev.name:'Centre of stage', to:h, d, gap, first:!prev}); prev=h; });
+        const f=footprint(h), pf=prev?footprint(prev):null;
+        const gap = prev ? r2(d-f.w/2-pf.w/2) : r2(Math.abs(h.posX)-f.w/2);
+        steps.push({from:prev?prev.name:'Centre of stage', to:h, d, gap, est:f.est||(pf&&pf.est), first:!prev}); prev=h; });
       return steps; };
-    const steps=sides.map(l=>walk(l));
-    const plan=subPlanSvg(hs, sides, steps, sides.map(l=>l.length?sideName(l):''));
-    out.push(`${G.length>1?`<div style="font-weight:700;margin:10px 0 4px">${esc(S.name)}</div>`:''}${onCentre.length?`<p style="margin:0 0 6px"><b>${onCentre.map(h=>esc(h.name)).join(', ')}</b> sits on the centre of the stage.</p>`:''}${plan}`);
+    plans.push({name:S.name, hs, sides, steps:sides.map(l=>walk(l)), names:sides.map(l=>l.length?sideName(l):''), onCentre});
   }
-  if(!out.length) return '';
+  return {plans, skipped, many:G.length>1};
+}
+const SUB_NOTE='Seen from above. Distances are centre to centre: from the centre of the stage to the centre of the first block, then from each block’s centre to the next. The small figure under each distance is the gap between the boxes, as a check (≈ where the block size is the HANGTAG default rather than from Soundvision).';
+const subSkipNote=sk=>sk.length?` ${sk.join(', ')} ${sk.length>1?'aren’t':'isn’t'} in a line across the stage, so ${sk.length>1?'they’re':'it’s'} not included.`:'';
+function subSpacingHtml(){
+  const {plans,skipped,many}=subPlans(); if(!plans.length) return '';
+  const out=plans.map(P=>`${many?`<div style="font-weight:700;margin:10px 0 4px">${esc(P.name)}</div>`:''}${P.onCentre.length?`<p style="margin:0 0 6px"><b>${P.onCentre.map(h=>esc(h.name)).join(', ')}</b> sits on the centre of the stage.</p>`:''}${subPlanSvg(P.hs,P.sides,P.steps,P.names)}`);
   return `<div class="subplace"><h3>Sub placement (ground)</h3>`+out.join('')+
-    `<p class="small muted" style="margin:6px 0 0">Seen from above. Distances are centre to centre: from the centre of the stage to the centre of the first block, then from each block’s centre to the next. The small figure under each distance is the gap between the boxes, as a check (≈ where the block size is the HANGTAG default rather than from Soundvision).${skipped.length?` ${skipped.map(esc).join(', ')} ${skipped.length>1?'aren’t':'isn’t'} in a line across the stage, so ${skipped.length>1?'they’re':'it’s'} not included.`:''}</p></div>`;
+    `<p class="small muted" style="margin:6px 0 0">${SUB_NOTE}${esc(subSkipNote(skipped))}</p></div>`;
+}
+// the same plan as spreadsheet cells: blocks in their tape colours left to right (L side on the left, as drawn),
+// a dark centre-of-stage column, and the walk-out distances between them
+function buildSubGrid(){
+  const {plans,skipped}=subPlans(); if(!plans.length) return null;
+  const cells={}, merges=[], rowHt={}; let R=0, nCols=1;
+  const put=(r,c,v,st)=>{ cells[r+','+c]={v:v==null?'':v, st:Object.assign({},st||{})}; nCols=Math.max(nCols,c+1); };
+  const p=state.project;
+  put(R,0,(p.name||'HANGTAG')+' · Sub placement (ground)',{bold:1,size:14}); rowHt[R]=24; R+=2;
+  const kinds=[];   // column kinds, for widths
+  for(const P of plans){
+    // left to right: outermost L … L1, centre, R1 … outermost R; a distance column between neighbours
+    const seq=[]; const L=P.sides[0], Rr=P.sides[1];
+    for(let j=L.length-1;j>=0;j--){ seq.push({k:'b',h:L[j]}); seq.push({k:'d',s:P.steps[0][j]}); }
+    seq.push({k:'c'});
+    Rr.forEach((h,j)=>{ seq.push({k:'d',s:P.steps[1][j]}); seq.push({k:'b',h}); });
+    seq.forEach((x,c)=>{ if(!kinds[c] || x.k==='b') kinds[c]=x.k==='c'&&kinds[c]==='b'?'b':x.k; });
+    const top=R;
+    put(top,0,P.name,{bold:1,size:12}); rowHt[top]=20;
+    const rs=top+1, rd=top+2, rb=top+3, ri=top+4;
+    if(L.length) put(rs,0,P.names[0],{bold:1,size:12});
+    if(Rr.length) put(rs,seq.length-1,P.names[1],{bold:1,size:12,align:'right'});
+    rowHt[rd]=20; rowHt[rb]=34; rowHt[ri]=18;
+    seq.forEach((x,c)=>{
+      if(x.k==='b'){ const t=tapeOf(x.h), f=footprint(x.h);
+        put(rb,c,x.h.name,{bold:1,size:11,fill:t.c,color:inkOn(t.c),align:'center',bl:'medium',br:'medium',bt:'medium',bb:'medium'});
+        put(ri,c,`${x.h.boxes.length}× ${x.h.boxes[0].model}`,{small:1,color:'#5E6E7B',align:'center'}); }
+      else if(x.k==='d'){
+        put(rd,c,`◄ ${x.s.d} m ►`,{bold:1,size:12,align:'center',bb:'thin'});
+        put(ri,c,`gap ${x.s.est?'≈':''}${x.s.gap} m`,{small:1,color:'#5E6E7B',align:'center'}); }
+      else { const on=P.onCentre;
+        for(const r of [rd,rb,ri]) put(r,c,'',{fill:on.length?tapeOf(on[0]).c:'#1F2E3B'});
+        put(rb,c,on.length?on.map(h=>h.name).join(', '):'CENTRE',{bold:1,size:on.length?11:9,fill:on.length?tapeOf(on[0]).c:'#1F2E3B',color:on.length?inkOn(tapeOf(on[0]).c):'#FFFFFF',align:'center'});
+        put(rs,c,'Centre of stage',{small:1,bold:1,align:'center'}); }
+    });
+    R=ri+3;
+  }
+  // the note on short lines, so it doesn't stretch the printed width
+  const words=(SUB_NOTE+subSkipNote(skipped)).split(' '); let line='';
+  const maxC=Math.max(60,Math.round(kinds.reduce((t,k)=>t+(k==='b'?16:k==='c'?11:12),0)*1.1));
+  for(const w of words){ if((line+' '+w).length>maxC && line){ put(R++,0,line,{small:1,color:'#5E6E7B'}); line=w; } else line=line?line+' '+w:w; }
+  if(line) put(R++,0,line,{small:1,color:'#5E6E7B'});
+  const widths=[]; for(let c=0;c<nCols;c++) widths.push(kinds[c]==='b'?16:kinds[c]==='c'?11:12);
+  return {cells,merges,nRows:R,nCols,widths,rowHt};
 }
 // which stacks go on the exported hang sheet: everything shown, minus the ones unticked (kept by id)
 const sheetHangs = () => shown().filter(h=>!(state.sheetOff||[]).includes(h.id));
@@ -2529,8 +2576,10 @@ function buildGrid(){
   return {cells,merges,nRows:R,nCols,widths,bands};
 }
 function buildCsv(){
-  const g=buildGrid(), out=[];
-  for(let r=0;r<g.nRows;r++){ const row=[]; for(let c=0;c<g.nCols;c++){ const x=g.cells[r+','+c]; row.push(x?x.v:''); } while(row.length&&row[row.length-1]==='') row.pop(); out.push(row.map(csvCell).join(',')); }
+  const out=[];
+  const add=g=>{ for(let r=0;r<g.nRows;r++){ const row=[]; for(let c=0;c<g.nCols;c++){ const x=g.cells[r+','+c]; row.push(x?x.v:''); } while(row.length&&row[row.length-1]==='') row.pop(); out.push(row.map(csvCell).join(',')); } };
+  add(buildGrid());
+  const sg=buildSubGrid(); if(sg){ out.push('',''); add(sg); }
   return out.join('\r\n')+'\r\n';
 }
 
@@ -2580,30 +2629,35 @@ function buildXlsx(){
     const al=st.align?`<alignment horizontal="${st.align}" vertical="center"/>`:'';
     return idx(xfs,`<xf numFmtId="0" fontId="${font}" fillId="${fill}" borderId="${border}" xfId="0" applyFont="1"${fill?' applyFill="1"':''}${border?' applyBorder="1"':''}${al?' applyAlignment="1">'+al+'</xf>':'/>'}`);
   };
-  let rowsXml='';
-  for(let r=0;r<g.nRows;r++){
-    let cx='';
-    for(let c=0;c<g.nCols;c++){
-      const x=g.cells[r+','+c]; if(!x) continue;
-      const ref=colName(c)+(r+1), sid=styleId(x.st), v=x.v;
-      if(v===''||v==null) cx+=`<c r="${ref}"${sid?` s="${sid}"`:''}/>`;
-      else if(typeof v==='number' && isFinite(v)) cx+=`<c r="${ref}"${sid?` s="${sid}"`:''}><v>${v}</v></c>`;
-      else cx+=`<c r="${ref}"${sid?` s="${sid}"`:''} t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+  const sheetXml=(g,orient,breaks,rowDefault,widthF)=>{
+    let rowsXml='';
+    for(let r=0;r<g.nRows;r++){
+      let cx='';
+      for(let c=0;c<g.nCols;c++){
+        const x=g.cells[r+','+c]; if(!x) continue;
+        const ref=colName(c)+(r+1), sid=styleId(x.st), v=x.v;
+        if(v===''||v==null) cx+=`<c r="${ref}"${sid?` s="${sid}"`:''}/>`;
+        else if(typeof v==='number' && isFinite(v)) cx+=`<c r="${ref}"${sid?` s="${sid}"`:''}><v>${v}</v></c>`;
+        else cx+=`<c r="${ref}"${sid?` s="${sid}"`:''} t="inlineStr"><is><t xml:space="preserve">${xesc(v)}</t></is></c>`;
+      }
+      const ht=(g.rowHt&&g.rowHt[r])?Math.round(g.rowHt[r]*(1+Z.font/10)):rowDefault;
+      if(cx) rowsXml+=`<row r="${r+1}" ht="${ht}" customHeight="1">${cx}</row>`;
     }
-    if(cx) rowsXml+=`<row r="${r+1}" ht="${Z.row}" customHeight="1">${cx}</row>`;
-  }
-  const widths=g.widths.map(w=>Math.round(w*Z.width*10)/10);
-  const sheet=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsXml}</sheetData>${g.merges.length?`<mergeCells count="${g.merges.length}">${g.merges.map(([r1,c1,r2,c2])=>`<mergeCell ref="${colName(c1)}${r1+1}:${colName(c2)}${r2+1}"/>`).join('')}</mergeCells>`:''}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="${Z.orient}" fitToWidth="1" fitToHeight="0"/>${breaks.length?`<rowBreaks count="${breaks.length}" manualBreakCount="${breaks.length}">${breaks.map(r=>`<brk id="${r+1}" max="16383" man="1"/>`).join('')}</rowBreaks>`:''}</worksheet>`;
+    const widths=g.widths.map(w=>Math.round(w*widthF*10)/10);
+    return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsXml}</sheetData>${g.merges.length?`<mergeCells count="${g.merges.length}">${g.merges.map(([r1,c1,r2,c2])=>`<mergeCell ref="${colName(c1)}${r1+1}:${colName(c2)}${r2+1}"/>`).join('')}</mergeCells>`:''}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="${orient}" fitToWidth="1" fitToHeight="0"/>${breaks.length?`<rowBreaks count="${breaks.length}" manualBreakCount="${breaks.length}">${breaks.map(r=>`<brk id="${r+1}" max="16383" man="1"/>`).join('')}</rowBreaks>`:''}</worksheet>`;
+  };
+  const sheets=[{name:'Hang sheet', xml:sheetXml(g,Z.orient,breaks,Z.row,Z.width)}];
+  const sg=buildSubGrid(); if(sg) sheets.push({name:'Sub placement', xml:sheetXml(sg,'landscape',[],Z.row,1)});
   const styles=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${borders.length}">${borders.join('')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
   const enc=new TextEncoder(), F=(name,x)=>({name,data:enc.encode(x)});
   return zipStore([
-    F('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'),
+    F('[Content_Types].xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>'+sheets.map((_,i)=>`<Override PartName="/xl/worksheets/sheet${i+1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')+'<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'),
     F('_rels/.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'),
-    F('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="Hang sheet" sheetId="1" r:id="rId1"/></sheets></workbook>'),
-    F('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'),
-    F('xl/worksheets/sheet1.xml',sheet),
+    F('xl/workbook.xml','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>'+sheets.map((x,i)=>`<sheet name="${xesc(x.name)}" sheetId="${i+1}" r:id="rId${i+1}"/>`).join('')+'</sheets></workbook>'),
+    F('xl/_rels/workbook.xml.rels','<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'+sheets.map((_,i)=>`<Relationship Id="rId${i+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i+1}.xml"/>`).join('')+`<Relationship Id="rId${sheets.length+1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`),
+    ...sheets.map((x,i)=>F(`xl/worksheets/sheet${i+1}.xml`,x.xml)),
     F('xl/styles.xml',styles)
   ]);
 }
