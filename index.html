@@ -98,7 +98,7 @@
   .kpi .l{font-size:13.5px;color:var(--steel);margin-top:4px}
 
   /* ---------- Hang cards ---------- */
-  .grid-hangs{display:grid;grid-template-columns:1fr;gap:18px}
+  .grid-hangs{display:grid;grid-template-columns:1fr;gap:14px}
   .hang-row{display:grid;grid-template-columns:1fr;gap:18px;align-items:start}
   .hang-row > .panel{margin-bottom:0}
   .hang-row.pair{gap:8px}   /* narrow window: L above R, kept close together */
@@ -128,6 +128,25 @@
   .hang.hidden-hang .grip{top:50%;transform:translateY(-50%)}
   #hangs.reordering{grid-template-columns:1fr;gap:8px;user-select:none}
   #hangs.reordering .hang-row{display:contents}
+  #hangs.reordering .hsec-body{gap:8px}
+  #hangs.reordering .hsec-head{pointer-events:none}
+  #hangs.reordering .hsec-head.drop-after{box-shadow:0 4px 0 var(--signal)}
+  .hsec{margin:0}
+  .hsec-head{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--ink);color:#fff;border-radius:12px;padding:8px 14px 8px 8px;cursor:pointer;user-select:none}
+  .hsec:not(.closed) .hsec-head{margin-bottom:12px}
+  .hsec-tog{background:none;border:0;color:var(--signal);font-size:20px;width:34px;height:34px;border-radius:8px;cursor:pointer;transition:transform .15s}
+  .hsec.closed .hsec-tog{transform:rotate(-90deg)}
+  .hsec-name{field-sizing:content;font:800 24px/1 var(--display);letter-spacing:.3px;color:#fff;background:transparent;border:1px solid transparent;border-radius:6px;padding:4px 6px;min-width:6ch;max-width:100%}
+  .hsec-name:hover{border-color:rgba(255,255,255,.3)} .hsec-name:focus{background:#fff;color:var(--ink);cursor:text}
+  .hsec-sum{font-size:14px;color:#C9D2DA}
+  .hsec-head .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.35)}
+  .hsec-head .btn:disabled{opacity:.35}
+  .hsec-head .btn.danger{color:#FFB4AA;border-color:rgba(255,180,170,.45)}
+  .hsec-body{display:grid;gap:18px}
+  .hsec.closed .hsec-body{display:none}
+  .hsec-empty{border:2px dashed var(--line);border-radius:12px;padding:18px;color:var(--steel);text-align:center}
+  .sec-pick{margin-left:14px;display:inline-flex;align-items:center;gap:8px}
+  .sec-pick select{padding:6px 10px;border-radius:999px;font-size:14px;max-width:220px}
   #hangs.reordering .hang > :not(.hang-head):not(.grip){display:none}
   #hangs.reordering .hang{padding-top:10px;padding-bottom:10px}
   #hangs.reordering .hang-head{margin:0;pointer-events:none}
@@ -410,6 +429,8 @@
   <div class="panel no-print">
     <div class="row">
       <button class="btn primary" id="btnAddHang">Add hang</button>
+      <button class="btn" id="btnNewSec" title="Add a section to sort stacks into. Sections only change how this tab looks.">New section</button>
+      <button class="btn small" id="btnSecOpen">Open all</button><button class="btn small" id="btnSecClose">Close all</button>
       <span class="small" id="hiddenInfo"></span>
       <span class="small muted">Angles are the splay <b>between each box and the box above it</b> (as in Soundvision). Box 1 = top of the hang (flown) / top of the stack (ground stack).</span>
     </div>
@@ -1007,7 +1028,7 @@ async function importReport(file, buf){
   }
   const found=parseSvReport(lines);
   if(!found.length){ msg.innerHTML='<div class="msg err"><b>The report opened, but no boxes were listed under its sources.</b> Check the raw data explorer below.</div>'; return; }
-  if(appendImport.checked) state.hangs.push(...found); else state.hangs=found;
+  if(appendImport.checked) state.hangs.push(...found); else { state.hangs=found; pruneSections(); }
   state.project.source=file.name;
   const meta=found.meta||{};
   if(!state.project.name) state.project.name = meta.file ? meta.file.replace(/\.xmlp?$/i,'') : file.name.replace(/\.[^.]+$/,'').replace(/^soundvision_report_?/i,'Soundvision report ');
@@ -1051,7 +1072,7 @@ async function importFile(file){
       msg.innerHTML='<div class="msg err"><b>No PA boxes found in this file.</b> The file opened, but it doesn’t mention any L-Acoustics box models. Check what’s inside with the raw data explorer below, then add the hangs by hand on the Hangs tab.</div>';
       return;
     }
-    if(appendImport.checked) state.hangs.push(...found); else state.hangs=found;
+    if(appendImport.checked) state.hangs.push(...found); else { state.hangs=found; pruneSections(); }
     state.project.source=file.name;
     if(!state.project.name) state.project.name=file.name.replace(/\.[^.]+$/,'');
     const nb=found.reduce((a,h)=>a+h.boxes.length,0);
@@ -1732,6 +1753,7 @@ function renderHangs(){
   const nHidden=state.hangs.filter(h=>h.hidden).length;
   hiddenInfo.innerHTML = nHidden ? `${plural(nHidden,'stack is','stacks are')} hidden and not counted. <button class="btn small" id="btnShowAll">Show all</button>` : '';
   const AA=ampAssign(), CP=cablePlan();
+  ensureSections();
   el.innerHTML = `<datalist id="pfList">${PF_OPTIONS.map(o=>`<option value="${o}">`).join('')}</datalist><datalist id="modelList">${models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>` + hangRowsHtml(state.hangs.map((h,hi)=>{
     const total=h.boxes.reduce((a,b)=>a+(num(b.angle)||0),0);
     if(h.hidden) return `<div class="panel hang hidden-hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder" aria-label="Drag to reorder">⠿</button>
@@ -1752,7 +1774,8 @@ function renderHangs(){
         <button class="btn small danger" data-act="del">Delete</button>
       </div>
       ${h.warnings?`<div class="msg warn" style="margin:0 0 12px"><b>Soundvision mechanical warning:</b> ${esc(h.warnings)}</div>`:''}
-      <div class="tapes"><span>Tape colour</span><button type="button" class="tape-btn" data-tapeopen="${hi}" title="Change the tape colour"><i style="background:${tapeOf(h).c}"></i>${esc(tapeOf(h).n)} <span aria-hidden="true">▾</span></button></div>
+      <div class="tapes"><span>Tape colour</span><button type="button" class="tape-btn" data-tapeopen="${hi}" title="Change the tape colour"><i style="background:${tapeOf(h).c}"></i>${esc(tapeOf(h).n)} <span aria-hidden="true">▾</span></button>
+        <span class="sec-pick">Section <select data-f="sec" title="Which section of this tab the stack sits in (only changes this tab)">${secOptions(h)}</select></span></div>
       <div class="hf-group"><div class="hf-title">Rigging</div><div class="hang-fields">
         <label class="f">Mount<select data-f="mount">
           <option value="flown" ${h.mount==='flown'?'selected':''}>Flown</option>
@@ -1803,6 +1826,53 @@ function renderHangs(){
       </div>
     </div>`;}));
 }
+function hangRowsHtml(cards){
+  ensureSections();
+  const many=state.sections.length>1;
+  return state.sections.map((s,si)=>{
+    const idx=state.hangs.map((_,i)=>i).filter(i=>state.hangs[i].sec===s.id);
+    const hs=idx.map(i=>state.hangs[i]), on=hs.filter(h=>!h.hidden), nHid=hs.length-on.length;
+    const nb=on.reduce((a,h)=>a+h.boxes.length,0), models=[...new Set(on.flatMap(h=>h.boxes.map(b=>b.model)))];
+    const rows=hangRows(hs).map(r=>r.map(k=>idx[k]));
+    const body=rows.map(r=>r.length===2 ? `<div class="hang-row pair">${cards[r[0]]}${cards[r[1]]}</div>` : `<div class="hang-row">${cards[r[0]]}</div>`).join('')
+      || `<div class="hsec-empty">No stacks in this section yet. Drag a stack onto the section bar, or choose this section on a stack.</div>`;
+    return `<div class="hsec${s.closed?' closed':''}" data-sec="${s.id}">
+      <div class="hsec-head" data-sec="${s.id}">
+        <button type="button" class="hsec-tog" data-sact="tog" aria-expanded="${!s.closed}" title="${s.closed?'Open':'Close'} this section">▾</button>
+        <input class="hsec-name" data-sact="name" value="${esc(s.name)}" aria-label="Section name" style="width:calc(${Math.max(6,s.name.length)}ch + 18px)">
+        <span class="hsec-sum" data-sact="tog">${plural(hs.length,'stack','stacks')}${nb?` · ${plural(nb,'box','boxes')}`:''}${models.length?` · ${esc(models.join(', '))}`:''}${nHid?` · ${nHid} hidden`:''}</span>
+        <span class="spacer" data-sact="tog"></span>
+        ${many?`<button class="btn small" data-sact="up" aria-label="Move section up" ${si?'':'disabled'}>↑</button><button class="btn small" data-sact="down" aria-label="Move section down" ${si<state.sections.length-1?'':'disabled'}>↓</button>
+        <button class="btn small danger" data-sact="del" title="Remove this section. Its stacks move to the section above it (nothing is deleted).">Remove section</button>`:''}
+      </div>
+      <div class="hsec-body">${body}</div>
+    </div>`;
+  }).join('');
+}
+// Sections on Hangs & angles: only change how this tab is laid out (nothing else reads them).
+// Each stack starts in a section named after its Soundvision group ("VIP DECK › Left" → VIP DECK).
+function ensureSections(){
+  if(!Array.isArray(state.sections)) state.sections=[];
+  const S=state.sections, ids=new Set(S.map(x=>x.id));
+  for(const h of state.hangs){
+    if(h.sec && ids.has(h.sec)) continue;
+    const name=String(h.group||'').split('›')[0].trim()||'Other stacks';
+    let x=S.find(t=>t.name.toLowerCase()===name.toLowerCase());
+    if(!x){ x={id:uid(),name,auto:true}; S.push(x); ids.add(x.id); }
+    h.sec=x.id;
+  }
+}
+function pruneSections(){   // after importing a new show: drop the old show's sections that are now empty, unless you made or renamed them
+  if(Array.isArray(state.sections)) state.sections=state.sections.filter(x=>!x.auto || state.hangs.some(h=>h.sec===x.id));
+}
+function secIdx(sec){ return state.hangs.map((_,i)=>i).filter(i=>state.hangs[i].sec===sec); }
+function partnerOf(i){   // the other half of a left/right pair, shown on the same row
+  const idx=secIdx(state.hangs[i].sec), r=hangRows(idx.map(k=>state.hangs[k])).map(r=>r.map(k=>idx[k])).find(r=>r.includes(i));
+  return r && r.length===2 ? r[0]===i?r[1]:r[0] : -1;
+}
+function secOptions(h){
+  return state.sections.map(x=>`<option value="${x.id}" ${x.id===h.sec?'selected':''}>${esc(x.name)}</option>`).join('')+'<option value="__new">New section…</option>';
+}
 // Tab 2 layout: a left/right pair of stacks sits side by side on one row (L on the left), anything else on a row of its own.
 // Pairs are found from the names: "Main L"/"Main R", "KS28 LL"/"KS28 RR", "Ground Sub L1"/"Ground Sub R1", "Left"/"Right", SL/SR.
 function sideKey(h){
@@ -1825,9 +1895,6 @@ function hangRows(hangs){   // [[i], [iL, iR], ...] in list order; a partner is 
     used.add(j); rows.push(a.side==='L'?[i,j]:[j,i]);
   });
   return rows;
-}
-function hangRowsHtml(cards){
-  return hangRows(state.hangs).map(r=>r.length===2 ? `<div class="hang-row pair">${cards[r[0]]}${cards[r[1]]}</div>` : `<div class="hang-row">${cards[r[0]]}</div>`).join('');
 }
 
 // Ground-stacked subs, in order across the stage: centre-to-centre distance to the next block,
@@ -2102,13 +2169,35 @@ rawSearch.oninput=renderRaw;
   el.oninput=()=>{state.project[k]=el.value; save();};
 });
 
-btnDemo.onclick=()=>{ state.hangs=demoHangs(); state.project.name=state.project.name||'Demo Show'; state.project.source='demo'; save(); renderAll(); importMsg.innerHTML='<div class="msg ok">Demo show loaded.</div>'; };
+btnDemo.onclick=()=>{ state.hangs=demoHangs(); pruneSections(); state.project.name=state.project.name||'Demo Show'; state.project.source='demo'; save(); renderAll(); importMsg.innerHTML='<div class="msg ok">Demo show loaded.</div>'; };
 btnClear.onclick=()=>{ if(!armed(btnClear,'Click again to clear')) return; state=blankState(); rawText=''; renderRaw(); save(); renderAll(); importMsg.innerHTML=''; flash('Cleared.'); };
 document.addEventListener('click',e=>{ if(e.target.id==='btnShowAll'){ state.hangs.forEach(h=>delete h.hidden); save(); renderAll(); } });
 btnNewHang.onclick=btnAddHang.onclick=()=>{ const h=newHang('Hang '+(state.hangs.length+1)); h.boxes.push({model:'K2',angle:0,panflex:'',note:''}); state.hangs.push(h); save(); renderAll(); document.querySelector('#tabs [data-tab=hangs]').click(); };
 
 // Hang editor (delegated)
 const hangsEl=document.getElementById('hangs');
+hangsEl.addEventListener('click',e=>{
+  const head=e.target.closest('.hsec-head'); if(!head) return;
+  const act=e.target.closest('[data-sact]'), a=act?act.dataset.sact:'tog'; if(a==='name') return;
+  const S=state.sections, si=S.findIndex(x=>x.id===head.dataset.sec), sec=S[si]; if(!sec) return;
+  if(a==='tog') sec.closed=!sec.closed;
+  else if(a==='up'||a==='down'){ const t=si+(a==='up'?-1:1); if(t<0||t>=S.length) return; [S[si],S[t]]=[S[t],S[si]]; }
+  else if(a==='del'){
+    if(S.length<2 || !armed(act,'Click again: stacks move to the section above')) return;
+    const to=S[si?si-1:1]; state.hangs.forEach(h=>{ if(h.sec===sec.id) h.sec=to.id; }); to.closed=false; to.auto=false; S.splice(si,1);
+  }
+  save(); renderHangs();
+});
+hangsEl.addEventListener('change',e=>{
+  if(!e.target.classList.contains('hsec-name')) return;
+  const sec=state.sections.find(x=>x.id===e.target.closest('.hsec-head').dataset.sec); if(!sec) return;
+  sec.name=e.target.value.trim()||'Section'; sec.auto=false; save(); renderHangs();
+});
+hangsEl.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.classList.contains('hsec-name')) e.target.blur(); });
+btnNewSec.onclick=()=>{ ensureSections(); const x={id:uid(),name:'New section'}; state.sections.push(x); save(); renderHangs();
+  const n=document.querySelector(`.hsec-head[data-sec="${x.id}"] .hsec-name`); if(n){ n.scrollIntoView({block:'center'}); n.select(); } };
+btnSecOpen.onclick=()=>{ (state.sections||[]).forEach(x=>x.closed=false); save(); renderHangs(); };
+btnSecClose.onclick=()=>{ (state.sections||[]).forEach(x=>x.closed=true); save(); renderHangs(); };
 hangsEl.addEventListener('change',e=>{
   const card=e.target.closest('[data-h]'); if(!card) return;
   const h=state.hangs[+card.dataset.h];
@@ -2119,6 +2208,12 @@ hangsEl.addEventListener('change',e=>{
     const v=e.target.value==='__clear'?'':(pfFromWords(h,e.target.value)||e.target.value);
     const anyPF=h.boxes.some(b=>supportsPF(b.model));
     h.boxes.forEach(b=>{ if(!anyPF || supportsPF(b.model)) b.panflex=v; });
+  }
+  else if(e.target.dataset.f==='sec'){
+    let v=e.target.value;
+    if(v==='__new'){ const x={id:uid(),name:'New section'}; state.sections.push(x); v=x.id; setTimeout(()=>{ const n=document.querySelector(`.hsec-head[data-sec="${v}"] .hsec-name`); if(n){ n.scrollIntoView({block:'center'}); n.select(); } },0); }
+    const p=partnerOf(+card.dataset.h); h.sec=v; if(p>=0) state.hangs[p].sec=v;   // a left/right pair moves together
+    const x=state.sections.find(t=>t.id===v); if(x) x.closed=false;
   }
   else if(e.target.dataset.f==='points'){ h.points=+e.target.value; if(h.points===1) h.holeRear=''; }
   else if(e.target.dataset.f){ const f=e.target.dataset.f; h[f]=(f==='posX'||f==='posY')?(e.target.value===''?null:parseFloat(e.target.value)):(f==='site'||f==='trim')?(e.target.value===''?'':parseFloat(e.target.value)):e.target.value; }
@@ -2142,10 +2237,11 @@ hangsEl.addEventListener('click',e=>{
   else if(a==='show') delete h.hidden;
   else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; state.hangs.splice(i+1,0,c); }
   else if(a==='up'||a==='down'){   // moves the whole row: a left/right pair moves together
-    const rows=hangRows(state.hangs), r=rows.findIndex(x=>x.includes(i)), t=r+(a==='up'?-1:1);
+    const idx=secIdx(h.sec), rows=hangRows(idx.map(k=>state.hangs[k])).map(r=>r.map(k=>idx[k]));
+    const r=rows.findIndex(x=>x.includes(i)), t=r+(a==='up'?-1:1);
     if(t<0||t>=rows.length) return;
     [rows[r],rows[t]]=[rows[t],rows[r]];
-    const old=state.hangs; state.hangs=rows.flat().map(k=>old[k]);
+    const old=state.hangs.slice(), order=rows.flat(); idx.forEach((slot,n)=>state.hangs[slot]=old[order[n]]);
   }
   else if(a==='addbox'){ const last=h.boxes[h.boxes.length-1]; h.boxes.push({model:last?last.model:'K2',angle:last?last.angle:0,panflex:last?(last.panflex||''):'',note:''}); }
   else if(ba==='del'){ h.boxes.splice(+e.target.closest('[data-b]').dataset.b,1); }
@@ -2203,15 +2299,17 @@ document.getElementById('cableColours').addEventListener('change',e=>{
     const g=e.target.closest('[data-grip]'); if(!g || e.button>0) return;
     e.preventDefault();
     const card=g.closest('[data-h]');
-    drag={card,i:+card.dataset.h,x:e.clientX,y:e.clientY,started:false,ghost:null,target:null,after:false,id:e.pointerId};
+    const pi=partnerOf(+card.dataset.h);
+    drag={card,i:+card.dataset.h,pi,pcard:pi>=0?box.querySelector(`.hang[data-h="${pi}"]`):null,x:e.clientX,y:e.clientY,started:false,ghost:null,target:null,after:false,id:e.pointerId};
   });
   const place=(x,y)=>{
     drag.ghost.style.transform=`translate(${x+14}px,${y-20}px)`;
     clear(); drag.target=null;
-    const cards=[...box.querySelectorAll('.hang')].filter(c=>c!==drag.card); if(!cards.length) return;
+    const cards=[...box.querySelectorAll('.hang, .hsec-head')].filter(c=>c!==drag.card && c!==drag.pcard && c.offsetParent); if(!cards.length) return;
     let t=cards.find(c=>{ const r=c.getBoundingClientRect(); return y<r.bottom; });
     let after=false;
     if(!t){ t=cards[cards.length-1]; after=true; }
+    else if(t.classList.contains('hsec-head')) after=true;   // onto a section bar: first in that section
     else { const r=t.getBoundingClientRect(); after = y>r.top+r.height/2; }
     drag.target=t; drag.after=after; t.classList.add(after?'drop-after':'drop-before');
   };
@@ -2223,7 +2321,7 @@ document.getElementById('cableColours').addEventListener('change',e=>{
       const gh=document.createElement('div'); gh.className='hang-ghost'; gh.setAttribute('style',tapeVars(h));
       gh.innerHTML=`${esc(h.name)} <small>${h.boxes.length}× ${esc([...new Set(h.boxes.map(b=>b.model))].join(' + '))}</small>`;
       document.body.appendChild(gh); drag.ghost=gh;
-      box.classList.add('reordering'); drag.card.classList.add('dragging');
+      box.classList.add('reordering'); drag.card.classList.add('dragging'); if(drag.pcard) drag.pcard.classList.add('dragging');
       // keep the grabbed card under the pointer once everything folds up
       const r=drag.card.getBoundingClientRect(); window.scrollBy(0, r.top+r.height/2-e.clientY);
       scrollT=setInterval(()=>{ if(!drag) return; const m=70, y=drag.ly;
@@ -2237,11 +2335,15 @@ document.getElementById('cableColours').addEventListener('change',e=>{
     if(!drag || (e && e.pointerId!==drag.id)) return;
     const d=drag; drag=null; clearInterval(scrollT); clear();
     if(d.ghost) d.ghost.remove();
-    box.classList.remove('reordering'); d.card.classList.remove('dragging');
+    box.classList.remove('reordering'); d.card.classList.remove('dragging'); if(d.pcard) d.pcard.classList.remove('dragging');
     if(!d.started || !d.target || e.type==='pointercancel') return;
-    const moved=state.hangs[d.i], rest=state.hangs.filter((_,k)=>k!==d.i);
-    let k=rest.indexOf(state.hangs[+d.target.dataset.h]); if(d.after) k++;
-    rest.splice(k,0,moved); state.hangs=rest; save(); renderAll();
+    const moved=[state.hangs[d.i]]; if(d.pi>=0) moved.push(state.hangs[d.pi]);   // a left/right pair moves together
+    const rest=state.hangs.filter(h=>!moved.includes(h));
+    let k, sec;
+    if(d.target.classList.contains('hsec-head')){ sec=d.target.dataset.sec; k=rest.findIndex(h=>h.sec===sec); if(k<0) k=rest.length; }
+    else { const th=state.hangs[+d.target.dataset.h]; sec=th.sec; k=rest.indexOf(th); if(d.after) k++; }
+    moved.forEach(h=>h.sec=sec);
+    rest.splice(k,0,...moved); state.hangs=rest; k=rest.indexOf(moved[0]); save(); renderAll();
     const c=box.querySelector(`[data-h="${k}"]`); if(c){ c.scrollIntoView({block:'center'}); c.classList.add('just-moved'); setTimeout(()=>c.classList.remove('just-moved'),900); }
   };
   window.addEventListener('pointerup',end); window.addEventListener('pointercancel',end);
