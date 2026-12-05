@@ -1633,7 +1633,10 @@ function cogText(h,g){
   if(h.layout==='horizontal') return 'not drawn for side-by-side arrays';
   if(!g||!g.kg) return '—';
   const v = h.mount==='ground' ? `${fmtM(g.cogAboveFloor)} above floor` : `${fmtM(g.cogBelowTop)} below top of box 1`;
-  return `${fmtM(g.cogFromRear)} forward of box 1 rear · ${v}`;
+  // always a positive distance with a direction: the drawing's front is to the right, so negative = behind
+  const x=Math.round(g.cogFromRear*100)/100;
+  const fr = x===0 ? 'in line with the back of box 1' : `${fmtM(Math.abs(x))} ${x>0?'in front of':'behind'} the back of box 1`;
+  return `${fr} · ${v}`;
 }
 
 function hangSVG(h, w=170){
