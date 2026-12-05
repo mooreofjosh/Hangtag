@@ -1812,7 +1812,7 @@ function renderHangs(){
       </div></div>
       <div class="hang-body">
         <div>
-          <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th title="Last part of the amp's IP">Amp</th><th class="th2" title="Which channel of the amp (1 to 4) drives this box">Amp channel</th><th class="th2" title="Which output on the amp this box runs from">Amp output</th><th></th></tr></thead><tbody>
+          <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th class="th2" title="Last part of the amp's IP">Amp IP</th><th class="th2" title="Which channel of the amp (1 to 4) drives this box">Amp channel</th><th class="th2" title="Which output on the amp this box runs from">Amp output</th><th></th></tr></thead><tbody>
           ${h.boxes.map((b,bi)=>`<tr data-b="${bi}">
             <td><b>${bi+1}</b></td>
             <td><input list="modelList" data-bf="model" value="${esc(b.model)}"></td>
