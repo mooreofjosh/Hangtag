@@ -1860,7 +1860,7 @@ function renderHangs(){
             <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" value="${esc(pfText(h,b.panflex||'',1))}" title="${pfParts(b.panflex)&&pfParts(b.panflex)[0]!==pfParts(b.panflex)[1]?'Soundvision: '+esc(b.panflex)+' · Outer = fin away from centre stage, Inner = fin toward centre':''}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
             <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip${b.ampIp?'':' auto'}" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="${driveOf(b.model).per?'—':'set amps'}" title="${a&&a.ip!=null?esc(a.label)+' · '+esc(fullIp(a.ip))+(a.auto?' · automatic: type to change':' · typed by you: clear to go back to automatic'):'Set this model’s drive capacity on the Amplifiers tab'}">`; })()}</td>
             <td><select class="boxout" data-bf="out">${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}" ${boxOut(b)===k?'selected':''}>${v}</option>`).join('')}</select></td>
-            <td><select class="boxch" data-bf="ch" aria-label="Amp channel"><option value="">–</option>${[1,2,3,4].map(c=>`<option value="${c}" ${String(b.ch)===String(c)?'selected':''}>${c}</option>`).join('')}</select></td>
+            <td><select class="boxch" data-bf="ch" aria-label="Amp channel"><option value="">–</option>${['1','2','3','4','1-4'].map(c=>`<option value="${c}" ${String(b.ch)===c?'selected':''}>${chLab(c)}</option>`).join('')}</select></td>
             <td><button class="btn small danger" data-bact="del">×</button></td></tr>`).join('')}
           </tbody></table>
           <div class="row" style="margin-top:8px">
@@ -1969,7 +1969,7 @@ function footprint(h){
 function subBoxes(h,A,cable){
   return h.boxes.map(b=>{ const a=A.byBox.get(b), ip=a&&a.ip!=null?a.ip:null;
     const col= ip==null ? {c:'#D5DADF',name:'No amp'} : ampColourFor(ip, cable.get(ip+'|'+h.id+'|'+PORT_OF[boxOut(b)]) || cable.get(ip+'|'+h.id) || 1);
-    return {c:col.c, name:col.name, ip, ch:b.ch?String(b.ch):'', out:OUT_LABEL[boxOut(b)], card:!!b.cardioid}; });
+    return {c:col.c, name:col.name, ip, ch:b.ch?chLab(String(b.ch)):'', out:OUT_LABEL[boxOut(b)], card:!!b.cardioid}; });
 }
 // how many boxes sit side by side in a block, from its footprint (subs often stand on their side, e.g. 4 KS28 = 2.23 m wide)
 function subCols(h,f){
@@ -2024,7 +2024,7 @@ function subPlanSvg(hs, sides, steps, names){
     L.bx.forEach((b,i)=>{ const cx=x0+(i%L.cols)*cw, cy=y0+Math.floor(i/L.cols)*ch;
       g+=`<rect x="${cx+0.75}" y="${cy+0.75}" width="${cw-1.5}" height="${ch-1.5}" rx="2" fill="${b.c}" stroke="#1F2E3B" stroke-width="1"><title>${esc(h.name)} box ${i+1}${b.ip!=null?` · IP ${b.ip} ${esc(b.name)} · ${b.out}`:''}${b.ch?` · channel ${b.ch}`:''}${b.card?' · cardioid: faces the back':''}</title></rect>`;
       const ink=inkOn(b.c);
-      if(b.ch) g+=`<text x="${cx+cw/2}" y="${cy+ch/2+4.5}" text-anchor="middle" class="sp-n" fill="${ink}">${esc(b.ch)}</text>`;
+      if(b.ch) g+=`<text x="${cx+cw/2}" y="${cy+ch/2+4.5}" text-anchor="middle" class="sp-n" fill="${ink}"${b.ch.length>1?` style="font-size:${Math.min(13,Math.max(8,cw/2.4))}px"`:''}>${esc(b.ch)}</text>`;
       if(b.card)   // cardioid sub: a C badge just above it
         g+=`<circle cx="${cx+cw/2}" cy="${cy-9}" r="8.5" fill="#fff" stroke="#1F2E3B" stroke-width="1.4"/><text x="${cx+cw/2}" y="${cy-5}" text-anchor="middle" class="sp-card" fill="#1F2E3B">C</text>`; });
     g+=`<rect x="${x0}" y="${y0}" width="${w}" height="${d}" rx="3" fill="none" stroke="#1F2E3B" stroke-width="2"/>`;
@@ -2616,8 +2616,10 @@ document.getElementById('ampTotals').addEventListener('change',e=>{
 // side, 25 mm tape = a compact sticker that reads along the tape. Either way each sticker is exactly VC_LEN mm long: one amp's height.
 const VC_PX=12;   // pixels per mm (≈305 dpi)
 // amp channel(s) of some boxes of a stack, for the stickers: "Ch 2", or "Ch 1, 2, –" when they differ ('' if none set)
+// a box's amp channel as shown: 1, 2, 3, 4, or 1–4 when it takes all four channels of the amp
+function chLab(c){ return c==='1-4'?'1–4':String(c||''); }
 function chTxt(h,pos){
-  const cs=pos.map(p=>{ const b=h.boxes[p-1]; return b&&b.ch?String(b.ch):''; });
+  const cs=pos.map(p=>{ const b=h.boxes[p-1]; return b&&b.ch?chLab(String(b.ch)):''; });
   if(!cs.some(Boolean)) return '';
   return 'Ch '+(new Set(cs).size===1 ? cs[0] : cs.map(c=>c||'–').join(', '));
 }
