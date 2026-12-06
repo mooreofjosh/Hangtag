@@ -116,6 +116,7 @@
     .hang-row.pair .boxes td input.pf{width:112px;padding:5px 5px;font-size:14px}
     .hang-row.pair .boxes td input.ampip{width:44px;padding:5px 2px}
     .hang-row.pair .boxes td select.boxout{font-size:13px;padding:5px 3px;max-width:92px}
+    .hang-row.pair .boxes td .chbtn{font-size:13px;padding:5px 4px;min-width:44px}
     .hang-row.pair .hang-body > div:first-child{overflow-x:auto}
   }
   .hang{position:relative;padding-left:34px}
@@ -177,7 +178,15 @@
   .boxes td input{width:100%;padding:6px 8px}
   .boxes td input.ang{width:76px}
   .boxes td input[data-bf=model]{min-width:92px}
-  .boxes td select.boxch{padding:6px 6px;font-size:14px;min-width:52px}
+  .boxes td .chbtn{padding:6px 8px;font-size:14px;font-weight:700;min-width:58px;border:1px solid var(--line);border-radius:8px;background:#fff;cursor:pointer;white-space:nowrap;font-variant-numeric:tabular-nums}
+  .boxes td .chbtn:hover{border-color:var(--steel)}
+  #chDlg{border:0;border-radius:14px;padding:20px 22px;width:min(400px,92vw);box-shadow:0 20px 60px rgba(31,46,59,.35)}
+  #chDlg::backdrop{background:rgba(31,46,59,.45)}
+  #chDlg h3{font:800 24px/1.1 var(--display);margin:0 0 4px}
+  .ch-picks{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0 10px}
+  .ch-picks label{display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 0 10px;border:2px solid var(--line);border-radius:10px;font:800 24px/1 var(--display);cursor:pointer;user-select:none;background:#F2F4F6;color:var(--steel)}
+  .ch-picks label:has(input:checked){background:#1F2E3B;border-color:#1F2E3B;color:#fff}
+  .ch-picks input{width:18px;height:18px;margin:0}
   .boxes th.th2{white-space:normal !important;line-height:1.15;min-width:52px}
   .boxes td input.pf{width:140px}
   .boxes td select.boxout{padding:6px 6px;font-size:14px}
@@ -1860,7 +1869,7 @@ function renderHangs(){
             <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" value="${esc(pfText(h,b.panflex||'',1))}" title="${pfParts(b.panflex)&&pfParts(b.panflex)[0]!==pfParts(b.panflex)[1]?'Soundvision: '+esc(b.panflex)+' · Outer = fin away from centre stage, Inner = fin toward centre':''}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
             <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip${b.ampIp?'':' auto'}" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="${driveOf(b.model).per?'—':'set amps'}" title="${a&&a.ip!=null?esc(a.label)+' · '+esc(fullIp(a.ip))+(a.auto?' · automatic: type to change':' · typed by you: clear to go back to automatic'):'Set this model’s drive capacity on the Amplifiers tab'}">`; })()}</td>
             <td><select class="boxout" data-bf="out">${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}" ${boxOut(b)===k?'selected':''}>${v}</option>`).join('')}</select></td>
-            <td><select class="boxch" data-bf="ch" aria-label="Amp channel"><option value="">–</option>${['1','2','3','4','1-4'].map(c=>`<option value="${c}" ${String(b.ch)===c?'selected':''}>${chLab(c)}</option>`).join('')}</select></td>
+            <td><button type="button" class="chbtn" data-chopen="${bi}" aria-label="Amp channels: ${chLab(b.ch)}" title="Choose the amp channels for this box">${chLab(b.ch)} <span aria-hidden="true">▾</span></button></td>
             <td><button class="btn small danger" data-bact="del">×</button></td></tr>`).join('')}
           </tbody></table>
           <div class="row" style="margin-top:8px">
@@ -1969,7 +1978,7 @@ function footprint(h){
 function subBoxes(h,A,cable){
   return h.boxes.map(b=>{ const a=A.byBox.get(b), ip=a&&a.ip!=null?a.ip:null;
     const col= ip==null ? {c:'#D5DADF',name:'No amp'} : ampColourFor(ip, cable.get(ip+'|'+h.id+'|'+PORT_OF[boxOut(b)]) || cable.get(ip+'|'+h.id) || 1);
-    return {c:col.c, name:col.name, ip, ch:b.ch?chLab(String(b.ch)):'', out:OUT_LABEL[boxOut(b)], card:!!b.cardioid}; });
+    return {c:col.c, name:col.name, ip, ch:chLab(b.ch).replace(/, /g,','), out:OUT_LABEL[boxOut(b)], card:!!b.cardioid}; });
 }
 // how many boxes sit side by side in a block, from its footprint (subs often stand on their side, e.g. 4 KS28 = 2.23 m wide)
 function subCols(h,f){
@@ -2022,9 +2031,9 @@ function subPlanSvg(hs, sides, steps, names){
     const w=Math.max(L.cols*20, f.w*k), cw=w/L.cols, ch=d/L.rows, x0=x-w/2, y0=y-d/2;
     // every box in the block, in its amp colour, with its amp channel (box 1 top left)
     L.bx.forEach((b,i)=>{ const cx=x0+(i%L.cols)*cw, cy=y0+Math.floor(i/L.cols)*ch;
-      g+=`<rect x="${cx+0.75}" y="${cy+0.75}" width="${cw-1.5}" height="${ch-1.5}" rx="2" fill="${b.c}" stroke="#1F2E3B" stroke-width="1"><title>${esc(h.name)} box ${i+1}${b.ip!=null?` · IP ${b.ip} ${esc(b.name)} · ${b.out}`:''}${b.ch?` · channel ${b.ch}`:''}${b.card?' · cardioid: faces the back':''}</title></rect>`;
+      g+=`<rect x="${cx+0.75}" y="${cy+0.75}" width="${cw-1.5}" height="${ch-1.5}" rx="2" fill="${b.c}" stroke="#1F2E3B" stroke-width="1"><title>${esc(h.name)} box ${i+1}${b.ip!=null?` · IP ${b.ip} ${esc(b.name)} · ${b.out}`:''}${b.ch?` · channel${b.ch.length>1?'s':''} ${b.ch}`:''}${b.card?' · cardioid: faces the back':''}</title></rect>`;
       const ink=inkOn(b.c);
-      if(b.ch) g+=`<text x="${cx+cw/2}" y="${cy+ch/2+4.5}" text-anchor="middle" class="sp-n" fill="${ink}"${b.ch.length>1?` style="font-size:${Math.min(13,Math.max(8,cw/2.4))}px"`:''}>${esc(b.ch)}</text>`;
+      if(b.ch) g+=`<text x="${cx+cw/2}" y="${cy+ch/2+4.5}" text-anchor="middle" class="sp-n" fill="${ink}"${b.ch.length>1?` style="font-size:${Math.min(13,Math.max(7,cw/(b.ch.length*0.8+0.6)))}px"`:''}>${esc(b.ch)}</text>`;
       if(b.card)   // cardioid sub: a C badge just above it
         g+=`<circle cx="${cx+cw/2}" cy="${cy-9}" r="8.5" fill="#fff" stroke="#1F2E3B" stroke-width="1.4"/><text x="${cx+cw/2}" y="${cy-5}" text-anchor="middle" class="sp-card" fill="#1F2E3B">C</text>`; });
     g+=`<rect x="${x0}" y="${y0}" width="${w}" height="${d}" rx="3" fill="none" stroke="#1F2E3B" stroke-width="2"/>`;
@@ -2357,6 +2366,7 @@ hangsEl.addEventListener('click',e=>{
   const i=+card.dataset.h, h=state.hangs[i];
   const a=e.target.dataset.act, ba=e.target.dataset.bact;
   const tb=e.target.closest('[data-tapeopen]'); if(tb){ openTapePop(+tb.dataset.tapeopen, tb); return; }
+  const cb=e.target.closest('[data-chopen]'); if(cb){ openChDlg(h, +cb.dataset.chopen); return; }
   if(a==='del'){ sure(`Delete “${h.name}” and its ${plural(h.boxes.length,'box','boxes')}? (Hide keeps it without counting it.)`,'Delete stack').then(ok=>{ if(ok){ state.hangs.splice(state.hangs.indexOf(h),1); save(); renderAll(); } }); return; }
   else if(a==='hide') h.hidden=true;
   else if(a==='show') delete h.hidden;
@@ -2615,13 +2625,24 @@ document.getElementById('ampTotals').addEventListener('change',e=>{
 // tape width as the image height, so Brother's apps print it full size: 50 mm tape = the full sticker turned on its
 // side, 25 mm tape = a compact sticker that reads along the tape. Either way each sticker is exactly VC_LEN mm long: one amp's height.
 const VC_PX=12;   // pixels per mm (≈305 dpi)
-// amp channel(s) of some boxes of a stack, for the stickers: "Ch 2", or "Ch 1, 2, –" when they differ ('' if none set)
-// a box's amp channel as shown: 1, 2, 3, 4, or 1–4 when it takes all four channels of the amp
-function chLab(c){ return c==='1-4'?'1–4':String(c||''); }
+// amp channels of some boxes of a stack, for the stickers: "Ch 1–4", or "Ch 1 / 2 / 1, 3" box by box when they differ
+// a box's amp channels: any mix of 1–4, stored as "1,3"; "1-4" (or nothing set, the default) = all four
+function chSet(c){
+  c=String(c==null?'':c).trim(); if(!c||c==='1-4') return [1,2,3,4];
+  const s=[...new Set(c.split(/[^0-9]+/).map(Number).filter(n=>n>=1&&n<=4))].sort();
+  return s.length?s:[1,2,3,4];
+}
+function chStore(set){ set=[...new Set(set)].sort(); return set.length===4||!set.length?'1-4':set.join(','); }
+// as shown: "1–4", "1, 3", "2", or a run like "1–3"
+function chLab(c){
+  const s=chSet(c);
+  if(s.length>=3 && s[s.length-1]-s[0]===s.length-1) return s[0]+'–'+s[s.length-1];
+  return s.join(', ');
+}
 function chTxt(h,pos){
-  const cs=pos.map(p=>{ const b=h.boxes[p-1]; return b&&b.ch?chLab(String(b.ch)):''; });
-  if(!cs.some(Boolean)) return '';
-  return 'Ch '+(new Set(cs).size===1 ? cs[0] : cs.map(c=>c||'–').join(', '));
+  const cs=pos.map(p=>{ const b=h.boxes[p-1]; return b?chLab(b.ch):''; }).filter(Boolean);
+  if(!cs.length) return '';
+  return 'Ch '+(new Set(cs).size===1 ? cs[0] : cs.join(' / '));
 }
 function stickerInfo(a,cable){
   if(a.spare){ const ov=ampColourOverride(a.ip), c=ov||{c:'#5E6E7B',name:'Spare'};
@@ -3044,6 +3065,21 @@ function sure(msg,yes='Remove'){
     d.showModal(); N.focus();
   });
 }
+// pick the amp channels a box takes: tick any of 1–4 (all four ticked by default)
+function openChDlg(h,bi){
+  const b=h.boxes[bi], d=document.getElementById('chDlg'); if(!b) return;
+  document.getElementById('chTitle').textContent=`${h.name} · box ${bi+1}`;
+  const cur=chSet(b.ch), boxesIn=[...d.querySelectorAll('.ch-picks input')];
+  boxesIn.forEach(x=>{ x.checked=cur.includes(+x.value); });
+  const msg=document.getElementById('chMsg'); msg.textContent='';
+  const done=ok=>{ d.onclose=null; ['chOk','chCancel','chAll'].forEach(id=>document.getElementById(id).onclick=null); if(d.open) d.close();
+    if(ok){ b.ch=chStore(boxesIn.filter(x=>x.checked).map(x=>+x.value)); save(); renderAll(); } };
+  document.getElementById('chAll').onclick=()=>{ boxesIn.forEach(x=>x.checked=true); msg.textContent=''; };
+  document.getElementById('chCancel').onclick=()=>done(false);
+  document.getElementById('chOk').onclick=()=>{ if(!boxesIn.some(x=>x.checked)){ msg.textContent='Pick at least one channel.'; return; } done(true); };
+  d.onclose=()=>done(false);
+  d.showModal(); document.getElementById('chOk').focus();
+}
 function armed(btn,txt){
   if(btn.dataset.armed){ return true; }
   const old=btn.textContent; btn.dataset.armed='1'; btn.textContent=txt;
@@ -3096,6 +3132,13 @@ function demoHangs(){
 
 renderAll();
 </script>
+<dialog id="chDlg" class="no-print" aria-labelledby="chHead">
+  <h3 id="chHead">Amp channels</h3>
+  <div id="chTitle" style="color:var(--steel);font-weight:600"></div>
+  <div class="ch-picks"><label><input type="checkbox" value="1">1</label><label><input type="checkbox" value="2">2</label><label><input type="checkbox" value="3">3</label><label><input type="checkbox" value="4">4</label></div>
+  <div id="chMsg" style="color:var(--red);font-weight:600;min-height:1.2em;margin-bottom:6px" role="alert"></div>
+  <div style="display:flex;gap:10px;align-items:center"><button class="btn" type="button" id="chAll">All 1–4</button><span style="flex:1"></span><button class="btn" type="button" id="chCancel">Cancel</button><button class="btn primary" type="button" id="chOk">Done</button></div>
+</dialog>
 <dialog id="sureDlg" class="no-print" aria-labelledby="sureTitle">
   <h3 id="sureTitle" style="margin:0 0 6px">Are you sure?</h3>
   <p id="sureMsg" style="margin:0 0 16px"></p>
