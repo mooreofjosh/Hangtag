@@ -123,6 +123,31 @@
   .hang{position:relative;padding-left:34px}
   .hang::before{content:"";position:absolute;left:0;top:0;bottom:0;width:12px;background:var(--tape);border-radius:11px 0 0 11px;box-shadow:inset -1px 0 0 rgba(0,0,0,.12)}
   .hang-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+  #driveTable table{width:auto;min-width:min(100%,760px)} #driveTable th,#driveTable td{padding-right:28px}
+  .loaded-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:2px solid var(--line-soft);border-radius:12px;padding:12px 16px;background:#F7F9FA}
+  .loaded-bar.over{background:var(--signal-tint);border-color:var(--signal-deep)}
+  .loaded-bar .lb-txt{flex:1;min-width:220px;display:flex;flex-direction:column}
+  .loaded-bar .lb-txt b{font:800 22px/1.15 var(--display)}
+  .loaded-bar .lb-txt span{font-size:14px;color:var(--steel)}
+  #emptyActions[hidden],#drop[hidden],#loadedBar[hidden]{display:none}
+  .seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 16px;gap:4px}
+  .seg button{border:0;background:none;font:700 15px var(--body);color:var(--steel);padding:9px 18px;border-radius:9px;cursor:pointer}
+  .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+  #tab-dolly.show-stk .lab-dolly,#tab-dolly:not(.show-stk) .lab-stk{display:none}
+  .sub-h{font-size:15px;margin:6px 0 4px}
+  .out-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:0 0 14px}
+  .out-card{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#F7F9FA}
+  .out-card > b{font-size:16px}
+  .out-card .row{margin:0}
+  .inc-row{gap:6px 18px;align-items:center}
+  .rep-tools{display:grid !important;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+  .btn.ghost-l{border-color:transparent;background:none;text-decoration:underline;color:var(--steel)}
+  .setfold{border-top:1px solid var(--line-soft);padding:10px 0}
+  .setfold:last-of-type{border-bottom:1px solid var(--line-soft);margin-bottom:12px}
+  .setfold summary{cursor:pointer;display:flex;gap:12px;align-items:center;list-style-position:inside}
+  .setsum{font-size:13px;color:var(--steel);display:inline-flex;gap:3px;align-items:center}
+  .setsum i{width:12px;height:12px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);display:inline-block}
+  .stk-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 12px}
   .hang-sumline{font-size:14px;color:var(--steel);margin:0 0 14px}
   .hang-sumline .sum-warn,.fsum .sum-warn{color:var(--red);font-weight:600}
   .hang-fold{background:none;border:0;font-size:22px;color:var(--steel);width:32px;height:36px;border-radius:8px;cursor:pointer;margin-left:-6px}
@@ -322,7 +347,7 @@
   .stk-out-body{font-size:calc(var(--w)*.07);line-height:1.25;text-align:center}
   .stk-ab > div.unused .stk-out-body{color:#888}
   .stk-foot{font-size:calc(var(--w)*.065);color:#555;padding:1mm 2mm;border-top:.3mm solid #000;display:flex;justify-content:space-between}
-  body.print-only-stickers #tab-amps > .panel:not(#stickerPanel){display:none !important}
+  body.print-only-stickers #tab-dolly .lab-dolly,body.print-only-stickers #tab-dolly .seg{display:none !important}
   body.print-only-stickers #stickerPanel{border:0;padding:0}
   body.print-only-stickers #stickerPanel h2{display:none}
   .vc-row{align-items:flex-end;margin:-4px 0 14px;padding:10px 12px;background:#F2F4F6;border-radius:10px;gap:12px}
@@ -411,13 +436,14 @@
     <button data-tab="import" class="active"><span class="n">1</span>Import &amp; inventory</button>
     <button data-tab="hangs"><span class="n">2</span>Hangs &amp; angles</button>
     <button data-tab="amps"><span class="n">3</span>Amplifiers</button>
-    <button data-tab="dolly"><span class="n">4</span>Dolly labels</button>
+    <button data-tab="dolly"><span class="n">4</span>Labels &amp; stickers</button>
     <button data-tab="report"><span class="n">5</span>Printout</button>
   </nav>
   <div class="spacer"></div>
   <div class="head-actions">
     <button class="btn small ghost" id="btnSaveJson" title="Your show is kept in this browser as you work. Save it to a file to keep a copy or open it on another computer.">Save show</button>
     <button class="btn small ghost" id="btnLoadJson">Open show</button>
+    <button class="btn small ghost" id="btnClear" title="Clear everything and start a new show">New show</button>
   </div>
   <input type="file" id="jsonFile" accept=".json" hidden>
 </header>
@@ -440,13 +466,16 @@
       <b>Drop a Soundvision report here</b>or click to choose one. Use the PDF report from Soundvision, or a show saved from HANGTAG (XML and zip files also work)<br>
       <span class="small" id="dropNote">Files are read in your browser and never uploaded.</span>
     </div>
+    <div class="loaded-bar" id="loadedBar" hidden>
+      <div class="lb-txt"><b id="lbName"></b><span id="lbInfo"></span></div>
+      <button class="btn" id="btnReplace" title="Open another Soundvision report or saved show in place of this one">Replace with another file</button>
+      <button class="btn" id="btnAddFile" title="Add the hangs from another Soundvision report to this show">Add hangs from another file</button>
+    </div>
     <input type="file" id="svFile" hidden>
     <div id="importMsg"></div>
-    <div class="row" style="margin-top:10px;align-items:center">
-      <label class="small"><input type="checkbox" id="appendImport"> Add imported hangs to the current list (don't replace)</label>
+    <div class="row" id="emptyActions" style="margin-top:10px;align-items:center">
       <button class="btn" id="btnDemo">Try the demo show</button>
       <button class="btn" id="btnNewHang">Add a hang by hand</button>
-      <button class="btn danger" id="btnClear">Clear everything</button>
     </div>
   </div>
 
@@ -461,18 +490,7 @@
     </div>
   </div>
 
-  <div class="panel">
-    <h2>Company logo</h2>
-    <p class="small muted" style="margin-top:-4px">Printed faintly along the bottom of every amp sticker as a watermark (also in the VC-500W export). PNG with a transparent background works best. Kept with the show and in saved shows.</p>
-    <div class="logo-row">
-      <div class="logo-prev" id="logoPrev"><span class="muted small">No logo</span></div>
-      <div class="row" style="align-items:center">
-        <button class="btn" id="btnLogo">Choose image…</button><input type="file" id="logoFile" accept="image/*" hidden>
-        <label class="small logo-op" id="logoOpWrap">Strength <input type="range" id="logoOp" min="4" max="40" step="1"> <span id="logoOpVal"></span></label>
-        <button class="btn danger" id="btnLogoDel">Remove logo</button>
-      </div>
-    </div>
-  </div>
+
 
 
   <div class="panel">
@@ -516,22 +534,22 @@
 <section class="tab" id="tab-report">
   <div class="panel no-print">
     <div class="rep-tools">
-      <div class="rep-tool"><div class="hf-title">Prep sheet</div>
-        <div class="row" style="align-items:center">
-          <button class="btn primary printBtn" data-print="report">Print / Save as PDF</button>
+      <div class="rep-tool out-card"><b>Prep sheet (PDF)</b><span class="small muted">Everything for the warehouse and the crew chief: inventory, amps, every hang. It’s the page below.</span>
+        <div class="row inc-row"><span class="small muted">Include</span>
           <label><input type="checkbox" id="rIncDiagram" checked> Side-view diagrams</label>
           <label><input type="checkbox" id="rIncDolly" checked> Dolly plan</label>
           <label><input type="checkbox" id="rIncCumul" checked> Site of each box</label>
           <label><input type="checkbox" id="rIncSubs" checked> Sub placement</label>
-        </div></div>
-      <div class="rep-tool"><div class="hf-title">Hang sheet</div>
-        <div class="row" style="align-items:center">
-          <button class="btn" id="btnSheetPick" type="button" title="Choose which hangs go on the hang sheet">Hangs: <b id="sheetPickCount"></b> ▾</button>
-          <button class="btn" id="btnXlsx" title="Hang sheet with outlines and colours: opens in Google Sheets and Excel">Export Excel</button>
-          <button class="btn small" id="btnCsv" title="Same sheet as plain text, without outlines or colours">CSV</button>
-          <label class="small">Size <select id="sheetSize"><option value="compact">Compact: several hangs per page</option><option value="large">Large: one hang per page, to fold</option></select></label>
-          <label class="small">Hangs across <input type="number" id="csvAcross" min="1" max="12" value="1" style="width:60px"></label>
-        </div></div>
+        </div>
+        <div class="row" style="margin-top:auto"><button class="btn primary printBtn" data-print="report">Print / Save as PDF</button></div></div>
+      <div class="rep-tool out-card"><b>Hang sheet (Excel)</b><span class="small muted">A spreadsheet for the riggers, one block per hang, plus the sub placement. Opens in Excel and Google Sheets.</span>
+        <div class="row" style="align-items:flex-end">
+          <label class="f">Hangs<button class="btn" id="btnSheetPick" type="button" title="Choose which hangs go on the hang sheet"><b id="sheetPickCount"></b> ▾</button></label>
+          <label class="f">Size<select id="sheetSize"><option value="compact">Compact: several hangs per page</option><option value="large">Large: one hang per page, to fold</option></select></label>
+          <label class="f">Hangs across<input type="number" id="csvAcross" min="1" max="12" value="1" style="width:70px"></label>
+        </div>
+        <div class="row" style="align-items:center;margin-top:auto"><button class="btn primary" id="btnXlsx" title="Hang sheet with outlines and colours: opens in Google Sheets and Excel">Export Excel</button>
+          <button class="btn small ghost-l" id="btnCsv" title="Same sheet as plain text, without outlines or colours">or plain CSV</button></div></div>
     </div>
   </div>
   <dialog id="sheetPop" class="no-print" aria-label="Hangs on the hang sheet">
@@ -545,8 +563,13 @@
 
 <!-- =============== TAB 4: DOLLY LABELS =============== -->
 <section class="tab" id="tab-dolly">
+  <div class="seg no-print" role="group" aria-label="Show">
+    <button type="button" data-lab="dolly" aria-pressed="true">Dolly labels</button><button type="button" data-lab="stk" aria-pressed="false">Amp stickers</button>
+  </div>
+  <div class="lab-dolly">
   <div class="panel no-print">
-    <h2>Boxes per dolly</h2>
+    <h2>Dolly labels</h2>
+    <h3 class="sub-h">Boxes per dolly</h3>
     <p class="small muted">Set how many boxes of each model go on one dolly at the warehouse. Each hang is split into dollies in order from box 1 down.</p>
     <div class="row" id="perDolly"></div>
     <div class="row" style="margin-top:14px">
@@ -560,11 +583,11 @@
       </label>
       <label class="f">Ground stacks
         <select id="groundOrder">
-          <option value="top">Dolly 1 = top of stack</option>
-          <option value="bottom">Dolly 1 = bottom of stack (build order)</option>
+          <option value="top">Dolly 1 = top of the stack</option>
+          <option value="bottom">Dolly 1 = bottom of the stack (build order)</option>
         </select>
       </label>
-      <label class="f">Only hang
+      <label class="f">Print for
         <select id="labelFilter"><option value="">All hangs</option></select>
       </label>
       <button class="btn primary printBtn" data-print="labels">Print labels</button>
@@ -572,6 +595,55 @@
     <div id="dollySummary" style="margin-top:12px"></div>
   </div>
   <div class="labels size-quarter" id="labels"></div>
+  </div>
+  <div class="lab-stk">
+  <div class="panel" id="stickerPanel">
+    <h2>Amp stickers</h2>
+    <p class="small muted no-print" style="margin-top:-4px">One sticker per amp, coloured like the cable it feeds, in strips of <b id="stkRackTxt">3</b> per rack (amps per rack is set on the Amplifiers tab). Stick each strip on the rack door beside its amps.</p>
+    <div class="row no-print" style="margin-bottom:14px;align-items:flex-end">
+      <label class="f">Sticker size<select id="stkSize"><option value="s">Small (38 mm wide)</option><option value="m" selected>Medium (45 mm wide)</option><option value="l">Large (60 mm wide)</option></select></label>
+      <label class="small"><input type="checkbox" id="stkAB" checked> Show outputs (CA-COM / NL4 A | B)</label>
+    </div>
+    <div class="out-cards no-print">
+      <div class="out-card"><b>Print on paper or sticker sheets</b><span class="small muted">Prints the strips at their real size.</span>
+        <div class="row"><button class="btn primary printBtn" data-print="stickers">Print amp stickers</button></div></div>
+      <div class="out-card"><b>Brother VC-500W</b><span class="small muted">One colour image of every sticker end to end, each 90 mm long, with a cut line between racks. Print it from Brother’s app as an image label at full tape height.</span>
+        <div class="row"><label class="f">Tape<select id="vcTape"><option value="50">50 mm (CZ-1005): full sticker</option><option value="25">25 mm (CZ-1004): compact</option></select></label>
+        <button class="btn" id="btnVc" title="Downloads one image of every amp's sticker end to end, ready to print from Brother's app">Export for VC-500W</button></div></div>
+    </div>
+    <details class="setfold no-print"><summary><b>Cable colours</b><span class="setsum" id="ccSum"></span></summary>
+      <p class="small muted">Each sticker is coloured like the cable it feeds; a hang’s cables are numbered from its top box down. Resistor colour code by default. <button class="btn small" id="btnCableReset">Reset to resistor colours</button></p>
+      <div class="row" id="cableColours" style="gap:10px"></div>
+    </details>
+    <details class="setfold no-print"><summary><b>Company logo</b><span class="setsum" id="logoSum"></span></summary>
+      <p class="small muted">Printed faintly along the bottom of every amp sticker (and in the VC-500W image). A PNG with a transparent background works best. Kept with the show.</p>
+      <div class="logo-row">
+      <div class="logo-prev" id="logoPrev"><span class="muted small">No logo</span></div>
+      <div class="row" style="align-items:center">
+        <button class="btn" id="btnLogo">Choose image…</button><input type="file" id="logoFile" accept="image/*" hidden>
+        <label class="small logo-op" id="logoOpWrap">Strength <input type="range" id="logoOp" min="4" max="40" step="1"> <span id="logoOpVal"></span></label>
+        <button class="btn danger" id="btnLogoDel">Remove logo</button>
+      </div>
+    </div>
+    </details>
+    <div class="stk-bar no-print"><span class="small muted">Drag a sticker to move it to another rack or position. Click an amp number to change that amp’s colour.</span><button class="btn small" id="btnStkOrderReset" title="Put the stickers back in amp number order">Reset order</button></div>
+    <div id="ampColPop" class="no-print" hidden>
+      <div class="small" style="margin-bottom:6px"><b id="acpTitle">Amp colour</b></div>
+      <div class="small muted" style="margin-bottom:4px">Resistor colours</div>
+      <div id="acpPresets" style="display:grid;grid-template-columns:repeat(5,28px);gap:6px;margin-bottom:10px"></div>
+      <div class="small muted" style="margin-bottom:4px">Or any colour</div>
+      <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
+        <input type="color" id="acpColour" title="Colour">
+        <input id="acpName" style="width:96px" title="Colour name printed on the sticker">
+      </div>
+      <div class="row" style="gap:6px;margin-top:8px">
+        <button class="btn small" id="acpReset">Back to cable colour</button>
+        <button class="btn small primary" id="acpDone">Done</button>
+      </div>
+    </div>
+    <div id="stickers"></div>
+  </div>
+  </div>
 </section>
 <!-- =============== TAB 5: AMPLIFIERS =============== -->
 <section class="tab" id="tab-amps">
@@ -602,42 +674,7 @@
     </div>
     <div id="ampList"></div>
   </div>
-  <div class="panel" id="stickerPanel">
-    <h2>Amp stickers</h2>
-    <div class="row no-print" style="margin-bottom:14px;align-items:flex-end">
-      <label class="f">Amps per rack<input id="stkRack" type="number" min="1" max="12" value="3" style="width:80px"></label>
-      <label class="f">Sticker size<select id="stkSize"><option value="s">Small (38 mm wide)</option><option value="m" selected>Medium (45 mm wide)</option><option value="l">Large (60 mm wide)</option></select></label>
-      <label class="small"><input type="checkbox" id="stkAB" checked> Show outputs (CA-COM / NL4 A | B)</label>
-      <button class="btn primary printBtn" data-print="stickers">Print amp stickers</button>
-    </div>
-    <div class="row no-print vc-row">
-      <b class="small">Brother VC-500W</b>
-      <label class="f">Tape<select id="vcTape"><option value="50">50 mm (CZ-1005): full sticker</option><option value="25">25 mm (CZ-1004): compact</option></select></label>
-      <button class="btn" id="btnVc" title="Downloads one image of every amp's sticker end to end, ready to print from Brother's app">Export for VC-500W</button>
-      <span class="small muted" style="max-width:62ch">One full-colour image of every amp’s sticker end to end, in rack order, exactly the tape width high, each sticker exactly 90 mm long (one amp high), a rack’s stickers touching, and a dashed cut line only between racks. Print it from Brother’s Color Label Editor app (phone or tablet) or P-touch Editor (computer) as an image label at full tape height.</span>
-      <button class="btn small" id="btnStkOrderReset" title="Put the stickers back in amp number order">Reset order</button>
-      <span class="small muted" style="max-width:52ch">One strip per rack, one section per amp, in amp number order. Stick each strip on the rack door beside its amps.</span>
-    </div>
-    <div class="no-print" style="margin:0 0 14px">
-      <div class="small" style="margin-bottom:6px"><b>Cable colours</b> <span class="muted">Each sticker is coloured like the cable it feeds: a hang’s cables are numbered from its top box down. Resistor colour code by default.</span> <button class="btn small" id="btnCableReset">Reset to resistor colours</button></div>
-      <div class="row" id="cableColours" style="gap:10px"></div>
-    </div>
-    <div id="ampColPop" class="no-print" hidden>
-      <div class="small" style="margin-bottom:6px"><b id="acpTitle">Amp colour</b></div>
-      <div class="small muted" style="margin-bottom:4px">Resistor colours</div>
-      <div id="acpPresets" style="display:grid;grid-template-columns:repeat(5,28px);gap:6px;margin-bottom:10px"></div>
-      <div class="small muted" style="margin-bottom:4px">Or any colour</div>
-      <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
-        <input type="color" id="acpColour" title="Colour">
-        <input id="acpName" style="width:96px" title="Colour name printed on the sticker">
-      </div>
-      <div class="row" style="gap:6px;margin-top:8px">
-        <button class="btn small" id="acpReset">Back to cable colour</button>
-        <button class="btn small primary" id="acpDone">Done</button>
-      </div>
-    </div>
-    <div id="stickers"></div>
-  </div>
+
   <div class="panel">
     <h2>Cables per hang</h2>
     <div id="cablesPerHang"></div>
@@ -1102,7 +1139,7 @@ async function importReport(file, buf){
   }
   const found=parseSvReport(lines);
   if(!found.length){ msg.innerHTML='<div class="msg err"><b>The report opened, but no boxes were listed under its sources.</b> Check the raw data explorer below.</div>'; return; }
-  if(appendImport.checked) state.hangs.push(...found); else { state.hangs=found; pruneSections(); }
+  if(importAdd) state.hangs.push(...found); else { state.hangs=found; pruneSections(); }
   state.project.source=file.name;
   const meta=found.meta||{};
   if(!state.project.name) state.project.name = meta.file ? meta.file.replace(/\.xmlp?$/i,'') : file.name.replace(/\.[^.]+$/,'').replace(/^soundvision_report_?/i,'Soundvision report ');
@@ -1116,7 +1153,8 @@ async function importReport(file, buf){
       return parts.length?`<div class="msg warn">${parts.join(' ')}</div>`:''; })();
   save(); renderAll();
 }
-async function importFile(file){
+async function importFile(file){ try{ return await importFile1(file); } finally{ importAdd=false; } }
+async function importFile1(file){
   const msg=document.getElementById('importMsg');
   msg.innerHTML='<div class="msg">Reading '+esc(file.name)+'…</div>';
   try{
@@ -1146,7 +1184,7 @@ async function importFile(file){
       msg.innerHTML='<div class="msg err"><b>No PA boxes found in this file.</b> The file opened, but it doesn’t mention any L-Acoustics box models. Check what’s inside with the raw data explorer below, then add the hangs by hand on the Hangs tab.</div>';
       return;
     }
-    if(appendImport.checked) state.hangs.push(...found); else { state.hangs=found; pruneSections(); }
+    if(importAdd) state.hangs.push(...found); else { state.hangs=found; pruneSections(); }
     state.project.source=file.name;
     if(!state.project.name) state.project.name=file.name.replace(/\.[^.]+$/,'');
     const nb=found.reduce((a,h)=>a+h.boxes.length,0);
@@ -1397,15 +1435,14 @@ function renderAmps(){
   const perRack=Math.max(1,parseInt((state.stickers||{}).rack)||3), nAmps=ampAssign().list.filter(a=>a.ip!=null).length, nRacks=Math.ceil(nAmps/perRack);
   tot.innerHTML = (amps.length? `<div class="kpis" style="border:0;padding:4px 0 10px;margin:0;display:flex;flex-wrap:wrap;gap:10px 0">${amps.map(a=>`<div class="kpi" style="min-width:150px"><div class="v">${plan.total[a]}${unk.has(a)?'<span class="kpi-unk" title="Some boxes on this amp model aren’t counted yet"> + ?</span>':''}</div><div class="l">${esc(a)}${plan.spares[a]?` (incl. ${plan.spares[a]} spare)`:''}</div></div>`).join('')}${nAmps?`<div class="kpi kpi-racks"><div class="v">${nRacks}</div><div class="l">${nRacks===1?'Rack':'Racks'} of amps <label class="rack-per">at <input type="number" id="ampRackPer" min="1" max="12" value="${perRack}"> per rack</label>${nAmps%perRack?`<br><span class="small">last rack has ${nAmps%perRack} of ${perRack}</span>`:''}</div></div>`:''}</div>`:'')+
     (plan.missing.length?`<div class="msg warn"><b>Not finished:</b> ${plan.missing.map(esc).join(', ')} ${plan.missing.length>1?'aren’t':'isn’t'} counted yet. Enter how many boxes one amplifier drives in <a href="#driveTable" class="lnk">Drive capacity</a> below.</div>`:'')+
-    `<p class="small muted" style="margin:10px 0 0">${plan.perHang?'Each hang has its own amplifiers.':'Hangs that fill an amp get their own amplifiers, so left and right never share. Hangs smaller than one amp share with other small hangs of the same model.'} Counted from the amp IPs below, including any you typed. Spare amplifiers can be added in the drive capacity table.</p>`;
+    `<p class="small muted" style="margin:10px 0 0">${plan.perHang?'Each hang has its own amplifiers.':'Hangs that fill an amp get their own amplifiers, so left and right never share. Hangs smaller than one amp share with other small hangs of the same model.'} Counted from the amp IPs below, including any you typed. Add spare amplifiers in the Amplifier list below.</p>`;
   driveTable.innerHTML='<table><thead><tr><th>Box model</th><th class="num">Boxes</th><th>Amplifier</th><th class="num">Boxes per amp</th><th>Source</th></tr></thead><tbody>'+
     models.map(m=>{ const d=driveOf(m), q=shown().reduce((a,h)=>a+h.boxes.filter(b=>b.model===m).length,0);
       return `<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td>
       <td><select data-dm="${esc(m)}" data-df="amp" aria-label="${esc(m)} amp model">${AMP_MODELS.map(a=>`<option ${a===d.amp?'selected':''}>${a}</option>`).join('')}</select></td>
       <td class="num"><input type="number" min="1" max="64" data-dm="${esc(m)}" data-df="per" value="${d.per||''}" placeholder="?" aria-label="${esc(m)} boxes per amp" style="width:78px"></td>
       <td class="small">${d.per? (d.fromLA?'<i>L-Acoustics</i>':'Entered by you') : '<span style="color:var(--red);font-weight:600">Needs a number</span>'}</td></tr>`; }).join('')+
-    '</tbody></table>'+
-    `<h3 style="margin-top:18px">Spares</h3><div class="row">${[...new Set([...Object.keys(plan.byAmp),...AMP_MODELS.filter(a=>plan.spares[a]>0)])].map(a=>`<label class="f">${esc(a)} spares<input type="number" min="0" max="20" data-spare="${esc(a)}" value="${plan.spares[a]||0}"></label>`).join('')||'<span class="muted small">Set drive capacities first.</span>'}</div>`;
+    '</tbody></table>';
   const A=ampAssign();
   ampNet.value=ampNet(); ampFirst.value=ampFirst();
   spareModel.innerHTML=AMP_MODELS.map(m=>`<option ${m===(A.list.find(a=>!a.spare)||{amp:'LA12X'}).amp?'selected':''}>${m}</option>`).join('');
@@ -1509,6 +1546,7 @@ function renderCables(){
 }
 function renderCableColours(){
   const el=document.getElementById('cableColours'); if(!el) return;
+  ccSum.innerHTML=[1,2,3,4,5,6,7,8,9,10].map(k=>`<i style="background:${cableColour(k).c}" title="Cable ${k}: ${esc(cableColour(k).name)}"></i>`).join('');
   el.innerHTML=[1,2,3,4,5,6,7,8,9,10].map(k=>{ const c=cableColour(k);
     return `<label class="f cable-sw">Cable ${k}<span class="row" style="gap:4px;flex-wrap:nowrap"><input type="color" data-cd="${c.digit}" data-cf="c" value="${c.c}"><input data-cd="${c.digit}" data-cf="n" value="${esc(c.name)}" style="width:74px"></span></label>`; }).join('');
 }
@@ -1521,7 +1559,7 @@ function stickerOrder(list){
 function renderStickers(){
   const el=document.getElementById('stickers'); if(!el) return;
   state.stickers=state.stickers||{rack:3,size:'m',ab:true};
-  const o=state.stickers; stkRack.value=o.rack; stkSize.value=o.size; stkAB.checked=o.ab!==false;
+  const o=state.stickers; stkRackTxt.textContent=o.rack; stkSize.value=o.size; stkAB.checked=o.ab!==false;
   const list=stickerOrder(ampAssign().list.filter(a=>a.ip!=null));
   if(!list.length){ el.innerHTML='<p class="muted">No amps yet. Set drive capacities above.</p>'; return; }
   const cable=ampCables(list);
@@ -1579,8 +1617,13 @@ function renderLogo(){
   logoOp.value=has?(lg.opacity||12):12; logoOpVal.textContent=(has?(lg.opacity||12):12)+'%';
   logoOpWrap.style.display=btnLogoDel.style.display=has?'':'none';
   btnLogo.textContent=has?'Change image…':'Choose image…';
+  logoSum.textContent=has?(lg.name||'Logo added')+' · strength '+(lg.opacity||12)+'%':'None';
 }
-function renderProject(){ renderLogo(); btnDemo.hidden=state.hangs.length>0;
+function renderProject(){ renderLogo();
+  const has=state.hangs.length>0, nb=state.hangs.reduce((a,h)=>a+h.boxes.length,0), src=state.project.source;
+  emptyActions.hidden=has; drop.hidden=has; loadedBar.hidden=!has;
+  if(has){ lbName.textContent=state.project.name||'This show';
+    lbInfo.textContent=[src==='demo'?'demo show':src?'from '+src:'',plural(state.hangs.length,'hang','hangs'),plural(nb,'box','boxes')].filter(Boolean).join(' · '); }
   const p=state.project;
   pName.value=p.name; pVenue.value=p.venue; pDate.value=p.date; pBy.value=p.by; pNotes.value=p.notes;
 }
@@ -2316,6 +2359,10 @@ function renderRaw(){
 // =====================================================================
 //  EVENTS
 // =====================================================================
+function setLabView(v){ state.labView=v; document.getElementById('tab-dolly').classList.toggle('show-stk',v==='stk');
+  document.querySelectorAll('#tab-dolly .seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lab===v))); }
+document.querySelector('#tab-dolly .seg').addEventListener('click',e=>{ const b=e.target.closest('[data-lab]'); if(!b) return; setLabView(b.dataset.lab); save(); });
+setLabView(state.labView==='stk'?'stk':'dolly');
 document.getElementById('tabs').addEventListener('click',e=>{
   const b=e.target.closest('button[data-tab]'); if(!b) return;
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x===b));
@@ -2323,9 +2370,18 @@ document.getElementById('tabs').addEventListener('click',e=>{
   renderAll();
 });
 const drop=document.getElementById('drop'), svFile=document.getElementById('svFile');
-drop.onclick=()=>svFile.click();
-drop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); svFile.click(); } });
+let importAdd=false;   // true: the next file's hangs are added to the show instead of replacing it
+btnReplace.onclick=()=>{ importAdd=false; svFile.click(); };
+btnAddFile.onclick=()=>{ importAdd=true; svFile.click(); };
+loadedBar.ondragover=e=>{e.preventDefault();loadedBar.classList.add('over');};
+loadedBar.ondragleave=()=>loadedBar.classList.remove('over');
+loadedBar.ondrop=async e=>{ e.preventDefault(); loadedBar.classList.remove('over'); const f=e.dataTransfer.files[0]; if(!f) return;
+  if(!await sure(`Replace this show with “${f.name}”? To keep this show and add the new hangs to it, use Add hangs from another file.`,'Replace show')) return;
+  importAdd=false; importFile(f); };
+drop.onclick=()=>{ importAdd=false; svFile.click(); };
+drop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); importAdd=false; svFile.click(); } });
 svFile.onchange=()=>{ if(svFile.files[0]) importFile(svFile.files[0]); svFile.value=''; };
+svFile.addEventListener('cancel',()=>{ importAdd=false; });
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
 drop.ondragleave=()=>drop.classList.remove('over');
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over'); if(e.dataTransfer.files[0]) importFile(e.dataTransfer.files[0]);};
@@ -2355,7 +2411,7 @@ logoFile.onchange=()=>{
 };
 logoOp.oninput=()=>{ if(!state.logo) return; state.logo.opacity=+logoOp.value; logoOpVal.textContent=logoOp.value+'%'; save(); renderLogo(); renderStickers(); };
 btnLogoDel.onclick=async()=>{ if(!await sure('Remove the company logo from the amp stickers?','Remove logo')) return; delete state.logo; save(); renderAll(); };
-btnClear.onclick=async()=>{ if(!await sure('This clears the whole show: every hang, setting and amp. Save the show first if you might want it back.','Clear everything')) return; const keepLogo=state.logo; state=blankState(); if(keepLogo) state.logo=keepLogo; rawText=''; renderRaw(); save(); renderAll(); importMsg.innerHTML=''; flash('Cleared.'); };
+btnClear.onclick=async()=>{ if(!await sure('Start a new show? This clears every hang, setting and amp (your company logo stays). Save the show first if you might want it back.','Start new show')) return; const keepLogo=state.logo; state=blankState(); if(keepLogo) state.logo=keepLogo; rawText=''; renderRaw(); save(); renderAll(); importMsg.innerHTML=''; flash('Cleared.'); };
 document.addEventListener('click',e=>{ if(e.target.id==='btnShowAll'){ state.hangs.forEach(h=>delete h.hidden); save(); renderAll(); } });
 btnNewHang.onclick=btnAddHang.onclick=()=>{ const h=newHang('Hang '+(state.hangs.length+1)); h.open=true; h.boxes.push({model:'K2',angle:0,panflex:'',note:''}); state.hangs.push(h); save(); renderAll(); document.querySelector('#tabs [data-tab=hangs]').click(); };
 
@@ -2876,8 +2932,8 @@ btnVc.onclick=async()=>{
   catch(e){ flash('Could not make the image: '+(e&&e.message||e)); }
   btnVc.disabled=false; btnVc.textContent='Export for VC-500W';
 };
-['stkRack','stkSize','stkAB'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
-  state.stickers=Object.assign({},state.stickers,{rack:Math.max(1,parseInt(stkRack.value)||3), size:stkSize.value, ab:stkAB.checked}); save(); renderStickers(); renderAmps();
+['stkSize','stkAB'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
+  state.stickers=Object.assign({},state.stickers,{size:stkSize.value, ab:stkAB.checked}); save(); renderStickers(); renderAmps();
 }));
 document.getElementById('ampPerHang').addEventListener('change',e=>{ state.amps=state.amps||{drive:{},perHang:false,spares:{}}; state.amps.perHang=e.target.checked; save(); renderAll(); });
 perDollyEl.addEventListener('change',e=>{ const m=e.target.dataset.pm; if(!m) return; state.dolly.perModel[m]=Math.max(1,parseInt(e.target.value)||1); save(); renderAll(); });
