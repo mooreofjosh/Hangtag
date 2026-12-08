@@ -71,6 +71,7 @@
     background-size:34px 7px,7px 34px,34px 7px,7px 34px,34px 7px,7px 34px,34px 7px,7px 34px;
     background-position:top left,top left,top right,top right,bottom left,bottom left,bottom right,bottom right}
   .drop b{display:block;font:800 30px/1.1 var(--display);color:var(--ink);margin-bottom:6px}
+  .drop:focus-visible{outline:3px solid var(--signal-deep);outline-offset:3px}
   .drop:hover,.drop.over{background-color:var(--signal-tint);border-color:var(--signal-deep)}
 
   table{border-collapse:collapse;width:100%}
@@ -121,7 +122,71 @@
   }
   .hang{position:relative;padding-left:34px}
   .hang::before{content:"";position:absolute;left:0;top:0;bottom:0;width:12px;background:var(--tape);border-radius:11px 0 0 11px;box-shadow:inset -1px 0 0 rgba(0,0,0,.12)}
-  .hang-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px}
+  .hang-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
+  #driveTable table{width:auto;min-width:min(100%,760px)} #driveTable th,#driveTable td{padding-right:28px}
+  #todo{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;max-width:1240px;margin:14px auto 0;padding:10px 16px;background:#FFF6D6;border:1px solid #F0D27A;border-radius:12px;font-size:14px}
+  #todo[hidden]{display:none}
+  .todo-h{font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:12px;color:#7A5B00}
+  #todoItems{display:flex;flex-wrap:wrap;gap:6px 10px}
+  .todo-it{display:inline-flex;align-items:center;background:#fff;border:1px solid #F0D27A;border-radius:999px}
+  .todo-go{background:none;border:0;padding:5px 6px 5px 12px;font:600 14px var(--body);color:var(--ink);cursor:pointer;text-align:left}
+  .todo-go:hover{text-decoration:underline}
+  .todo-it .todo-go:last-child{padding-right:12px}
+  .todo-x{background:none;border:0;color:var(--steel);font-size:16px;width:28px;height:28px;border-radius:50%;cursor:pointer}
+  .todo-x:hover{background:#F2F4F6;color:var(--ink)}
+  .tab-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#E8590C;color:#fff;font:800 12px/1 var(--body);margin-left:-2px}
+  .todo-flash{outline:3px solid var(--signal);outline-offset:4px;border-radius:8px;transition:outline-color 1s}
+  .loaded-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:2px solid var(--line-soft);border-radius:12px;padding:12px 16px;background:#F7F9FA}
+  .loaded-bar.over{background:var(--signal-tint);border-color:var(--signal-deep)}
+  .loaded-bar .lb-txt{flex:1;min-width:220px;display:flex;flex-direction:column}
+  .loaded-bar .lb-txt b{font:800 22px/1.15 var(--display)}
+  .loaded-bar .lb-txt span{font-size:14px;color:var(--steel)}
+  #emptyActions[hidden],#drop[hidden],#loadedBar[hidden]{display:none}
+  .seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:12px;padding:4px;margin:0 0 16px;gap:4px}
+  .seg button{border:0;background:none;font:700 15px var(--body);color:var(--steel);padding:9px 18px;border-radius:9px;cursor:pointer}
+  .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+  #tab-dolly.show-stk .lab-dolly,#tab-dolly:not(.show-stk) .lab-stk{display:none}
+  .sub-h{font-size:15px;margin:6px 0 4px}
+  .out-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px;margin:0 0 14px}
+  .out-card{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:12px;padding:14px 16px;background:#F7F9FA}
+  .out-card > b{font-size:16px}
+  .out-card .row{margin:0}
+  .inc-row{gap:6px 18px;align-items:center}
+  .rep-tools{display:grid !important;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));gap:12px}
+  .btn.ghost-l{border-color:transparent;background:none;text-decoration:underline;color:var(--steel)}
+  .setfold{border-top:1px solid var(--line-soft);padding:10px 0}
+  .setfold:last-of-type{border-bottom:1px solid var(--line-soft);margin-bottom:12px}
+  .setfold summary{cursor:pointer;display:flex;gap:12px;align-items:center;list-style-position:inside}
+  .setsum{font-size:13px;color:var(--steel);display:inline-flex;gap:3px;align-items:center}
+  .setsum i{width:12px;height:12px;border-radius:3px;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);display:inline-block}
+  .stk-bar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:4px 0 12px}
+  .hang-sumline{font-size:14px;color:var(--steel);margin:0 0 14px}
+  .hang-sumline .sum-warn,.fsum .sum-warn{color:var(--red);font-weight:600}
+  .hang-fold{background:none;border:0;font-size:22px;color:var(--steel);width:32px;height:36px;border-radius:8px;cursor:pointer;margin-left:-6px}
+  .hang-fold:hover{background:var(--line-soft,#EEF1F3);color:var(--ink)}
+  .hang.folded{padding-top:12px;padding-bottom:12px}
+  .hang.folded .hang-head{margin:0}
+  .hang.folded .grip{top:50%;transform:translateY(-50%)}
+  .hang-open{flex:1;min-width:0;display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;background:none;border:0;padding:4px 6px;margin-left:-6px;border-radius:8px;text-align:left;cursor:pointer;color:var(--ink);font:inherit}
+  .hang-open:hover{background:var(--line-soft,#EEF1F3)}
+  .hang-open .tw{color:var(--steel);font-size:16px;width:14px}
+  .hang-open .fname{font:800 24px/1.1 var(--display)}
+  .hang-open .floc{display:inline-flex;align-items:center;gap:5px;font-size:13px;font-weight:600;color:var(--steel)}
+  .hang-open .floc i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+  .hang-open .fsum{font-size:14px;color:var(--steel)}
+  .chip.warnchip{background:#FFF1C2;color:#7A5B00;border:1px solid #F0D27A}
+  .bulk-fields{display:flex;flex-wrap:wrap;gap:12px 36px;align-items:flex-end}
+  .bulk-fields label.f{min-width:160px}
+  .bulk-fields label.f > select{height:36px;font-size:14px}
+  .bulk{display:flex;flex-direction:column;gap:4px}
+  .bulk-lbl{font-size:13px;color:var(--steel)}
+  .bulk-cur{font-weight:700;font-size:15px}
+  .bulk select{height:36px;font-size:14px;max-width:220px}
+  .ampip-key{color:var(--steel)}
+  .kpi-unk{color:var(--red);font-size:.55em;vertical-align:middle}
+  .lnk{background:none;border:0;padding:0;font:inherit;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+  #hangFind{height:38px;width:220px;font-size:14px;margin-left:auto}
+  .hang textarea[data-f=notes]{width:100%;box-sizing:border-box;resize:vertical;font:inherit;font-size:14px;line-height:1.4}
   /* drag to reorder: grab the grip; while dragging, every card folds to its title bar */
   .hang .grip{position:absolute;left:13px;top:16px;width:20px;height:34px;display:grid;place-items:center;border:0;border-radius:6px;background:transparent;color:var(--steel);font-size:20px;line-height:1;cursor:grab;touch-action:none;user-select:none;padding:0}
   .hang .grip:hover{background:var(--line-soft);color:var(--ink)}
@@ -294,7 +359,7 @@
   .stk-out-body{font-size:calc(var(--w)*.07);line-height:1.25;text-align:center}
   .stk-ab > div.unused .stk-out-body{color:#888}
   .stk-foot{font-size:calc(var(--w)*.065);color:#555;padding:1mm 2mm;border-top:.3mm solid #000;display:flex;justify-content:space-between}
-  body.print-only-stickers #tab-amps > .panel:not(#stickerPanel){display:none !important}
+  body.print-only-stickers #tab-dolly .lab-dolly,body.print-only-stickers #tab-dolly .seg{display:none !important}
   body.print-only-stickers #stickerPanel{border:0;padding:0}
   body.print-only-stickers #stickerPanel h2{display:none}
   .vc-row{align-items:flex-end;margin:-4px 0 14px;padding:10px 12px;background:#F2F4F6;border-radius:10px;gap:12px}
@@ -342,6 +407,29 @@
     .report .r-specs{grid-template-columns:1fr 1fr}
     .labels.size-quarter,.labels.size-sixth{grid-template-columns:1fr}
     .kpi{padding:8px 16px}
+    /* phone: the tab bar scrolls sideways; fade its right edge so the other tabs are clearly there */
+    nav.tabs{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent);scrollbar-width:none}
+    nav.tabs::-webkit-scrollbar{display:none}
+    /* wide tables scroll inside their own box instead of pushing the page sideways */
+    .panel table:not(.boxes),.report table{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+    .report{overflow-x:auto} .report svg{max-width:100%;height:auto}
+    .labels .label{overflow-x:auto}
+    #hangFind{width:100%;margin-left:0}
+    .hang-fields{grid-template-columns:1fr 1fr;gap:8px 10px}
+    .hang-fields label.f{white-space:normal}
+    /* phone: each box is a small block of labelled fields instead of a wide table row */
+    .boxes thead{display:none}
+    .boxes,.boxes tbody{display:block;width:100%}
+    .boxes tr{display:grid;grid-template-columns:28px minmax(0,1fr) 74px 34px;grid-template-areas:"n m a x" "p p i i" "o o c c";gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line-soft);align-items:end}
+    .boxes td{padding:0 !important;border:0 !important;display:flex;flex-direction:column;gap:2px;min-width:0}
+    .boxes td > :is(input,select,button.chbtn){width:100% !important;min-width:0 !important;box-sizing:border-box}
+    .boxes td:nth-child(1){grid-area:n;align-self:center} .boxes td:nth-child(2){grid-area:m} .boxes td:nth-child(3){grid-area:a}
+    .boxes td:nth-child(4){grid-area:p} .boxes td:nth-child(5){grid-area:i} .boxes td:nth-child(6){grid-area:o}
+    .boxes td:nth-child(7){grid-area:c} .boxes td:nth-child(8){grid-area:x;align-self:center}
+    .boxes td:nth-child(n+2):nth-child(-n+7)::before{font-size:11px;color:var(--steel);line-height:1.2}
+    .boxes td:nth-child(2)::before{content:"Model"} .boxes td:nth-child(3)::before{content:"Angle °"}
+    .boxes td:nth-child(4)::before{content:"Panflex"} .boxes td:nth-child(5)::before{content:"Amp IP"}
+    .boxes td:nth-child(6)::before{content:"Amp output"} .boxes td:nth-child(7)::before{content:"Amp channel"}
   }
   @media print{
     #toast{display:none}
@@ -383,18 +471,20 @@
     <button data-tab="import" class="active"><span class="n">1</span>Import &amp; inventory</button>
     <button data-tab="hangs"><span class="n">2</span>Hangs &amp; angles</button>
     <button data-tab="amps"><span class="n">3</span>Amplifiers</button>
-    <button data-tab="dolly"><span class="n">4</span>Dolly labels</button>
+    <button data-tab="dolly"><span class="n">4</span>Labels &amp; stickers</button>
     <button data-tab="report"><span class="n">5</span>Printout</button>
   </nav>
   <div class="spacer"></div>
   <div class="head-actions">
-    <button class="btn small ghost" id="btnSaveJson">Save project</button>
-    <button class="btn small ghost" id="btnLoadJson">Open project</button>
+    <button class="btn small ghost" id="btnSaveJson" title="Your show is kept in this browser as you work. Save it to a file to keep a copy or open it on another computer.">Save show</button>
+    <button class="btn small ghost" id="btnLoadJson">Open show</button>
+    <button class="btn small ghost" id="btnClear" title="Clear everything and start a new show">New show</button>
   </div>
   <input type="file" id="jsonFile" accept=".json" hidden>
 </header>
 
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="todo" class="no-print" hidden><span class="todo-h">Still to do</span><span id="todoItems"></span></div>
 <div id="tapePop" class="no-print" hidden role="dialog" aria-label="Location ID">
   <div style="font-weight:700;margin-bottom:2px" id="tapeTitle">Location ID</div>
   <div class="small muted">Presets</div>
@@ -408,24 +498,27 @@
 <section class="tab active" id="tab-import">
   <div class="panel">
     <h2>Import Soundvision file</h2>
-    <div class="drop" id="drop">
+    <div class="drop" id="drop" role="button" tabindex="0" aria-describedby="dropNote">
       <b>Drop a Soundvision report here</b>or click to choose one. Use the PDF report from Soundvision, or a show saved from HANGTAG (XML and zip files also work)<br>
-      <span class="small">Files are read in your browser and never uploaded.</span>
+      <span class="small" id="dropNote">Files are read in your browser and never uploaded.</span>
+    </div>
+    <div class="loaded-bar" id="loadedBar" hidden>
+      <div class="lb-txt"><b id="lbName"></b><span id="lbInfo"></span></div>
+      <button class="btn" id="btnReplace" title="Open another Soundvision report or saved show in place of this one">Replace with another file</button>
+      <button class="btn" id="btnAddFile" title="Add the hangs from another Soundvision report to this show">Add hangs from another file</button>
     </div>
     <input type="file" id="svFile" hidden>
     <div id="importMsg"></div>
-    <div class="row" style="margin-top:10px;align-items:center">
-      <label class="small"><input type="checkbox" id="appendImport"> Add imported hangs to the current list (don't replace)</label>
-      <button class="btn" id="btnDemo">Load demo show</button>
+    <div class="row" id="emptyActions" style="margin-top:10px;align-items:center">
+      <button class="btn" id="btnDemo">Try the demo show</button>
       <button class="btn" id="btnNewHang">Add a hang by hand</button>
-      <button class="btn danger" id="btnClear">Clear everything</button>
     </div>
   </div>
 
   <div class="panel">
     <h2>Show details</h2>
     <div class="row">
-      <label class="f">Show / project<input id="pName" size="28"></label>
+      <label class="f">Show name<input id="pName" size="28"></label>
       <label class="f">Venue<input id="pVenue" size="22"></label>
       <label class="f">Date<input id="pDate" type="date"></label>
       <label class="f">Prepped by<input id="pBy" size="16"></label>
@@ -433,18 +526,7 @@
     </div>
   </div>
 
-  <div class="panel">
-    <h2>Company logo</h2>
-    <p class="small muted" style="margin-top:-4px">Printed faintly along the bottom of every amp sticker as a watermark (also in the VC-500W export). PNG with a transparent background works best. Kept with the show and in saved projects.</p>
-    <div class="logo-row">
-      <div class="logo-prev" id="logoPrev"><span class="muted small">No logo</span></div>
-      <div class="row" style="align-items:center">
-        <button class="btn" id="btnLogo">Choose image…</button><input type="file" id="logoFile" accept="image/*" hidden>
-        <label class="small logo-op" id="logoOpWrap">Strength <input type="range" id="logoOp" min="4" max="40" step="1"> <span id="logoOpVal"></span></label>
-        <button class="btn danger" id="btnLogoDel">Remove logo</button>
-      </div>
-    </div>
-  </div>
+
 
 
   <div class="panel">
@@ -456,7 +538,7 @@
     <details>
       <summary>What did the importer find in the file? (raw data explorer)</summary>
       <p class="small muted">If a hang, angle or fly-bar setting was missed, look for it here, then fix it on the Hangs tab. Search filters the lines below.</p>
-      <input id="rawSearch" placeholder="Search e.g. angle, bump, pickup" style="width:320px">
+      <input id="rawSearch" placeholder="Search, e.g. angle, bump, pickup…" aria-label="Search the report text" style="width:320px">
       <pre class="raw" id="raw">No file loaded yet.</pre>
     </details>
   </div>
@@ -467,8 +549,9 @@
   <div class="panel no-print">
     <div class="row">
       <button class="btn primary" id="btnAddHang">Add hang</button>
-      <button class="btn" id="btnNewSec" title="Add a section to sort stacks into. Sections only change how this tab looks.">New section</button>
-      <button class="btn small" id="btnSecOpen">Open all</button><button class="btn small" id="btnSecClose">Close all</button>
+      <button class="btn" id="btnNewSec" title="Add a section to sort hangs into. Sections only change how this tab looks.">New section</button>
+      <button class="btn" id="btnSecOpen" title="Open every section and every hang">Expand all</button><button class="btn" id="btnSecClose" title="Fold every hang and section to its title">Collapse all</button>
+      <input id="hangFind" list="hangNames" placeholder="Find a hang…" aria-label="Find a hang" autocomplete="off" spellcheck="false"><datalist id="hangNames"></datalist>
       <span class="small" id="hiddenInfo"></span>
       <span class="small muted">Angles are the splay <b>between each box and the box above it</b> (as in Soundvision). Box 1 = top of the hang (flown) / top of the stack (ground stack).</span>
     </div>
@@ -487,26 +570,26 @@
 <section class="tab" id="tab-report">
   <div class="panel no-print">
     <div class="rep-tools">
-      <div class="rep-tool"><div class="hf-title">Prep sheet</div>
-        <div class="row" style="align-items:center">
-          <button class="btn primary printBtn" data-print="report">Print / Save as PDF</button>
+      <div class="rep-tool out-card"><b>Prep sheet (PDF)</b><span class="small muted">Everything for the warehouse and the crew chief: inventory, amps, every hang. It’s the page below.</span>
+        <div class="row inc-row"><span class="small muted">Include</span>
           <label><input type="checkbox" id="rIncDiagram" checked> Side-view diagrams</label>
           <label><input type="checkbox" id="rIncDolly" checked> Dolly plan</label>
           <label><input type="checkbox" id="rIncCumul" checked> Site of each box</label>
           <label><input type="checkbox" id="rIncSubs" checked> Sub placement</label>
-        </div></div>
-      <div class="rep-tool"><div class="hf-title">Hang sheet</div>
-        <div class="row" style="align-items:center">
-          <button class="btn" id="btnSheetPick" type="button" title="Choose which stacks go on the hang sheet">Stacks: <b id="sheetPickCount"></b> ▾</button>
-          <button class="btn" id="btnXlsx" title="Hang sheet with outlines and colours: opens in Google Sheets and Excel">Export Excel</button>
-          <button class="btn small" id="btnCsv" title="Same sheet as plain text, without outlines or colours">CSV</button>
-          <label class="small">Size <select id="sheetSize"><option value="compact">Compact: several hangs per page</option><option value="large">Large: one hang per page, to fold</option></select></label>
-          <label class="small">Hangs across <input type="number" id="csvAcross" min="1" max="12" value="1" style="width:60px"></label>
-        </div></div>
+        </div>
+        <div class="row" style="margin-top:auto"><button class="btn primary printBtn" data-print="report">Print / Save as PDF</button></div></div>
+      <div class="rep-tool out-card"><b>Hang sheet (Excel)</b><span class="small muted">A spreadsheet for the riggers, one block per hang, plus the sub placement. Opens in Excel and Google Sheets.</span>
+        <div class="row" style="align-items:flex-end">
+          <label class="f">Hangs<button class="btn" id="btnSheetPick" type="button" title="Choose which hangs go on the hang sheet"><b id="sheetPickCount"></b> ▾</button></label>
+          <label class="f">Size<select id="sheetSize"><option value="compact">Compact: several hangs per page</option><option value="large">Large: one hang per page, to fold</option></select></label>
+          <label class="f">Hangs across<input type="number" id="csvAcross" min="1" max="12" value="1" style="width:70px"></label>
+        </div>
+        <div class="row" style="align-items:center;margin-top:auto"><button class="btn primary" id="btnXlsx" title="Hang sheet with outlines and colours: opens in Google Sheets and Excel">Export Excel</button>
+          <button class="btn small ghost-l" id="btnCsv" title="Same sheet as plain text, without outlines or colours">or plain CSV</button></div></div>
     </div>
   </div>
-  <dialog id="sheetPop" class="no-print" aria-label="Stacks on the hang sheet">
-    <div class="sp-head"><h3 style="margin:0">Stacks on the hang sheet</h3><span class="small muted" id="sheetPopCount"></span><span class="spacer"></span><button class="btn small" type="button" id="sheetClose" aria-label="Close">✕</button></div>
+  <dialog id="sheetPop" class="no-print" aria-label="Hangs on the hang sheet">
+    <div class="sp-head"><h3 style="margin:0">Hangs on the hang sheet</h3><span class="small muted" id="sheetPopCount"></span><span class="spacer"></span><button class="btn small" type="button" id="sheetClose" aria-label="Close">✕</button></div>
     <div class="row" style="gap:8px;margin:10px 0 12px"><button class="btn small" id="sheetAll" type="button">All</button><button class="btn small" id="sheetNone" type="button">None</button><button class="btn small" id="sheetFlown" type="button">Flown only</button><button class="btn small" id="sheetGround" type="button">Ground only</button></div>
     <div class="sheet-picks" id="sheetPicks"></div>
     <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn primary" type="button" id="sheetDone">Done</button></div>
@@ -516,8 +599,13 @@
 
 <!-- =============== TAB 4: DOLLY LABELS =============== -->
 <section class="tab" id="tab-dolly">
+  <div class="seg no-print" role="group" aria-label="Show">
+    <button type="button" data-lab="dolly" aria-pressed="true">Dolly labels</button><button type="button" data-lab="stk" aria-pressed="false">Amp stickers</button>
+  </div>
+  <div class="lab-dolly">
   <div class="panel no-print">
-    <h2>Boxes per dolly</h2>
+    <h2>Dolly labels</h2>
+    <h3 class="sub-h">Boxes per dolly</h3>
     <p class="small muted">Set how many boxes of each model go on one dolly at the warehouse. Each hang is split into dollies in order from box 1 down.</p>
     <div class="row" id="perDolly"></div>
     <div class="row" style="margin-top:14px">
@@ -531,11 +619,11 @@
       </label>
       <label class="f">Ground stacks
         <select id="groundOrder">
-          <option value="top">Dolly 1 = top of stack</option>
-          <option value="bottom">Dolly 1 = bottom of stack (build order)</option>
+          <option value="top">Dolly 1 = top of the stack</option>
+          <option value="bottom">Dolly 1 = bottom of the stack (build order)</option>
         </select>
       </label>
-      <label class="f">Only hang
+      <label class="f">Print for
         <select id="labelFilter"><option value="">All hangs</option></select>
       </label>
       <button class="btn primary printBtn" data-print="labels">Print labels</button>
@@ -543,6 +631,55 @@
     <div id="dollySummary" style="margin-top:12px"></div>
   </div>
   <div class="labels size-quarter" id="labels"></div>
+  </div>
+  <div class="lab-stk">
+  <div class="panel" id="stickerPanel">
+    <h2>Amp stickers</h2>
+    <p class="small muted no-print" style="margin-top:-4px">One sticker per amp, coloured like the cable it feeds, in strips of <b id="stkRackTxt">3</b> per rack (amps per rack is set on the Amplifiers tab). Stick each strip on the rack door beside its amps.</p>
+    <div class="row no-print" style="margin-bottom:14px;align-items:flex-end">
+      <label class="f">Sticker size<select id="stkSize"><option value="s">Small (38 mm wide)</option><option value="m" selected>Medium (45 mm wide)</option><option value="l">Large (60 mm wide)</option></select></label>
+      <label class="small"><input type="checkbox" id="stkAB" checked> Show outputs (CA-COM / NL4 A | B)</label>
+    </div>
+    <div class="out-cards no-print">
+      <div class="out-card"><b>Print on paper or sticker sheets</b><span class="small muted">Prints the strips at their real size.</span>
+        <div class="row"><button class="btn primary printBtn" data-print="stickers">Print amp stickers</button></div></div>
+      <div class="out-card"><b>Brother VC-500W</b><span class="small muted">One colour image of every sticker end to end, each 90 mm long, with a cut line between racks. Print it from Brother’s app as an image label at full tape height.</span>
+        <div class="row"><label class="f">Tape<select id="vcTape"><option value="50">50 mm (CZ-1005): full sticker</option><option value="25">25 mm (CZ-1004): compact</option></select></label>
+        <button class="btn" id="btnVc" title="Downloads one image of every amp's sticker end to end, ready to print from Brother's app">Export for VC-500W</button></div></div>
+    </div>
+    <details class="setfold no-print"><summary><b>Cable colours</b><span class="setsum" id="ccSum"></span></summary>
+      <p class="small muted">Each sticker is coloured like the cable it feeds; a hang’s cables are numbered from its top box down. Resistor colour code by default. <button class="btn small" id="btnCableReset">Reset to resistor colours</button></p>
+      <div class="row" id="cableColours" style="gap:10px"></div>
+    </details>
+    <details class="setfold no-print"><summary><b>Company logo</b><span class="setsum" id="logoSum"></span></summary>
+      <p class="small muted">Printed faintly along the bottom of every amp sticker (and in the VC-500W image). A PNG with a transparent background works best. Kept with the show.</p>
+      <div class="logo-row">
+      <div class="logo-prev" id="logoPrev"><span class="muted small">No logo</span></div>
+      <div class="row" style="align-items:center">
+        <button class="btn" id="btnLogo">Choose image…</button><input type="file" id="logoFile" accept="image/*" hidden>
+        <label class="small logo-op" id="logoOpWrap">Strength <input type="range" id="logoOp" min="4" max="40" step="1"> <span id="logoOpVal"></span></label>
+        <button class="btn danger" id="btnLogoDel">Remove logo</button>
+      </div>
+    </div>
+    </details>
+    <div class="stk-bar no-print"><span class="small muted">Drag a sticker to move it to another rack or position. Click an amp number to change that amp’s colour.</span><button class="btn small" id="btnStkOrderReset" title="Put the stickers back in amp number order">Reset order</button></div>
+    <div id="ampColPop" class="no-print" hidden>
+      <div class="small" style="margin-bottom:6px"><b id="acpTitle">Amp colour</b></div>
+      <div class="small muted" style="margin-bottom:4px">Resistor colours</div>
+      <div id="acpPresets" style="display:grid;grid-template-columns:repeat(5,28px);gap:6px;margin-bottom:10px"></div>
+      <div class="small muted" style="margin-bottom:4px">Or any colour</div>
+      <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
+        <input type="color" id="acpColour" title="Colour">
+        <input id="acpName" style="width:96px" title="Colour name printed on the sticker">
+      </div>
+      <div class="row" style="gap:6px;margin-top:8px">
+        <button class="btn small" id="acpReset">Back to cable colour</button>
+        <button class="btn small primary" id="acpDone">Done</button>
+      </div>
+    </div>
+    <div id="stickers"></div>
+  </div>
+  </div>
 </section>
 <!-- =============== TAB 5: AMPLIFIERS =============== -->
 <section class="tab" id="tab-amps">
@@ -573,42 +710,7 @@
     </div>
     <div id="ampList"></div>
   </div>
-  <div class="panel" id="stickerPanel">
-    <h2>Amp stickers</h2>
-    <div class="row no-print" style="margin-bottom:14px;align-items:flex-end">
-      <label class="f">Amps per rack<input id="stkRack" type="number" min="1" max="12" value="3" style="width:80px"></label>
-      <label class="f">Sticker size<select id="stkSize"><option value="s">Small (38 mm wide)</option><option value="m" selected>Medium (45 mm wide)</option><option value="l">Large (60 mm wide)</option></select></label>
-      <label class="small"><input type="checkbox" id="stkAB" checked> Show outputs (CA-COM / NL4 A | B)</label>
-      <button class="btn primary printBtn" data-print="stickers">Print amp stickers</button>
-    </div>
-    <div class="row no-print vc-row">
-      <b class="small">Brother VC-500W</b>
-      <label class="f">Tape<select id="vcTape"><option value="50">50 mm (CZ-1005): full sticker</option><option value="25">25 mm (CZ-1004): compact</option></select></label>
-      <button class="btn" id="btnVc" title="Downloads one image of every amp's sticker end to end, ready to print from Brother's app">Export for VC-500W</button>
-      <span class="small muted" style="max-width:62ch">One full-colour image of every amp’s sticker end to end, in rack order, exactly the tape width high, each sticker exactly 90 mm long (one amp high), a rack’s stickers touching, and a dashed cut line only between racks. Print it from Brother’s Color Label Editor app (phone or tablet) or P-touch Editor (computer) as an image label at full tape height.</span>
-      <button class="btn small" id="btnStkOrderReset" title="Put the stickers back in amp number order">Reset order</button>
-      <span class="small muted" style="max-width:52ch">One strip per rack, one section per amp, in amp number order. Stick each strip on the rack door beside its amps.</span>
-    </div>
-    <div class="no-print" style="margin:0 0 14px">
-      <div class="small" style="margin-bottom:6px"><b>Cable colours</b> <span class="muted">Each sticker is coloured like the cable it feeds: a stack’s cables are numbered from its top box down. Resistor colour code by default.</span> <button class="btn small" id="btnCableReset">Reset to resistor colours</button></div>
-      <div class="row" id="cableColours" style="gap:10px"></div>
-    </div>
-    <div id="ampColPop" class="no-print" hidden>
-      <div class="small" style="margin-bottom:6px"><b id="acpTitle">Amp colour</b></div>
-      <div class="small muted" style="margin-bottom:4px">Resistor colours</div>
-      <div id="acpPresets" style="display:grid;grid-template-columns:repeat(5,28px);gap:6px;margin-bottom:10px"></div>
-      <div class="small muted" style="margin-bottom:4px">Or any colour</div>
-      <div class="row" style="gap:6px;align-items:center;flex-wrap:nowrap">
-        <input type="color" id="acpColour" title="Colour">
-        <input id="acpName" style="width:96px" title="Colour name printed on the sticker">
-      </div>
-      <div class="row" style="gap:6px;margin-top:8px">
-        <button class="btn small" id="acpReset">Back to cable colour</button>
-        <button class="btn small primary" id="acpDone">Done</button>
-      </div>
-    </div>
-    <div id="stickers"></div>
-  </div>
+
   <div class="panel">
     <h2>Cables per hang</h2>
     <div id="cablesPerHang"></div>
@@ -620,10 +722,10 @@
 </section>
 </main>
 <dialog id="saveDlg" class="no-print" aria-labelledby="saveTitle"><form method="dialog">
-  <h3 id="saveTitle" style="margin:0 0 10px">Save project as</h3>
+  <h3 id="saveTitle" style="margin:0 0 10px">Save show as</h3>
   <label class="f" style="display:block">File name
     <span class="save-name"><input id="saveName" autocomplete="off" spellcheck="false"><span>.json</span></span></label>
-  <p class="small muted" style="margin:8px 0 16px">Saves everything about this show to a file you can open again with <b>Open project</b>.</p>
+  <p class="small muted" style="margin:8px 0 16px">Saves everything about this show to a file you can open again with <b>Open show</b>.</p>
   <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" type="button" id="saveCancel">Cancel</button><button class="btn primary" type="submit">Save</button></div>
 </form></dialog>
 
@@ -1073,7 +1175,7 @@ async function importReport(file, buf){
   }
   const found=parseSvReport(lines);
   if(!found.length){ msg.innerHTML='<div class="msg err"><b>The report opened, but no boxes were listed under its sources.</b> Check the raw data explorer below.</div>'; return; }
-  if(appendImport.checked) state.hangs.push(...found); else { state.hangs=found; pruneSections(); }
+  if(importAdd) state.hangs.push(...found); else { state.hangs=found; pruneSections(); }
   state.project.source=file.name;
   const meta=found.meta||{};
   if(!state.project.name) state.project.name = meta.file ? meta.file.replace(/\.xmlp?$/i,'') : file.name.replace(/\.[^.]+$/,'').replace(/^soundvision_report_?/i,'Soundvision report ');
@@ -1083,11 +1185,12 @@ async function importReport(file, buf){
   msg.innerHTML=`<div class="msg ok">Imported <b>${plural(found.length,'hang','hangs')}</b> with <b>${plural(nb,'box','boxes')}</b> from the Soundvision report.</div>`+
     (()=>{ const noAng=found.filter(h=>!h.angleFromReport && h.layout!=='horizontal' && h.mount==='flown' && h.boxes.length>1).length;
       const parts=[]; if(noAng) parts.push(`This report doesn’t list box angles for ${plural(noAng,'hang','hangs')}, so box 1’s angle to the fly bar is set to 0° there. Check it on the Hangs tab.`);
-      if(warn) parts.push(plural(warn,'hang has','hangs have')+' mechanical warnings from Soundvision.');
+      if(warn) parts.push(plural(warn,'hang has','hangs have')+' mechanical warnings from Soundvision. <button type="button" class="lnk" data-showwarn>Show them</button>');
       return parts.length?`<div class="msg warn">${parts.join(' ')}</div>`:''; })();
   save(); renderAll();
 }
-async function importFile(file){
+async function importFile(file){ try{ return await importFile1(file); } finally{ importAdd=false; } }
+async function importFile1(file){
   const msg=document.getElementById('importMsg');
   msg.innerHTML='<div class="msg">Reading '+esc(file.name)+'…</div>';
   try{
@@ -1117,7 +1220,7 @@ async function importFile(file){
       msg.innerHTML='<div class="msg err"><b>No PA boxes found in this file.</b> The file opened, but it doesn’t mention any L-Acoustics box models. Check what’s inside with the raw data explorer below, then add the hangs by hand on the Hangs tab.</div>';
       return;
     }
-    if(appendImport.checked) state.hangs.push(...found); else { state.hangs=found; pruneSections(); }
+    if(importAdd) state.hangs.push(...found); else { state.hangs=found; pruneSections(); }
     state.project.source=file.name;
     if(!state.project.name) state.project.name=file.name.replace(/\.[^.]+$/,'');
     const nb=found.reduce((a,h)=>a+h.boxes.length,0);
@@ -1362,20 +1465,20 @@ function renderAmps(){
   const models=[...new Set(shown().flatMap(h=>h.boxes.map(b=>b.model)))];
   const tot=document.getElementById('ampTotals');
   if(!models.length){ tot.innerHTML='<p class="muted">Load a show first. Amplifier counts are worked out from the boxes in your hangs.</p>'; driveTable.innerHTML=''; ampByHang.innerHTML=''; return; }
-  const amps=Object.keys(plan.total);
+  const unk=new Set(plan.missing.map(m=>driveOf(m).amp));   // amp models still missing some boxes
+  const amps=[...new Set([...Object.keys(plan.total),...unk])]; amps.forEach(a=>{ if(plan.total[a]==null) plan.total[a]=0; });
   // racks: the same amps-per-rack as the amp stickers, so the count matches the sticker strips
   const perRack=Math.max(1,parseInt((state.stickers||{}).rack)||3), nAmps=ampAssign().list.filter(a=>a.ip!=null).length, nRacks=Math.ceil(nAmps/perRack);
-  tot.innerHTML = (amps.length? `<div class="kpis" style="border:0;padding:4px 0 10px;margin:0;display:flex;flex-wrap:wrap;gap:10px 0">${amps.map(a=>`<div class="kpi" style="min-width:150px"><div class="v">${plan.total[a]}</div><div class="l">${esc(a)}${plan.spares[a]?` (incl. ${plan.spares[a]} spare)`:''}</div></div>`).join('')}${nAmps?`<div class="kpi kpi-racks"><div class="v">${nRacks}</div><div class="l">${nRacks===1?'Rack':'Racks'} of amps <label class="rack-per">at <input type="number" id="ampRackPer" min="1" max="12" value="${perRack}"> per rack</label>${nAmps%perRack?`<br><span class="small">last rack has ${nAmps%perRack} of ${perRack}</span>`:''}</div></div>`:''}</div>`:'')+
-    (plan.missing.length?`<div class="msg warn">Not counted yet: <b>${plan.missing.map(esc).join(', ')}</b>. Enter how many of each one amplifier drives in the drive capacity table below.</div>`:'')+
-    `<p class="small muted" style="margin:10px 0 0">${plan.perHang?'Each hang has its own amplifiers.':'Hangs that fill an amp get their own amplifiers, so left and right never share. Hangs smaller than one amp share with other small hangs of the same model.'} Counted from the amp IPs below, including any you typed. Spare amplifiers can be added in the drive capacity table.</p>`;
+  tot.innerHTML = (amps.length? `<div class="kpis" style="border:0;padding:4px 0 10px;margin:0;display:flex;flex-wrap:wrap;gap:10px 0">${amps.map(a=>`<div class="kpi" style="min-width:150px"><div class="v">${plan.total[a]}${unk.has(a)?'<span class="kpi-unk" title="Some boxes on this amp model aren’t counted yet"> + ?</span>':''}</div><div class="l">${esc(a)}${plan.spares[a]?` (incl. ${plan.spares[a]} spare)`:''}</div></div>`).join('')}${nAmps?`<div class="kpi kpi-racks"><div class="v">${nRacks}</div><div class="l">${nRacks===1?'Rack':'Racks'} of amps <label class="rack-per">at <input type="number" id="ampRackPer" min="1" max="12" value="${perRack}"> per rack</label>${nAmps%perRack?`<br><span class="small">last rack has ${nAmps%perRack} of ${perRack}</span>`:''}</div></div>`:''}</div>`:'')+
+    (plan.missing.length?`<div class="msg warn"><b>Not finished:</b> ${plan.missing.map(esc).join(', ')} ${plan.missing.length>1?'aren’t':'isn’t'} counted yet. Enter how many boxes one amplifier drives in <a href="#driveTable" class="lnk">Drive capacity</a> below.</div>`:'')+
+    `<p class="small muted" style="margin:10px 0 0">${plan.perHang?'Each hang has its own amplifiers.':'Hangs that fill an amp get their own amplifiers, so left and right never share. Hangs smaller than one amp share with other small hangs of the same model.'} Counted from the amp IPs below, including any you typed. Add spare amplifiers in the Amplifier list below.</p>`;
   driveTable.innerHTML='<table><thead><tr><th>Box model</th><th class="num">Boxes</th><th>Amplifier</th><th class="num">Boxes per amp</th><th>Source</th></tr></thead><tbody>'+
     models.map(m=>{ const d=driveOf(m), q=shown().reduce((a,h)=>a+h.boxes.filter(b=>b.model===m).length,0);
       return `<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td>
-      <td><select data-dm="${esc(m)}" data-df="amp">${AMP_MODELS.map(a=>`<option ${a===d.amp?'selected':''}>${a}</option>`).join('')}</select></td>
-      <td class="num"><input type="number" min="1" max="64" data-dm="${esc(m)}" data-df="per" value="${d.per||''}" placeholder="?" style="width:78px"></td>
+      <td><select data-dm="${esc(m)}" data-df="amp" aria-label="${esc(m)} amp model">${AMP_MODELS.map(a=>`<option ${a===d.amp?'selected':''}>${a}</option>`).join('')}</select></td>
+      <td class="num"><input type="number" min="1" max="64" data-dm="${esc(m)}" data-df="per" value="${d.per||''}" placeholder="?" aria-label="${esc(m)} boxes per amp" style="width:78px"></td>
       <td class="small">${d.per? (d.fromLA?'<i>L-Acoustics</i>':'Entered by you') : '<span style="color:var(--red);font-weight:600">Needs a number</span>'}</td></tr>`; }).join('')+
-    '</tbody></table>'+
-    `<h3 style="margin-top:18px">Spares</h3><div class="row">${[...new Set([...Object.keys(plan.byAmp),...AMP_MODELS.filter(a=>plan.spares[a]>0)])].map(a=>`<label class="f">${esc(a)} spares<input type="number" min="0" max="20" data-spare="${esc(a)}" value="${plan.spares[a]||0}"></label>`).join('')||'<span class="muted small">Set drive capacities first.</span>'}</div>`;
+    '</tbody></table>';
   const A=ampAssign();
   ampNet.value=ampNet(); ampFirst.value=ampFirst();
   spareModel.innerHTML=AMP_MODELS.map(m=>`<option ${m===(A.list.find(a=>!a.spare)||{amp:'LA12X'}).amp?'selected':''}>${m}</option>`).join('');
@@ -1479,6 +1582,7 @@ function renderCables(){
 }
 function renderCableColours(){
   const el=document.getElementById('cableColours'); if(!el) return;
+  ccSum.innerHTML=[1,2,3,4,5,6,7,8,9,10].map(k=>`<i style="background:${cableColour(k).c}" title="Cable ${k}: ${esc(cableColour(k).name)}"></i>`).join('');
   el.innerHTML=[1,2,3,4,5,6,7,8,9,10].map(k=>{ const c=cableColour(k);
     return `<label class="f cable-sw">Cable ${k}<span class="row" style="gap:4px;flex-wrap:nowrap"><input type="color" data-cd="${c.digit}" data-cf="c" value="${c.c}"><input data-cd="${c.digit}" data-cf="n" value="${esc(c.name)}" style="width:74px"></span></label>`; }).join('');
 }
@@ -1491,7 +1595,7 @@ function stickerOrder(list){
 function renderStickers(){
   const el=document.getElementById('stickers'); if(!el) return;
   state.stickers=state.stickers||{rack:3,size:'m',ab:true};
-  const o=state.stickers; stkRack.value=o.rack; stkSize.value=o.size; stkAB.checked=o.ab!==false;
+  const o=state.stickers; stkRackTxt.textContent=o.rack; stkSize.value=o.size; stkAB.checked=o.ab!==false;
   const list=stickerOrder(ampAssign().list.filter(a=>a.ip!=null));
   if(!list.length){ el.innerHTML='<p class="muted">No amps yet. Set drive capacities above.</p>'; return; }
   const cable=ampCables(list);
@@ -1541,7 +1645,45 @@ function holeList(h){   // [[label, value]]
   return pickPts(h)===2 ? [['Front pickup hole',h.hole||''],['Rear pickup hole',h.holeRear||'']] : [['Pickup hole',h.hole||'']];
 }
 const holeText = h => pickPts(h)===2 ? ((h.hole||h.holeRear) ? `Front ${h.hole||'—'} · Rear ${h.holeRear||'—'}` : '') : (h.hole||'');
-function renderAll(){ state.hangs.forEach(fixHoles); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); }
+function renderAll(){ state.hangs.forEach(fixHoles); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); renderTodo(); }
+// "Still to do": what needs the user, each item linking to the spot that fixes it, plus a count on each tab
+function todoList(){
+  const out=[], hs=shown(); if(!hs.length) return out;
+  const plan=ampPlan();
+  if(plan.missing.length) out.push({key:'drive',tab:'amps',go:'#driveTable',text:`${plural(plan.missing.length,'box model needs','box models need')} a drive capacity (${plan.missing.map(esc).join(', ')})`});
+  const A=ampAssign(), over=A.list.filter(a=>a.over), mixed=A.list.filter(a=>a.mixed);
+  if(over.length) out.push({key:'over',tab:'amps',go:'#ampList',text:`${plural(over.length,'amp is','amps are')} over capacity`});
+  if(mixed.length) out.push({key:'mixed',tab:'amps',go:'#ampList',text:`${plural(mixed.length,'amp drives','amps drive')} mixed box models`});
+  const noMount=hs.filter(h=>h.mount!=='flown'&&h.mount!=='ground');
+  if(noMount.length) out.push({key:'mount',tab:'hangs',hangs:noMount,text:`${plural(noMount.length,'hang has','hangs have')} no mount set (flown or ground stack)`});
+  const warn=hs.filter(h=>h.warnings);
+  if(warn.length) out.push({key:'warn',tab:'hangs',hangs:warn,dismiss:true,text:`${plural(warn.length,'hang has','hangs have')} a Soundvision mechanical warning to check`});
+  if(!state.project.name) out.push({key:'name',tab:'import',go:'#pName',text:'Give the show a name (it goes on every label and sheet)'});
+  // an item the user has dismissed stays hidden until it changes
+  const seen=state.todoSeen||{};
+  return out.filter(t=>!(t.dismiss && seen[t.key]===t.text));
+}
+function renderTodo(){
+  const items=todoList(), el=document.getElementById('todo');
+  el.hidden=!items.length;
+  todoItems.innerHTML=items.map((t,i)=>`<span class="todo-it"><button type="button" class="todo-go" data-todo="${i}">${t.text} <span aria-hidden="true">→</span></button>${t.dismiss?`<button type="button" class="todo-x" data-todox="${i}" title="I’ve checked these: hide this until it changes" aria-label="Hide this">×</button>`:''}</span>`).join('');
+  renderTodo.items=items;
+  const n={}; items.forEach(t=>n[t.tab]=(n[t.tab]||0)+1);
+  document.querySelectorAll('#tabs button[data-tab]').forEach(b=>{
+    let bd=b.querySelector('.tab-badge'); const k=n[b.dataset.tab]||0;
+    if(!k){ if(bd) bd.remove(); return; }
+    if(!bd){ bd=document.createElement('span'); bd.className='tab-badge'; b.appendChild(bd); }
+    bd.textContent=k; bd.title=plural(k,'thing','things')+' to do here'; b.setAttribute('aria-label',b.textContent.replace(/\d+$/,'').trim()+', '+plural(k,'thing','things')+' to do');
+  });
+}
+document.addEventListener('click',e=>{
+  const x=e.target.closest('[data-todox]'); if(x){ const t=renderTodo.items[+x.dataset.todox]; state.todoSeen=Object.assign({},state.todoSeen,{[t.key]:t.text}); save(); renderTodo(); return; }
+  const g=e.target.closest('[data-todo]'); if(!g) return; const t=renderTodo.items[+g.dataset.todo]; if(!t) return;
+  document.querySelector(`#tabs [data-tab=${t.tab}]`).click();
+  if(t.hangs){ t.hangs.forEach(h=>{ h.open=true; const sec=(state.sections||[]).find(x=>x.id===h.sec); if(sec) sec.closed=false; }); revealHang(t.hangs[0]); return; }
+  const el=document.querySelector(t.go); if(el){ el.scrollIntoView({block:'center',behavior:'smooth'}); if(el.matches('input')) setTimeout(()=>el.focus(),300);
+    el.classList.add('todo-flash'); setTimeout(()=>el.classList.remove('todo-flash'),1500); }
+});
 
 function renderLogo(){
   const lg=state.logo, has=!!(lg&&lg.src);
@@ -1549,8 +1691,13 @@ function renderLogo(){
   logoOp.value=has?(lg.opacity||12):12; logoOpVal.textContent=(has?(lg.opacity||12):12)+'%';
   logoOpWrap.style.display=btnLogoDel.style.display=has?'':'none';
   btnLogo.textContent=has?'Change image…':'Choose image…';
+  logoSum.textContent=has?(lg.name||'Logo added')+' · strength '+(lg.opacity||12)+'%':'None';
 }
 function renderProject(){ renderLogo();
+  const has=state.hangs.length>0, nb=state.hangs.reduce((a,h)=>a+h.boxes.length,0), src=state.project.source;
+  emptyActions.hidden=has; drop.hidden=has; loadedBar.hidden=!has;
+  if(has){ lbName.textContent=state.project.name||'This show';
+    lbInfo.textContent=[src==='demo'?'demo show':src?'from '+src:'',plural(state.hangs.length,'hang','hangs'),plural(nb,'box','boxes')].filter(Boolean).join(' · '); }
   const p=state.project;
   pName.value=p.name; pVenue.value=p.venue; pDate.value=p.date; pBy.value=p.by; pNotes.value=p.notes;
 }
@@ -1569,11 +1716,11 @@ function renderInventory(){
   const kpEl=document.getElementById('kpis'); if(kpEl) kpEl.innerHTML=`
     <div class="kpi"><div class="v">${nBoxes(all)}</div><div class="l">Total boxes</div>${note(nBoxes(hid),'')}</div>
     <div class="kpi"><div class="v">${new Set(all.flatMap(h=>h.boxes.map(b=>b.model))).size}</div><div class="l">Box models</div></div>
-    <div class="kpi"><div class="v">${all.length}</div><div class="l">Hangs / stacks</div>${note(hid.length,'')}</div>
+    <div class="kpi"><div class="v">${all.length}</div><div class="l">Hangs</div>${note(hid.length,'')}</div>
     <div class="kpi"><div class="v">${all.filter(h=>h.mount==='flown').length} / ${all.filter(h=>h.mount==='ground').length}</div><div class="l">Flown / Ground</div></div>
     <div class="kpi"><div class="v">${nDollies(all)}</div><div class="l">Dollies to prep</div>${note(nDollies(hid),'')}</div>
     <div class="kpi"><div class="v">${ampsAll}${missingAll?'+':''}</div><div class="l">Amplifiers</div>${note(ampsAll-ampsShown,'')}</div>`;
-  if(!total){ document.getElementById('inventory').innerHTML = state.hangs.length ? '<p class="muted">Every stack is hidden. Show them on the Hangs tab to count them.</p>' : '<p class="muted">No PA loaded yet. Import a Soundvision file or load the demo.</p>'; return; }
+  if(!total){ document.getElementById('inventory').innerHTML = state.hangs.length ? '<p class="muted">Every hang is hidden. Show them on the Hangs tab to count them.</p>' : '<p class="muted">No PA loaded yet. Import a Soundvision file or load the demo.</p>'; return; }
   let html='<table><thead><tr><th>Model</th><th class="num">Qty</th><th>Used in</th><th class="num">Per dolly</th><th class="num">Dollies</th></tr></thead><tbody>';
   for(const [m,q] of Object.entries(boxes).sort((a,b)=>b[1]-a[1])){
     const where=shown().filter(h=>h.boxes.some(b=>b.model===m)).map(h=>`${esc(h.name)} ×${h.boxes.filter(b=>b.model===m).length}`).join(', ');
@@ -1588,7 +1735,7 @@ function renderInventory(){
     html+='</tbody></table>';
   }
   const nh=state.hangs.filter(h=>h.hidden).length;
-  if(nh) html=`<div class="msg warn" style="margin:0 0 12px">${plural(nh,'hidden stack isn’t','hidden stacks aren’t')} counted here: ${state.hangs.filter(h=>h.hidden).map(h=>esc(h.name)).join(', ')}. Show ${nh===1?'it':'them'} on the Hangs tab.</div>`+html;
+  if(nh) html=`<div class="msg warn" style="margin:0 0 12px">${plural(nh,'hidden hang isn’t','hidden hangs aren’t')} counted here: ${state.hangs.filter(h=>h.hidden).map(h=>esc(h.name)).join(', ')}. Show ${nh===1?'it':'them'} on the Hangs tab.</div>`+html;
   document.getElementById('inventory').innerHTML=html;
 }
 
@@ -1797,8 +1944,8 @@ function renderSpecs(){
   const models=[...new Set(state.hangs.flatMap(h=>h.boxes.map(b=>b.model)))];
   document.getElementById('specs').innerHTML = models.length ? '<table><thead><tr><th>Model</th><th>Height (mm)</th><th>Depth (mm)</th><th>Weight (kg)</th><th></th></tr></thead><tbody>'+
     models.map(m=>{const sp=specOf(m);return `<tr><td><b>${esc(m)}</b>${!sp.known?' <span class="chip unk">?</span>':sp.est?' <span class="chip unk">estimate</span>':''}</td>
-      <td><input type="number" data-spec="h" data-m="${esc(m)}" value="${sp.h}"></td><td><input type="number" data-spec="d" data-m="${esc(m)}" value="${sp.d}"></td>
-      <td><input type="number" step="0.5" data-spec="kg" data-m="${esc(m)}" value="${sp.kg}"></td>
+      <td><input type="number" data-spec="h" data-m="${esc(m)}" aria-label="${esc(m)} height in mm" value="${sp.h}"></td><td><input type="number" data-spec="d" data-m="${esc(m)}" aria-label="${esc(m)} depth in mm" value="${sp.d}"></td>
+      <td><input type="number" step="0.5" data-spec="kg" data-m="${esc(m)}" aria-label="${esc(m)} weight in kg" value="${sp.kg}"></td>
       <td>${(state.specs||{})[m]?`<button class="btn small" data-specreset="${esc(m)}">Reset</button>`:''}</td></tr>`;}).join('')+'</tbody></table>' : '<span class="muted">Load some PA first.</span>';
 }
 function renderHangs(){
@@ -1807,9 +1954,10 @@ function renderHangs(){
   if(!state.hangs.length){ el.innerHTML='<div class="panel muted">No hangs yet. Import a file or click “+ Add hang”.</div>'; return; }
   const models=[...new Set([...state.hangs.flatMap(h=>h.boxes.map(b=>b.model)),'K1','K2','K3','KARA II','KIVA II','KS28','KS21','A15 Wide','A15 Focus','A10 Wide','A10 Focus','L2','L2D','SYVA','X15','X12','X8'])];
   const nHidden=state.hangs.filter(h=>h.hidden).length;
-  hiddenInfo.innerHTML = nHidden ? `${plural(nHidden,'stack is','stacks are')} hidden and not counted. <button class="btn small" id="btnShowAll">Show all</button>` : '';
+  hiddenInfo.innerHTML = nHidden ? `${plural(nHidden,'hang is','hangs are')} hidden and not counted. <button class="btn small" id="btnShowAll">Show all</button>` : '';
   const AA=ampAssign(), CP=cablePlan();
   ensureSections();
+  hangNames.innerHTML=state.hangs.map(h=>`<option value="${esc(h.name)}">`).join('');
   el.innerHTML = `<datalist id="pfList">${PF_OPTIONS.map(o=>`<option value="${o}">`).join('')}</datalist><datalist id="modelList">${models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>` + hangRowsHtml(state.hangs.map((h,hi)=>{
     const total=h.boxes.reduce((a,b)=>a+(num(b.angle)||0),0);
     if(h.hidden) return `<div class="panel hang hidden-hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder" aria-label="Drag to reorder">⠿</button>
@@ -1820,18 +1968,26 @@ function renderHangs(){
         <button class="btn small primary" data-act="show">Show</button>
         <button class="btn small danger" data-act="del">Delete</button>
       </div></div>`;
+    const warnChip=h.warnings?`<span class="chip warnchip" title="${esc(h.warnings)}">⚠ Soundvision warning</span>`:'';
+    if(!h.open) return `<div class="panel hang folded" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder" aria-label="Drag to reorder">⠿</button>
+      <div class="hang-head">
+        <button type="button" class="hang-open" data-act="open" aria-expanded="false" title="Open this hang to edit it"><span class="tw" aria-hidden="true">▸</span><span class="fname">${esc(h.name)}</span><span class="floc"><i style="background:${tapeOf(h).c}"></i>${esc(tapeOf(h).n)}</span><span class="fsum">${hangSummary(h,AA,CP)}</span></button>
+        ${warnChip}<button class="btn small" data-act="up" aria-label="Move ${esc(h.name)} up">↑</button><button class="btn small" data-act="down" aria-label="Move ${esc(h.name)} down">↓</button>
+      </div></div>`;
     return `<div class="panel hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder" aria-label="Drag to reorder">⠿</button>
       <div class="hang-head">
+        <button type="button" class="hang-fold" data-act="fold" aria-expanded="true" aria-label="Fold ${esc(h.name)}" title="Fold this hang to one line">▾</button>
         <input class="name" data-f="name" value="${esc(h.name)}" aria-label="Hang name">
-        ${h.group?`<span class="chip">${esc(h.group)}</span>`:''}${mountChip(h.mount)}${h.hf?`<span class="chip">${esc(h.hf)}</span>`:''}
+        ${h.hf?`<span class="chip">${esc(h.hf)}</span>`:''}
         <button class="btn small" data-act="up" aria-label="Move up">↑</button><button class="btn small" data-act="down" aria-label="Move down">↓</button>
-        <button class="btn small" data-act="hide" title="Leave this stack out of the inventory, amps, printout and labels without deleting it">Hide</button>
+        <button class="btn small" data-act="hide" title="Leave this hang out of the inventory, amps, printout and labels without deleting it">Hide</button>
         <button class="btn small" data-act="dup">Duplicate</button>
         <button class="btn small danger" data-act="del">Delete</button>
       </div>
+      <div class="hang-sumline">${hangSummary(h,AA,CP,true)}</div>
       ${h.warnings?`<div class="msg warn" style="margin:0 0 12px"><b>Soundvision mechanical warning:</b> ${esc(h.warnings)}</div>`:''}
       <div class="tapes"><span>Location ID</span><button type="button" class="tape-btn" data-tapeopen="${hi}" title="Change the location ID"><i style="background:${tapeOf(h).c}"></i>${esc(tapeOf(h).n)} <span aria-hidden="true">▾</span></button>
-        <span class="sec-pick">Section <select data-f="sec" title="Which section of this tab the stack sits in (only changes this tab)">${secOptions(h)}</select></span></div>
+        <span class="sec-pick">Section <select data-f="sec" title="Which section of this tab the hang sits in (only changes this tab)">${secOptions(h)}</select></span></div>
       <div class="hf-group"><div class="hf-title">Rigging</div><div class="hang-fields">
         <label class="f">Mount<select data-f="mount">
           <option value="flown" ${h.mount==='flown'?'selected':''}>Flown</option>
@@ -1849,38 +2005,52 @@ function renderHangs(){
         ${h.mount==='ground'?`<label class="f" title="Across the stage: 0 is the centre line (from Soundvision)">X (m)<input data-f="posX" type="number" step="0.01" value="${h.posX==null?'':esc(h.posX)}"></label>
         <label class="f" title="Front to back (from Soundvision)">Y (m)<input data-f="posY" type="number" step="0.01" value="${h.posY==null?'':esc(h.posY)}"></label>`:''}
       </div></div>
-      <div class="hf-group"><div class="hf-title">All boxes in this hang</div><div class="hang-fields">
-        <label class="f">Panflex<select data-f="pfAll" title="${esc(pfSummary(h.boxes,h)||'')}">
-          <option value="">${pfSummary(h.boxes,h)? 'Current: '+esc(pfSummary(h.boxes,h)) : 'Set all…'}</option>
-          ${PF_OPTIONS.map(o=>`<option value="${o}">${o}</option>`).join('')}<option value="__clear">Clear</option></select></label>
+      <div class="hf-group"><div class="hf-title">All boxes in this hang</div><div class="bulk-fields">
+        <div class="bulk"><span class="bulk-lbl">Panflex</span><span class="bulk-cur">${esc(pfSummary(h.boxes,h)||'Not set')}</span><select data-f="pfAll" aria-label="Set Panflex on every box in ${esc(h.name)}">
+          <option value="">Set all boxes…</option>
+          ${PF_OPTIONS.map(o=>`<option value="${o}">${o}</option>`).join('')}<option value="__clear">Clear</option></select></div>
         ${h.boxes.some(b=>String(b.panflex||'').split('|').some(x=>{const q=pfParts(x.trim());return q&&q[0]!==q[1];}))?(()=>{ const a=stageSide({...h,pfSide:''}); return `<label class="f" title="Which side of the stage this hang is on, so Panflex reads as outer fin (away from centre stage) and inner fin (toward centre). Worked out from Soundvision's X position.">Panflex side<select data-f="pfSide">
           <option value="" ${!h.pfSide?'selected':''}>Auto: ${a>0?'L side':a<0?'R side':'not known'}</option><option value="L" ${h.pfSide==='L'?'selected':''}>L side (X +)</option><option value="R" ${h.pfSide==='R'?'selected':''}>R side (X −)</option></select></label>`; })():''}
-        <label class="f">Amp output<select data-f="outAll">
-          <option value="">${(()=>{ const c={}; h.boxes.forEach(b=>{ const k=OUT_LABEL[boxOut(b)]; c[k]=(c[k]||0)+1; }); return 'Current: '+Object.entries(c).map(([k,n])=>n+'× '+k).join(', '); })()}</option>
-          ${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></label>
+        <div class="bulk"><span class="bulk-lbl">Amp output</span><span class="bulk-cur">${(()=>{ const c={}; h.boxes.forEach(b=>{ const k=OUT_LABEL[boxOut(b)]; c[k]=(c[k]||0)+1; }); const e=Object.entries(c); return e.length===1?'All '+e[0][0]:e.map(([k,n])=>n+'× '+k).join(', '); })()}</span><select data-f="outAll" aria-label="Set the amp output on every box in ${esc(h.name)}">
+          <option value="">Set all boxes…</option>
+          ${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
       </div></div>
       <div class="hang-body">
         <div>
-          <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th class="th2" title="Last part of the amp's IP">Amp IP</th><th class="th2" title="Which output on the amp this box runs from">Amp output</th><th class="th2" title="Which channel of the amp (1 to 4) drives this box">Amp channel</th><th></th></tr></thead><tbody>
+          <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th class="th2" title="Last part of the amp's IP">Amp IP</th><th class="th2" title="Which output on the amp this box runs from">Amp output</th><th class="th2" title="Which channels of the amp (any of 1 to 4) drive this box">Amp channel</th><th></th></tr></thead><tbody>
           ${h.boxes.map((b,bi)=>`<tr data-b="${bi}">
             <td><b>${bi+1}</b></td>
-            <td><input list="modelList" data-bf="model" value="${esc(b.model)}"></td>
+            <td><input list="modelList" data-bf="model" value="${esc(b.model)}" aria-label="Box ${bi+1} model"></td>
             <td><input class="ang" type="number" step="0.25" data-bf="angle" value="${b.angle==null?'':b.angle}" title="${bi===0?'Box 1: angle to bumper (usually 0)':'Splay to box above'}"></td>
-            <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" value="${esc(pfText(h,b.panflex||'',1))}" title="${pfParts(b.panflex)&&pfParts(b.panflex)[0]!==pfParts(b.panflex)[1]?'Soundvision: '+esc(b.panflex)+' · Outer = fin away from centre stage, Inner = fin toward centre':''}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
+            <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" aria-label="Box ${bi+1} Panflex" value="${esc(pfText(h,b.panflex||'',1))}" title="${pfParts(b.panflex)&&pfParts(b.panflex)[0]!==pfParts(b.panflex)[1]?'Soundvision: '+esc(b.panflex)+' · Outer = fin away from centre stage, Inner = fin toward centre':''}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
             <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip${b.ampIp?'':' auto'}" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="${driveOf(b.model).per?'—':'set amps'}" title="${a&&a.ip!=null?esc(a.label)+' · '+esc(fullIp(a.ip))+(a.auto?' · automatic: type to change':' · typed by you: clear to go back to automatic'):'Set this model’s drive capacity on the Amplifiers tab'}">`; })()}</td>
-            <td><select class="boxout" data-bf="out">${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}" ${boxOut(b)===k?'selected':''}>${v}</option>`).join('')}</select></td>
+            <td><select class="boxout" data-bf="out" aria-label="Box ${bi+1} amp output">${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}" ${boxOut(b)===k?'selected':''}>${v}</option>`).join('')}</select></td>
             <td><button type="button" class="chbtn" data-chopen="${bi}" aria-label="Amp channels: ${chLab(b.ch)}" title="Choose the amp channels for this box">${chLab(b.ch)} <span aria-hidden="true">▾</span></button></td>
-            <td><button class="btn small danger" data-bact="del">×</button></td></tr>`).join('')}
+            <td><button class="btn small danger" data-bact="del" aria-label="Remove box ${bi+1}">×</button></td></tr>`).join('')}
           </tbody></table>
           <div class="row" style="margin-top:8px">
             <button class="btn small" data-act="addbox">Add box</button>
-            <span class="small muted">${h.boxes.length} boxes · total splay ${fmtA(total)} · ${dolliesFor(h).length} dolly(s)${(()=>{ const r=CP.rows.find(r=>r.h===h); return r&&r.loom?` · <b>${plural(r.loom,'loom cable','loom cables')}, ${plural(r.linkTotal,'link','links')}</b>${r.linkTotal?' ('+linksText(r.links)+')':''}`:''; })()}</span>
+            <span class="small muted">Amp IP: <i class="ampip-key">101</i> worked out automatically · <b>101</b> typed by you</span>
           </div>
-          <label class="f" style="margin-top:8px">Hang notes<input data-f="notes" value="${esc(h.notes)}"></label>
+          <label class="f" style="margin-top:8px">Hang notes<textarea data-f="notes" rows="${Math.min(5,Math.max(2,Math.ceil(String(h.notes||'').length/110)))}">${esc(h.notes)}</textarea></label>
         </div>
         <div>${hangSVG(h)}<div class="small" style="color:#1971c2;margin-top:4px"><b>CoG</b> ${cogText(h,hangGeom(h))}</div>${h.svTotalKg?`<div class="small muted" style="margin-top:4px">Soundvision weight: <b>${h.svTotalKg} kg</b>${h.svBoxKg&&h.svBoxKg!==h.svTotalKg?` (boxes ${h.svBoxKg} kg)`:''}</div>`:''}</div>
       </div>
     </div>`;}));
+}
+function hangSummary(h,AA,CP,full){
+  const c=new Map(); h.boxes.forEach(b=>c.set(b.model,(c.get(b.model)||0)+1));
+  const parts=[[...c].map(([m,n])=>`${n} ${esc(m)}`).join(' + ')||'No boxes'];
+  parts.push(h.mount==='flown'?'Flown':h.mount==='ground'?'Ground stack':'Mount not set');
+  if(h.mount==='flown' && h.trim!=='' && h.trim!=null) parts.push(`trim ${esc(h.trim)} m`);
+  if(full) parts.push('total splay '+fmtA(h.boxes.reduce((a,b)=>a+(num(b.angle)||0),0)), plural(dolliesFor(h).length,'dolly','dollies'));
+  const ips=new Set(h.boxes.map(b=>{ const a=AA.byBox.get(b); return a&&a.ip!=null?a.ip:null; }));
+  const noAmp=ips.has(null); ips.delete(null);
+  if(ips.size) parts.push(plural(ips.size,'amp','amps'));
+  if(noAmp) parts.push('<span class="sum-warn">some boxes have no amp yet</span>');
+  const r=CP.rows.find(r=>r.h===h);
+  if(r&&r.loom) parts.push(full?`${plural(r.loom,'loom cable','loom cables')}, ${plural(r.linkTotal,'link','links')}${r.linkTotal?' ('+linksText(r.links)+')':''}`:plural(r.loom,'loom cable','loom cables'));
+  return parts.join(' · ');
 }
 function hangRowsHtml(cards){
   ensureSections();
@@ -1891,15 +2061,15 @@ function hangRowsHtml(cards){
     const nb=on.reduce((a,h)=>a+h.boxes.length,0), models=[...new Set(on.flatMap(h=>h.boxes.map(b=>b.model)))];
     const rows=hangRows(hs).map(r=>r.map(k=>idx[k]));
     const body=rows.map(r=>r.length===2 ? `<div class="hang-row pair">${cards[r[0]]}${cards[r[1]]}</div>` : `<div class="hang-row">${cards[r[0]]}</div>`).join('')
-      || `<div class="hsec-empty">No stacks in this section yet. Drag a stack onto the section bar, or choose this section on a stack.</div>`;
+      || `<div class="hsec-empty">No hangs in this section yet. Drag a hang onto the section bar, or choose this section on a hang.</div>`;
     return `<div class="hsec${s.closed?' closed':''}" data-sec="${s.id}">
       <div class="hsec-head" data-sec="${s.id}">
         <button type="button" class="hsec-tog" data-sact="tog" aria-expanded="${!s.closed}" title="${s.closed?'Open':'Close'} this section">▾</button>
         <input class="hsec-name" data-sact="name" value="${esc(s.name)}" aria-label="Section name" style="width:calc(${Math.max(6,s.name.length)}ch + 18px)">
-        <span class="hsec-sum" data-sact="tog">${plural(hs.length,'stack','stacks')}${nb?` · ${plural(nb,'box','boxes')}`:''}${models.length?` · ${esc(models.join(', '))}`:''}${nHid?` · ${nHid} hidden`:''}</span>
+        <span class="hsec-sum" data-sact="tog">${plural(hs.length,'hang','hangs')}${nb?` · ${plural(nb,'box','boxes')}`:''}${models.length?` · ${esc(models.join(', '))}`:''}${nHid?` · ${nHid} hidden`:''}</span>
         <span class="spacer" data-sact="tog"></span>
         ${many?`<button class="btn small" data-sact="up" aria-label="Move section up" ${si?'':'disabled'}>↑</button><button class="btn small" data-sact="down" aria-label="Move section down" ${si<state.sections.length-1?'':'disabled'}>↓</button>
-        <button class="btn small danger" data-sact="del" title="Remove this section. Its stacks move to the section above it (nothing is deleted).">Remove section</button>`:''}
+        <button class="btn small danger" data-sact="del" title="Remove this section. Its hangs move to the section above it (nothing is deleted).">Remove section</button>`:''}
       </div>
       <div class="hsec-body">${body}</div>
     </div>`;
@@ -1912,7 +2082,7 @@ function ensureSections(){
   const S=state.sections, ids=new Set(S.map(x=>x.id));
   for(const h of state.hangs){
     if(h.sec && ids.has(h.sec)) continue;
-    const name=String(h.group||'').split('›')[0].trim()||'Other stacks';
+    const name=String(h.group||'').split('›')[0].trim()||'Other hangs';
     let x=S.find(t=>t.name.toLowerCase()===name.toLowerCase());
     if(!x){ x={id:uid(),name,auto:true}; S.push(x); ids.add(x.id); }
     h.sec=x.id;
@@ -2169,8 +2339,8 @@ function renderReport(){
     h+='</tbody></table>';
   }
   { const pl=ampPlan(); if(Object.keys(pl.total).length||pl.missing.length){
-    h+='<h3>Amplifiers</h3><table><thead><tr><th>Amplifier</th><th class="num">Qty</th></tr></thead><tbody>'+Object.entries(pl.total).map(([a,q])=>`<tr><td>${esc(a)}${pl.spares[a]?` <span class="muted small">(incl. ${pl.spares[a]} spare)</span>`:''}</td><td class="num"><b>${q}</b></td></tr>`).join('')+'</tbody></table>'+
-      (pl.missing.length?`<p class="small" style="color:var(--red)">Not counted: ${pl.missing.map(esc).join(', ')} (drive capacity not set).</p>`:'')+
+    h+='<h3>Amplifiers</h3><table><thead><tr><th>Amplifier</th><th class="num">Qty</th></tr></thead><tbody>'+Object.entries(pl.total).map(([a,q])=>`<tr><td>${esc(a)}${pl.spares[a]?` <span class="muted small">(incl. ${pl.spares[a]} spare)</span>`:''}</td><td class="num"><b>${q}${pl.missing.some(m=>driveOf(m).amp===a)?' + ?':''}</b></td></tr>`).join('')+'</tbody></table>'+
+      (pl.missing.length?`<p class="small" style="color:var(--red)">Not finished: ${pl.missing.map(esc).join(', ')} not counted yet (drive capacity not set on the Amplifiers tab).</p>`:'')+
       `<p class="small muted" style="margin:4px 0 0">${pl.perHang?'Each hang on its own amplifiers.':'Amplifiers shared between hangs.'}</p>`; } }
   if(o.subs!==false) h+=subSpacingHtml();
   h+='<h3 style="margin-top:16px">Hang summary</h3><table><thead><tr><th>Hang</th><th>Mount</th><th>Boxes</th><th>Fly bar</th><th>Direction</th><th>Hole</th><th>Panflex</th><th class="num">Site</th><th class="num">Trim</th><th class="num">Loom</th><th class="num">Links</th></tr></thead><tbody>';
@@ -2185,7 +2355,7 @@ function renderReport(){
     const dollyOf={}; ds.forEach((d,i)=>d.boxes.forEach(b=>dollyOf[b.pos]=i+1));
     let cum=num(x.site)||0;   // site of each box = array site minus the splay above it
     const hasPF=x.boxes.some(b=>b.panflex), AAr=ampAssign();
-    h+=`<div class="r-hang" style="${tapeVars(x)}"><h2>${esc(x.name)} ${mountChip(x.mount)}<span class="chip"><span class="dot"></span>${tapeOf(x).n} tape</span></h2>
+    h+=`<div class="r-hang" style="${tapeVars(x)}"><h2>${esc(x.name)} ${mountChip(x.mount)}<span class="chip"><span class="dot"></span>Location ID: ${tapeOf(x).n}</span></h2>
       <div class="r-specs">
         <div><b>Fly bar</b>${esc(x.bumper)||'—'}</div><div><b>Direction</b>${esc(x.orientation)||'—'}</div>
         ${holeList(x).map(([l,v])=>`<div><b>${l}</b>${esc(v)||'—'}</div>`).join('')}<div><b>Box 1 site / Trim</b>${fmtA(x.site)} / ${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</div>
@@ -2234,7 +2404,7 @@ function renderDolly(){
           <div><small>Load</small>${dl.boxes.length}× ${esc(dl.model)}</div>
           <div><small>Boxes</small>${dl.boxes[0].pos}–${dl.boxes[dl.boxes.length-1].pos} of ${h.boxes.length}</div>
           <div><small>Mount</small>${mountTxt}</div>
-          <div><small>Tape</small>${tapeOf(h).n}</div>
+          <div><small>Location ID</small>${tapeOf(h).n}</div>
         </div>
         ${isTop && (h.bumper||h.hole||h.orientation) ? `<div class="bumper"><div><small>${h.mount==='ground'?'Base':'Fly bar'}</small>${esc(h.bumper||'Not set')}</div>${h.orientation?`<div><small>Direction</small>${esc(h.orientation)}</div>`:''}${holeList(h).filter(([l,v])=>v).map(([l,v])=>`<div><small>${l}</small>${esc(v)}</div>`).join('')}</div>`:''}
         ${isTop && h.warnings ? `<div class="l-warn">⚠ ${esc(h.warnings)}</div>`:''}
@@ -2249,7 +2419,7 @@ function renderDolly(){
   for(let k=0;k<labs.length;k+=per) out+=`<div class="lpage">${labs.slice(k,k+per).join('')}</div>`;
   L.innerHTML=out || '<div class="panel muted">No dollies yet.</div>';
   const nh=state.hangs.filter(h=>h.hidden).length;
-  dollySummary.innerHTML = shown().length? `<p style="margin:0 0 8px"><b>${plural(total,'dolly','dollies')} in total</b>${nh?` <span class="muted small">(${plural(nh,'hidden stack','hidden stacks')} left out)</span>`:''}</p>`+[...byModel].map(([m,x])=>`<span class="chip"><span><b>${esc(m)}</b>: ${plural(x.d,'dolly','dollies')} <span class="muted">· ${x.b} boxes${x.p?` · ${x.p} not full`:''}</span></span></span>`).join(''):'';
+  dollySummary.innerHTML = shown().length? `<p style="margin:0 0 8px"><b>${plural(total,'dolly','dollies')} in total</b>${nh?` <span class="muted small">(${plural(nh,'hidden hang','hidden hangs')} left out)</span>`:''}</p>`+[...byModel].map(([m,x])=>`<span class="chip"><span><b>${esc(m)}</b>: ${plural(x.d,'dolly','dollies')} <span class="muted">· ${x.b} boxes${x.p?` · ${x.p} not full`:''}</span></span></span>`).join(''):'';
 }
 const perDollyEl=document.getElementById('perDolly');
 
@@ -2263,15 +2433,30 @@ function renderRaw(){
 // =====================================================================
 //  EVENTS
 // =====================================================================
+function setLabView(v){ state.labView=v; document.getElementById('tab-dolly').classList.toggle('show-stk',v==='stk');
+  document.querySelectorAll('#tab-dolly .seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lab===v))); }
+document.querySelector('#tab-dolly .seg').addEventListener('click',e=>{ const b=e.target.closest('[data-lab]'); if(!b) return; setLabView(b.dataset.lab); save(); });
+setLabView(state.labView==='stk'?'stk':'dolly');
 document.getElementById('tabs').addEventListener('click',e=>{
   const b=e.target.closest('button[data-tab]'); if(!b) return;
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x===b));
+  b.scrollIntoView({block:'nearest',inline:'nearest'});
   document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+b.dataset.tab));
   renderAll();
 });
 const drop=document.getElementById('drop'), svFile=document.getElementById('svFile');
-drop.onclick=()=>svFile.click();
+let importAdd=false;   // true: the next file's hangs are added to the show instead of replacing it
+btnReplace.onclick=()=>{ importAdd=false; svFile.click(); };
+btnAddFile.onclick=()=>{ importAdd=true; svFile.click(); };
+loadedBar.ondragover=e=>{e.preventDefault();loadedBar.classList.add('over');};
+loadedBar.ondragleave=()=>loadedBar.classList.remove('over');
+loadedBar.ondrop=async e=>{ e.preventDefault(); loadedBar.classList.remove('over'); const f=e.dataTransfer.files[0]; if(!f) return;
+  if(!await sure(`Replace this show with “${f.name}”? To keep this show and add the new hangs to it, use Add hangs from another file.`,'Replace show')) return;
+  importAdd=false; importFile(f); };
+drop.onclick=()=>{ importAdd=false; svFile.click(); };
+drop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); importAdd=false; svFile.click(); } });
 svFile.onchange=()=>{ if(svFile.files[0]) importFile(svFile.files[0]); svFile.value=''; };
+svFile.addEventListener('cancel',()=>{ importAdd=false; });
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
 drop.ondragleave=()=>drop.classList.remove('over');
 drop.ondrop=e=>{e.preventDefault();drop.classList.remove('over'); if(e.dataTransfer.files[0]) importFile(e.dataTransfer.files[0]);};
@@ -2301,9 +2486,9 @@ logoFile.onchange=()=>{
 };
 logoOp.oninput=()=>{ if(!state.logo) return; state.logo.opacity=+logoOp.value; logoOpVal.textContent=logoOp.value+'%'; save(); renderLogo(); renderStickers(); };
 btnLogoDel.onclick=async()=>{ if(!await sure('Remove the company logo from the amp stickers?','Remove logo')) return; delete state.logo; save(); renderAll(); };
-btnClear.onclick=async()=>{ if(!await sure('This clears the whole show: every stack, setting and amp. Save the project first if you might want it back.','Clear everything')) return; const keepLogo=state.logo; state=blankState(); if(keepLogo) state.logo=keepLogo; rawText=''; renderRaw(); save(); renderAll(); importMsg.innerHTML=''; flash('Cleared.'); };
+btnClear.onclick=async()=>{ if(!await sure('Start a new show? This clears every hang, setting and amp (your company logo stays). Save the show first if you might want it back.','Start new show')) return; const keepLogo=state.logo; state=blankState(); if(keepLogo) state.logo=keepLogo; rawText=''; renderRaw(); save(); renderAll(); importMsg.innerHTML=''; flash('Cleared.'); };
 document.addEventListener('click',e=>{ if(e.target.id==='btnShowAll'){ state.hangs.forEach(h=>delete h.hidden); save(); renderAll(); } });
-btnNewHang.onclick=btnAddHang.onclick=()=>{ const h=newHang('Hang '+(state.hangs.length+1)); h.boxes.push({model:'K2',angle:0,panflex:'',note:''}); state.hangs.push(h); save(); renderAll(); document.querySelector('#tabs [data-tab=hangs]').click(); };
+btnNewHang.onclick=btnAddHang.onclick=()=>{ const h=newHang('Hang '+(state.hangs.length+1)); h.open=true; h.boxes.push({model:'K2',angle:0,panflex:'',note:''}); state.hangs.push(h); save(); renderAll(); document.querySelector('#tabs [data-tab=hangs]').click(); };
 
 // Hang editor (delegated)
 const hangsEl=document.getElementById('hangs');
@@ -2316,7 +2501,7 @@ hangsEl.addEventListener('click',e=>{
   else if(a==='del'){
     if(S.length<2) return;
     const to=S[si?si-1:1], n=state.hangs.filter(h=>h.sec===sec.id).length;
-    sure(`Remove the section “${sec.name}”?`+(n?` Its ${plural(n,'stack moves','stacks move')} to “${to.name}”. No stacks are deleted.`:''),'Remove section').then(ok=>{ if(!ok) return;
+    sure(`Remove the section “${sec.name}”?`+(n?` Its ${plural(n,'hang moves','hangs move')} to “${to.name}”. No hangs are deleted.`:''),'Remove section').then(ok=>{ if(!ok) return;
       state.hangs.forEach(h=>{ if(h.sec===sec.id) h.sec=to.id; }); to.closed=false; to.auto=false; S.splice(S.indexOf(sec),1); save(); renderHangs(); });
     return;
   }
@@ -2330,8 +2515,22 @@ hangsEl.addEventListener('change',e=>{
 hangsEl.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.classList.contains('hsec-name')) e.target.blur(); });
 btnNewSec.onclick=()=>{ ensureSections(); const x={id:uid(),name:'New section'}; state.sections.push(x); save(); renderHangs();
   const n=document.querySelector(`.hsec-head[data-sec="${x.id}"] .hsec-name`); if(n){ n.scrollIntoView({block:'center'}); n.select(); } };
-btnSecOpen.onclick=()=>{ (state.sections||[]).forEach(x=>x.closed=false); save(); renderHangs(); };
-btnSecClose.onclick=()=>{ (state.sections||[]).forEach(x=>x.closed=true); save(); renderHangs(); };
+btnSecOpen.onclick=()=>{ (state.sections||[]).forEach(x=>x.closed=false); state.hangs.forEach(h=>h.open=true); save(); renderHangs(); };
+btnSecClose.onclick=()=>{ (state.sections||[]).forEach(x=>x.closed=true); state.hangs.forEach(h=>delete h.open); save(); renderHangs(); };
+// open one hang (and its section), scroll to it and flash it
+function revealHang(h){
+  if(!h) return; h.open=true; const sec=(state.sections||[]).find(x=>x.id===h.sec); if(sec) sec.closed=false;
+  save(); renderHangs();
+  const c=document.querySelector(`#hangs [data-h="${state.hangs.indexOf(h)}"]`);
+  if(c){ c.scrollIntoView({block:'start',behavior:'smooth'}); c.classList.add('just-moved'); setTimeout(()=>c.classList.remove('just-moved'),1200); }
+}
+hangFind.addEventListener('change',()=>{ const q=hangFind.value.trim().toLowerCase(); if(!q) return;
+  const h=state.hangs.find(x=>x.name.toLowerCase()===q)||state.hangs.find(x=>x.name.toLowerCase().includes(q));
+  if(h){ revealHang(h); hangFind.value=''; } else flash('No hang called “'+hangFind.value.trim()+'”.'); });
+hangFind.addEventListener('keydown',e=>{ if(e.key==='Enter') hangFind.dispatchEvent(new Event('change')); });
+document.addEventListener('click',e=>{ if(!e.target.closest('[data-showwarn]')) return;
+  const ws=state.hangs.filter(h=>h.warnings); ws.forEach(h=>{ h.open=true; const sec=(state.sections||[]).find(x=>x.id===h.sec); if(sec) sec.closed=false; });
+  document.querySelector('#tabs [data-tab=hangs]').click(); revealHang(ws[0]); });
 hangsEl.addEventListener('change',e=>{
   const card=e.target.closest('[data-h]'); if(!card) return;
   const h=state.hangs[+card.dataset.h];
@@ -2367,7 +2566,9 @@ hangsEl.addEventListener('click',e=>{
   const a=e.target.dataset.act, ba=e.target.dataset.bact;
   const tb=e.target.closest('[data-tapeopen]'); if(tb){ openTapePop(+tb.dataset.tapeopen, tb); return; }
   const cb=e.target.closest('[data-chopen]'); if(cb){ openChDlg(h, +cb.dataset.chopen); return; }
-  if(a==='del'){ sure(`Delete “${h.name}” and its ${plural(h.boxes.length,'box','boxes')}? (Hide keeps it without counting it.)`,'Delete stack').then(ok=>{ if(ok){ state.hangs.splice(state.hangs.indexOf(h),1); save(); renderAll(); } }); return; }
+  if(a==='del'){ sure(`Delete “${h.name}” and its ${plural(h.boxes.length,'box','boxes')}? (Hide keeps it without counting it.)`,'Delete hang').then(ok=>{ if(ok){ state.hangs.splice(state.hangs.indexOf(h),1); save(); renderAll(); } }); return; }
+  else if(a==='open'||e.target.closest('[data-act=open]')) h.open=true;
+  else if(a==='fold') delete h.open;
   else if(a==='hide') h.hidden=true;
   else if(a==='show') delete h.hidden;
   else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; state.hangs.splice(i+1,0,c); }
@@ -2806,8 +3007,8 @@ btnVc.onclick=async()=>{
   catch(e){ flash('Could not make the image: '+(e&&e.message||e)); }
   btnVc.disabled=false; btnVc.textContent='Export for VC-500W';
 };
-['stkRack','stkSize','stkAB'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
-  state.stickers=Object.assign({},state.stickers,{rack:Math.max(1,parseInt(stkRack.value)||3), size:stkSize.value, ab:stkAB.checked}); save(); renderStickers(); renderAmps();
+['stkSize','stkAB'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
+  state.stickers=Object.assign({},state.stickers,{size:stkSize.value, ab:stkAB.checked}); save(); renderStickers(); renderAmps();
 }));
 document.getElementById('ampPerHang').addEventListener('change',e=>{ state.amps=state.amps||{drive:{},perHang:false,spares:{}}; state.amps.perHang=e.target.checked; save(); renderAll(); });
 perDollyEl.addEventListener('change',e=>{ const m=e.target.dataset.pm; if(!m) return; state.dolly.perModel[m]=Math.max(1,parseInt(e.target.value)||1); save(); renderAll(); });
@@ -2824,7 +3025,7 @@ btnSaveJson.onclick=async()=>{
   const suggest=cleanName(state.project.saveName)||fileBase();
   if(window.showSaveFilePicker && !inFrame){   // Chrome / Edge: the computer's own Save As window
     try{
-      const fh=await window.showSaveFilePicker({suggestedName:suggest+'.json',types:[{description:'HANGTAG project',accept:{'application/json':['.json']}}]});
+      const fh=await window.showSaveFilePicker({suggestedName:suggest+'.json',types:[{description:'HANGTAG show',accept:{'application/json':['.json']}}]});
       const w=await fh.createWritable(); await w.write(projJson()); await w.close();
       state.project.saveName=cleanName(fh.name); save(); flash('Saved '+fh.name); return;
     }catch(e){ if(e && e.name==='AbortError') return; }   // cancelled: do nothing; anything else falls back to the name box
@@ -2833,7 +3034,7 @@ btnSaveJson.onclick=async()=>{
 };
 saveDlg.addEventListener('submit',async e=>{
   e.preventDefault(); const n=cleanName(saveName.value);
-  if(!n){ saveName.focus(); flash('Type a name for the project file.'); return; }
+  if(!n){ saveName.focus(); flash('Type a name for the show file.'); return; }
   saveDlg.close();
   if(await offerFile(n+'.json', projJson())){ state.project.saveName=n; save(); }
 });
@@ -2843,7 +3044,7 @@ function loadProject(o,fileName){
   const s=Object.assign({},o); delete s.app; delete s.fileVersion;
   const keepLogo=state.logo; state=Object.assign(blankState(),s); if(!state.logo && keepLogo) state.logo=keepLogo; rawText='';   // a project saved without a logo keeps your company logo renderRaw(); save(); renderAll();
   const nb=state.hangs.reduce((a,h)=>a+h.boxes.length,0), nh=state.hangs.filter(h=>h.hidden).length;
-  importMsg.innerHTML=`<div class="msg ok">Opened the saved show <b>${esc(state.project.name||fileName||'')}</b>: ${plural(state.hangs.length,'stack','stacks')}, ${plural(nb,'box','boxes')}${nh?`, ${nh} hidden`:''}. Amp numbers, drive capacities and cable colours came with it.</div>`;
+  importMsg.innerHTML=`<div class="msg ok">Opened the saved show <b>${esc(state.project.name||fileName||'')}</b>: ${plural(state.hangs.length,'hang','hangs')}, ${plural(nb,'box','boxes')}${nh?`, ${nh} hidden`:''}. Amp numbers, drive capacities and cable colours came with it.</div>`;
 }
 btnLoadJson.onclick=()=>jsonFile.click();
 jsonFile.onchange=async()=>{ const f=jsonFile.files[0]; try{ const s=JSON.parse((await f.text()).replace(/^\ufeff/,'')); if(!isProject(s)) throw 0; loadProject(s,f.name); document.querySelector('#tabs [data-tab=import]').click(); flash('Show opened.'); }catch(e){ flash('That isn’t a saved HANGTAG show. Soundvision reports go in the import area.'); } jsonFile.value=''; };
@@ -3040,12 +3241,12 @@ sheetFlown.onclick=()=>{ state.sheetOff=shown().filter(h=>h.mount!=='flown').map
 sheetGround.onclick=()=>{ state.sheetOff=shown().filter(h=>h.mount!=='ground').map(h=>h.id); save(); renderSheetPicks(); };
 document.getElementById('btnCsv').onclick=()=>{
   if(!shown().length){ flash('Load a show first.'); return; }
-  if(!sheetHangs().length){ flash('Tick at least one stack for the hang sheet.'); return; }
+  if(!sheetHangs().length){ flash('Tick at least one hang for the hang sheet.'); return; }
   offerFile(fileBase()+' - hang sheet.csv', '﻿'+buildCsv());
 };
 document.getElementById('btnXlsx').onclick=()=>{
   if(!shown().length){ flash('Load a show first.'); return; }
-  if(!sheetHangs().length){ flash('Tick at least one stack for the hang sheet.'); return; }
+  if(!sheetHangs().length){ flash('Tick at least one hang for the hang sheet.'); return; }
   offerFile(fileBase()+' - hang sheet.xlsx', buildXlsx());
 };
 // ---------- Hosted-viewer helpers: confirm, downloads, printing ----------
