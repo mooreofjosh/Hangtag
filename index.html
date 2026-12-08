@@ -124,6 +124,18 @@
   .hang::before{content:"";position:absolute;left:0;top:0;bottom:0;width:12px;background:var(--tape);border-radius:11px 0 0 11px;box-shadow:inset -1px 0 0 rgba(0,0,0,.12)}
   .hang-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
   #driveTable table{width:auto;min-width:min(100%,760px)} #driveTable th,#driveTable td{padding-right:28px}
+  #todo{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;max-width:1240px;margin:14px auto 0;padding:10px 16px;background:#FFF6D6;border:1px solid #F0D27A;border-radius:12px;font-size:14px}
+  #todo[hidden]{display:none}
+  .todo-h{font-weight:800;text-transform:uppercase;letter-spacing:.06em;font-size:12px;color:#7A5B00}
+  #todoItems{display:flex;flex-wrap:wrap;gap:6px 10px}
+  .todo-it{display:inline-flex;align-items:center;background:#fff;border:1px solid #F0D27A;border-radius:999px}
+  .todo-go{background:none;border:0;padding:5px 6px 5px 12px;font:600 14px var(--body);color:var(--ink);cursor:pointer;text-align:left}
+  .todo-go:hover{text-decoration:underline}
+  .todo-it .todo-go:last-child{padding-right:12px}
+  .todo-x{background:none;border:0;color:var(--steel);font-size:16px;width:28px;height:28px;border-radius:50%;cursor:pointer}
+  .todo-x:hover{background:#F2F4F6;color:var(--ink)}
+  .tab-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#E8590C;color:#fff;font:800 12px/1 var(--body);margin-left:-2px}
+  .todo-flash{outline:3px solid var(--signal);outline-offset:4px;border-radius:8px;transition:outline-color 1s}
   .loaded-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:2px solid var(--line-soft);border-radius:12px;padding:12px 16px;background:#F7F9FA}
   .loaded-bar.over{background:var(--signal-tint);border-color:var(--signal-deep)}
   .loaded-bar .lb-txt{flex:1;min-width:220px;display:flex;flex-direction:column}
@@ -395,6 +407,29 @@
     .report .r-specs{grid-template-columns:1fr 1fr}
     .labels.size-quarter,.labels.size-sixth{grid-template-columns:1fr}
     .kpi{padding:8px 16px}
+    /* phone: the tab bar scrolls sideways; fade its right edge so the other tabs are clearly there */
+    nav.tabs{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent);scrollbar-width:none}
+    nav.tabs::-webkit-scrollbar{display:none}
+    /* wide tables scroll inside their own box instead of pushing the page sideways */
+    .panel table:not(.boxes),.report table{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
+    .report{overflow-x:auto} .report svg{max-width:100%;height:auto}
+    .labels .label{overflow-x:auto}
+    #hangFind{width:100%;margin-left:0}
+    .hang-fields{grid-template-columns:1fr 1fr;gap:8px 10px}
+    .hang-fields label.f{white-space:normal}
+    /* phone: each box is a small block of labelled fields instead of a wide table row */
+    .boxes thead{display:none}
+    .boxes,.boxes tbody{display:block;width:100%}
+    .boxes tr{display:grid;grid-template-columns:28px minmax(0,1fr) 74px 34px;grid-template-areas:"n m a x" "p p i i" "o o c c";gap:6px 8px;padding:10px 0;border-bottom:1px solid var(--line-soft);align-items:end}
+    .boxes td{padding:0 !important;border:0 !important;display:flex;flex-direction:column;gap:2px;min-width:0}
+    .boxes td > :is(input,select,button.chbtn){width:100% !important;min-width:0 !important;box-sizing:border-box}
+    .boxes td:nth-child(1){grid-area:n;align-self:center} .boxes td:nth-child(2){grid-area:m} .boxes td:nth-child(3){grid-area:a}
+    .boxes td:nth-child(4){grid-area:p} .boxes td:nth-child(5){grid-area:i} .boxes td:nth-child(6){grid-area:o}
+    .boxes td:nth-child(7){grid-area:c} .boxes td:nth-child(8){grid-area:x;align-self:center}
+    .boxes td:nth-child(n+2):nth-child(-n+7)::before{font-size:11px;color:var(--steel);line-height:1.2}
+    .boxes td:nth-child(2)::before{content:"Model"} .boxes td:nth-child(3)::before{content:"Angle °"}
+    .boxes td:nth-child(4)::before{content:"Panflex"} .boxes td:nth-child(5)::before{content:"Amp IP"}
+    .boxes td:nth-child(6)::before{content:"Amp output"} .boxes td:nth-child(7)::before{content:"Amp channel"}
   }
   @media print{
     #toast{display:none}
@@ -449,6 +484,7 @@
 </header>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="todo" class="no-print" hidden><span class="todo-h">Still to do</span><span id="todoItems"></span></div>
 <div id="tapePop" class="no-print" hidden role="dialog" aria-label="Location ID">
   <div style="font-weight:700;margin-bottom:2px" id="tapeTitle">Location ID</div>
   <div class="small muted">Presets</div>
@@ -1609,7 +1645,45 @@ function holeList(h){   // [[label, value]]
   return pickPts(h)===2 ? [['Front pickup hole',h.hole||''],['Rear pickup hole',h.holeRear||'']] : [['Pickup hole',h.hole||'']];
 }
 const holeText = h => pickPts(h)===2 ? ((h.hole||h.holeRear) ? `Front ${h.hole||'—'} · Rear ${h.holeRear||'—'}` : '') : (h.hole||'');
-function renderAll(){ state.hangs.forEach(fixHoles); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); }
+function renderAll(){ state.hangs.forEach(fixHoles); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); renderTodo(); }
+// "Still to do": what needs the user, each item linking to the spot that fixes it, plus a count on each tab
+function todoList(){
+  const out=[], hs=shown(); if(!hs.length) return out;
+  const plan=ampPlan();
+  if(plan.missing.length) out.push({key:'drive',tab:'amps',go:'#driveTable',text:`${plural(plan.missing.length,'box model needs','box models need')} a drive capacity (${plan.missing.map(esc).join(', ')})`});
+  const A=ampAssign(), over=A.list.filter(a=>a.over), mixed=A.list.filter(a=>a.mixed);
+  if(over.length) out.push({key:'over',tab:'amps',go:'#ampList',text:`${plural(over.length,'amp is','amps are')} over capacity`});
+  if(mixed.length) out.push({key:'mixed',tab:'amps',go:'#ampList',text:`${plural(mixed.length,'amp drives','amps drive')} mixed box models`});
+  const noMount=hs.filter(h=>h.mount!=='flown'&&h.mount!=='ground');
+  if(noMount.length) out.push({key:'mount',tab:'hangs',hangs:noMount,text:`${plural(noMount.length,'hang has','hangs have')} no mount set (flown or ground stack)`});
+  const warn=hs.filter(h=>h.warnings);
+  if(warn.length) out.push({key:'warn',tab:'hangs',hangs:warn,dismiss:true,text:`${plural(warn.length,'hang has','hangs have')} a Soundvision mechanical warning to check`});
+  if(!state.project.name) out.push({key:'name',tab:'import',go:'#pName',text:'Give the show a name (it goes on every label and sheet)'});
+  // an item the user has dismissed stays hidden until it changes
+  const seen=state.todoSeen||{};
+  return out.filter(t=>!(t.dismiss && seen[t.key]===t.text));
+}
+function renderTodo(){
+  const items=todoList(), el=document.getElementById('todo');
+  el.hidden=!items.length;
+  todoItems.innerHTML=items.map((t,i)=>`<span class="todo-it"><button type="button" class="todo-go" data-todo="${i}">${t.text} <span aria-hidden="true">→</span></button>${t.dismiss?`<button type="button" class="todo-x" data-todox="${i}" title="I’ve checked these: hide this until it changes" aria-label="Hide this">×</button>`:''}</span>`).join('');
+  renderTodo.items=items;
+  const n={}; items.forEach(t=>n[t.tab]=(n[t.tab]||0)+1);
+  document.querySelectorAll('#tabs button[data-tab]').forEach(b=>{
+    let bd=b.querySelector('.tab-badge'); const k=n[b.dataset.tab]||0;
+    if(!k){ if(bd) bd.remove(); return; }
+    if(!bd){ bd=document.createElement('span'); bd.className='tab-badge'; b.appendChild(bd); }
+    bd.textContent=k; bd.title=plural(k,'thing','things')+' to do here'; b.setAttribute('aria-label',b.textContent.replace(/\d+$/,'').trim()+', '+plural(k,'thing','things')+' to do');
+  });
+}
+document.addEventListener('click',e=>{
+  const x=e.target.closest('[data-todox]'); if(x){ const t=renderTodo.items[+x.dataset.todox]; state.todoSeen=Object.assign({},state.todoSeen,{[t.key]:t.text}); save(); renderTodo(); return; }
+  const g=e.target.closest('[data-todo]'); if(!g) return; const t=renderTodo.items[+g.dataset.todo]; if(!t) return;
+  document.querySelector(`#tabs [data-tab=${t.tab}]`).click();
+  if(t.hangs){ t.hangs.forEach(h=>{ h.open=true; const sec=(state.sections||[]).find(x=>x.id===h.sec); if(sec) sec.closed=false; }); revealHang(t.hangs[0]); return; }
+  const el=document.querySelector(t.go); if(el){ el.scrollIntoView({block:'center',behavior:'smooth'}); if(el.matches('input')) setTimeout(()=>el.focus(),300);
+    el.classList.add('todo-flash'); setTimeout(()=>el.classList.remove('todo-flash'),1500); }
+});
 
 function renderLogo(){
   const lg=state.logo, has=!!(lg&&lg.src);
@@ -2366,6 +2440,7 @@ setLabView(state.labView==='stk'?'stk':'dolly');
 document.getElementById('tabs').addEventListener('click',e=>{
   const b=e.target.closest('button[data-tab]'); if(!b) return;
   document.querySelectorAll('#tabs button').forEach(x=>x.classList.toggle('active',x===b));
+  b.scrollIntoView({block:'nearest',inline:'nearest'});
   document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+b.dataset.tab));
   renderAll();
 });
