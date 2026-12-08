@@ -71,6 +71,7 @@
     background-size:34px 7px,7px 34px,34px 7px,7px 34px,34px 7px,7px 34px,34px 7px,7px 34px;
     background-position:top left,top left,top right,top right,bottom left,bottom left,bottom right,bottom right}
   .drop b{display:block;font:800 30px/1.1 var(--display);color:var(--ink);margin-bottom:6px}
+  .drop:focus-visible{outline:3px solid var(--signal-deep);outline-offset:3px}
   .drop:hover,.drop.over{background-color:var(--signal-tint);border-color:var(--signal-deep)}
 
   table{border-collapse:collapse;width:100%}
@@ -394,7 +395,7 @@
   <input type="file" id="jsonFile" accept=".json" hidden>
 </header>
 
-<div id="toast"></div>
+<div id="toast" role="status" aria-live="polite"></div>
 <div id="tapePop" class="no-print" hidden role="dialog" aria-label="Location ID">
   <div style="font-weight:700;margin-bottom:2px" id="tapeTitle">Location ID</div>
   <div class="small muted">Presets</div>
@@ -408,9 +409,9 @@
 <section class="tab active" id="tab-import">
   <div class="panel">
     <h2>Import Soundvision file</h2>
-    <div class="drop" id="drop">
+    <div class="drop" id="drop" role="button" tabindex="0" aria-describedby="dropNote">
       <b>Drop a Soundvision report here</b>or click to choose one. Use the PDF report from Soundvision, or a show saved from HANGTAG (XML and zip files also work)<br>
-      <span class="small">Files are read in your browser and never uploaded.</span>
+      <span class="small" id="dropNote">Files are read in your browser and never uploaded.</span>
     </div>
     <input type="file" id="svFile" hidden>
     <div id="importMsg"></div>
@@ -456,7 +457,7 @@
     <details>
       <summary>What did the importer find in the file? (raw data explorer)</summary>
       <p class="small muted">If a hang, angle or fly-bar setting was missed, look for it here, then fix it on the Hangs tab. Search filters the lines below.</p>
-      <input id="rawSearch" placeholder="Search e.g. angle, bump, pickup" style="width:320px">
+      <input id="rawSearch" placeholder="Search, e.g. angle, bump, pickup…" aria-label="Search the report text" style="width:320px">
       <pre class="raw" id="raw">No file loaded yet.</pre>
     </details>
   </div>
@@ -1371,8 +1372,8 @@ function renderAmps(){
   driveTable.innerHTML='<table><thead><tr><th>Box model</th><th class="num">Boxes</th><th>Amplifier</th><th class="num">Boxes per amp</th><th>Source</th></tr></thead><tbody>'+
     models.map(m=>{ const d=driveOf(m), q=shown().reduce((a,h)=>a+h.boxes.filter(b=>b.model===m).length,0);
       return `<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td>
-      <td><select data-dm="${esc(m)}" data-df="amp">${AMP_MODELS.map(a=>`<option ${a===d.amp?'selected':''}>${a}</option>`).join('')}</select></td>
-      <td class="num"><input type="number" min="1" max="64" data-dm="${esc(m)}" data-df="per" value="${d.per||''}" placeholder="?" style="width:78px"></td>
+      <td><select data-dm="${esc(m)}" data-df="amp" aria-label="${esc(m)} amp model">${AMP_MODELS.map(a=>`<option ${a===d.amp?'selected':''}>${a}</option>`).join('')}</select></td>
+      <td class="num"><input type="number" min="1" max="64" data-dm="${esc(m)}" data-df="per" value="${d.per||''}" placeholder="?" aria-label="${esc(m)} boxes per amp" style="width:78px"></td>
       <td class="small">${d.per? (d.fromLA?'<i>L-Acoustics</i>':'Entered by you') : '<span style="color:var(--red);font-weight:600">Needs a number</span>'}</td></tr>`; }).join('')+
     '</tbody></table>'+
     `<h3 style="margin-top:18px">Spares</h3><div class="row">${[...new Set([...Object.keys(plan.byAmp),...AMP_MODELS.filter(a=>plan.spares[a]>0)])].map(a=>`<label class="f">${esc(a)} spares<input type="number" min="0" max="20" data-spare="${esc(a)}" value="${plan.spares[a]||0}"></label>`).join('')||'<span class="muted small">Set drive capacities first.</span>'}</div>`;
@@ -1797,8 +1798,8 @@ function renderSpecs(){
   const models=[...new Set(state.hangs.flatMap(h=>h.boxes.map(b=>b.model)))];
   document.getElementById('specs').innerHTML = models.length ? '<table><thead><tr><th>Model</th><th>Height (mm)</th><th>Depth (mm)</th><th>Weight (kg)</th><th></th></tr></thead><tbody>'+
     models.map(m=>{const sp=specOf(m);return `<tr><td><b>${esc(m)}</b>${!sp.known?' <span class="chip unk">?</span>':sp.est?' <span class="chip unk">estimate</span>':''}</td>
-      <td><input type="number" data-spec="h" data-m="${esc(m)}" value="${sp.h}"></td><td><input type="number" data-spec="d" data-m="${esc(m)}" value="${sp.d}"></td>
-      <td><input type="number" step="0.5" data-spec="kg" data-m="${esc(m)}" value="${sp.kg}"></td>
+      <td><input type="number" data-spec="h" data-m="${esc(m)}" aria-label="${esc(m)} height in mm" value="${sp.h}"></td><td><input type="number" data-spec="d" data-m="${esc(m)}" aria-label="${esc(m)} depth in mm" value="${sp.d}"></td>
+      <td><input type="number" step="0.5" data-spec="kg" data-m="${esc(m)}" aria-label="${esc(m)} weight in kg" value="${sp.kg}"></td>
       <td>${(state.specs||{})[m]?`<button class="btn small" data-specreset="${esc(m)}">Reset</button>`:''}</td></tr>`;}).join('')+'</tbody></table>' : '<span class="muted">Load some PA first.</span>';
 }
 function renderHangs(){
@@ -1861,16 +1862,16 @@ function renderHangs(){
       </div></div>
       <div class="hang-body">
         <div>
-          <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th class="th2" title="Last part of the amp's IP">Amp IP</th><th class="th2" title="Which output on the amp this box runs from">Amp output</th><th class="th2" title="Which channel of the amp (1 to 4) drives this box">Amp channel</th><th></th></tr></thead><tbody>
+          <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th class="th2" title="Last part of the amp's IP">Amp IP</th><th class="th2" title="Which output on the amp this box runs from">Amp output</th><th class="th2" title="Which channels of the amp (any of 1 to 4) drive this box">Amp channel</th><th></th></tr></thead><tbody>
           ${h.boxes.map((b,bi)=>`<tr data-b="${bi}">
             <td><b>${bi+1}</b></td>
-            <td><input list="modelList" data-bf="model" value="${esc(b.model)}"></td>
+            <td><input list="modelList" data-bf="model" value="${esc(b.model)}" aria-label="Box ${bi+1} model"></td>
             <td><input class="ang" type="number" step="0.25" data-bf="angle" value="${b.angle==null?'':b.angle}" title="${bi===0?'Box 1: angle to bumper (usually 0)':'Splay to box above'}"></td>
-            <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" value="${esc(pfText(h,b.panflex||'',1))}" title="${pfParts(b.panflex)&&pfParts(b.panflex)[0]!==pfParts(b.panflex)[1]?'Soundvision: '+esc(b.panflex)+' · Outer = fin away from centre stage, Inner = fin toward centre':''}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
+            <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" aria-label="Box ${bi+1} Panflex" value="${esc(pfText(h,b.panflex||'',1))}" title="${pfParts(b.panflex)&&pfParts(b.panflex)[0]!==pfParts(b.panflex)[1]?'Soundvision: '+esc(b.panflex)+' · Outer = fin away from centre stage, Inner = fin toward centre':''}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
             <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip${b.ampIp?'':' auto'}" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="${driveOf(b.model).per?'—':'set amps'}" title="${a&&a.ip!=null?esc(a.label)+' · '+esc(fullIp(a.ip))+(a.auto?' · automatic: type to change':' · typed by you: clear to go back to automatic'):'Set this model’s drive capacity on the Amplifiers tab'}">`; })()}</td>
-            <td><select class="boxout" data-bf="out">${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}" ${boxOut(b)===k?'selected':''}>${v}</option>`).join('')}</select></td>
+            <td><select class="boxout" data-bf="out" aria-label="Box ${bi+1} amp output">${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}" ${boxOut(b)===k?'selected':''}>${v}</option>`).join('')}</select></td>
             <td><button type="button" class="chbtn" data-chopen="${bi}" aria-label="Amp channels: ${chLab(b.ch)}" title="Choose the amp channels for this box">${chLab(b.ch)} <span aria-hidden="true">▾</span></button></td>
-            <td><button class="btn small danger" data-bact="del">×</button></td></tr>`).join('')}
+            <td><button class="btn small danger" data-bact="del" aria-label="Remove box ${bi+1}">×</button></td></tr>`).join('')}
           </tbody></table>
           <div class="row" style="margin-top:8px">
             <button class="btn small" data-act="addbox">Add box</button>
@@ -2271,6 +2272,7 @@ document.getElementById('tabs').addEventListener('click',e=>{
 });
 const drop=document.getElementById('drop'), svFile=document.getElementById('svFile');
 drop.onclick=()=>svFile.click();
+drop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.preventDefault(); svFile.click(); } });
 svFile.onchange=()=>{ if(svFile.files[0]) importFile(svFile.files[0]); svFile.value=''; };
 drop.ondragover=e=>{e.preventDefault();drop.classList.add('over');};
 drop.ondragleave=()=>drop.classList.remove('over');
