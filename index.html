@@ -2237,7 +2237,7 @@ function subPlans(){
   }
   return {plans, skipped, many:G.length>1};
 }
-const SUB_NOTE='Seen from above, with the stage at the top and FOH at the bottom. Each block shows its subs (box 1 first) in the colour of the amp cable feeding them, as on the amp stickers, with each sub’s amp channel. A sub marked C is cardioid, turned round to face the back. The big figures in yellow are each block’s distance from the centre of the stage to the centre of the block: run a tape measure across the front of the stage from the centre and set each block where its figure is. The smaller figures are centre to centre, from each block to the next (the first from the centre of the stage), with the gap between the boxes under them, as a check (≈ where the block size is the HANGTAG default rather than from Soundvision).';
+const SUB_NOTE='Seen from above, with the stage at the top and FOH at the bottom. Each block shows its subs (box 1 first) in the colour of the amp cable feeding them, as on the amp stickers, with each sub’s amp channel. A sub marked C is cardioid, turned round to face the back. The big figures are each block’s distance from the centre of the stage to the centre of the block: run a tape measure across the front of the stage from the centre and set each block where its figure is. The smaller figures are centre to centre, from each block to the next (the first from the centre of the stage), with the gap between the boxes under them, as a check (≈ where the block size is the HANGTAG default rather than from Soundvision).';
 const subSkipNote=sk=>sk.length?` ${sk.join(', ')} ${sk.length>1?'aren’t':'isn’t'} in a line across the stage, so ${sk.length>1?'they’re':'it’s'} not included.`:'';
 function subSpacingHtml(){
   const {plans,skipped,many}=subPlans(); if(!plans.length) return '';
@@ -2277,7 +2277,7 @@ function buildSubGrid(){
         const bx=subBoxes(x.h,SA,SC), n=x.n;
         bx.forEach((b,j)=>{ const a=x.c0+2*j;
           span(rb,a,a+1,b.card?(b.ch?b.ch+' C':'C'):(b.ch||''),{bold:1,size:b.card?11:12,fill:b.c,color:inkOn(b.c),align:'center'},{fill:b.c,bt:'medium',bb:'medium',bl:j?'thin':'medium',br:j===n-1?'medium':'thin'}); });
-        span(rt,x.c0,x.c1,`${(Math.round(Math.abs(x.h.posX)*100)/100).toFixed(2)} m`,{bold:1,size:14,align:'center',fill:'#FFF5D1'},{fill:'#FFF5D1'});   // the distance from centre sits at the top of the line to the block's centre
+        span(rt,x.c0,x.c1,`${(Math.round(Math.abs(x.h.posX)*100)/100).toFixed(2)} m`,{bold:1,size:14,align:'center'});   // the distance from centre sits at the top of the line to the block's centre
         span(rn,x.c0,x.c1,x.h.name,{bold:1,size:11,align:'center'});
         span(rm,x.c0,x.c1,`${n}× ${x.h.boxes[0].model}`,{small:1,color:'#5E6E7B',align:'center'});
         span(ra,x.c0,x.c1,subAmpLine(bx),{small:1,align:'center'});
@@ -2293,7 +2293,7 @@ function buildSubGrid(){
         const lo=cc>0?cc-1:cc, hi=cc+1<seq[seq.length-1].c1+1?cc+1:cc, txt=on.length?'CENTRE OF STAGE: '+on.map(h=>h.name).join(', '):'CENTRE OF STAGE';
         span(rc,lo,hi,txt,{small:1,bold:1,align:'center'});
         span(rs,lo,hi,'CENTRE OF STAGE',{small:1,bold:1,align:'center'});
-        span(rt,lo,hi,'0 m (centre)',{bold:1,size:12,align:'center',fill:'#FFF5D1'},{fill:'#FFF5D1'});
+        span(rt,lo,hi,'0 m (centre)',{bold:1,size:12,align:'center'});
       }
     });
     // the centre line: a dashed edge down the narrow centre column (where a distance starts there, its end tick is the line)
