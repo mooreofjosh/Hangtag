@@ -175,13 +175,6 @@
   .hang-open .floc i{width:11px;height:11px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
   .hang-open .fsum{font-size:14px;color:var(--steel)}
   .chip.warnchip{background:#FFF1C2;color:#7A5B00;border:1px solid #F0D27A}
-  .bulk-fields{display:flex;flex-wrap:wrap;gap:12px 36px;align-items:flex-end}
-  .bulk-fields label.f{min-width:160px}
-  .bulk-fields label.f > select{height:36px;font-size:14px}
-  .bulk{display:flex;flex-direction:column;gap:4px}
-  .bulk-lbl{font-size:13px;color:var(--steel)}
-  .bulk-cur{font-weight:700;font-size:15px}
-  .bulk select{height:36px;font-size:14px;max-width:220px}
   .ampip-key{color:var(--steel)}
   .kpi-unk{color:var(--red);font-size:.55em;vertical-align:middle}
   .lnk{background:none;border:0;padding:0;font:inherit;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
@@ -2006,16 +1999,8 @@ function renderHangs(){
         <label class="f">Trim (m)<input data-f="trim" type="number" step="0.01" value="${esc(h.trim)}"></label>
         ${h.mount==='ground'?`<label class="f" title="Across the stage: 0 is the centre line (from Soundvision)">X (m)<input data-f="posX" type="number" step="0.01" value="${h.posX==null?'':esc(h.posX)}"></label>
         <label class="f" title="Front to back (from Soundvision)">Y (m)<input data-f="posY" type="number" step="0.01" value="${h.posY==null?'':esc(h.posY)}"></label>`:''}
-      </div></div>
-      <div class="hf-group"><div class="hf-title">All boxes in this hang</div><div class="bulk-fields">
-        <div class="bulk"><span class="bulk-lbl">Panflex</span><span class="bulk-cur">${esc(pfSummary(h.boxes,h)||'Not set')}</span><select data-f="pfAll" aria-label="Set Panflex on every box in ${esc(h.name)}">
-          <option value="">Set all boxes…</option>
-          ${PF_OPTIONS.map(o=>`<option value="${o}">${o}</option>`).join('')}<option value="__clear">Clear</option></select></div>
         ${h.boxes.some(b=>String(b.panflex||'').split('|').some(x=>{const q=pfParts(x.trim());return q&&q[0]!==q[1];}))?(()=>{ const a=stageSide({...h,pfSide:''}); return `<label class="f" title="Which side of the stage this hang is on, so Panflex reads as outer fin (away from centre stage) and inner fin (toward centre). Worked out from Soundvision's X position.">Panflex side<select data-f="pfSide">
           <option value="" ${!h.pfSide?'selected':''}>Auto: ${a>0?'L side':a<0?'R side':'not known'}</option><option value="L" ${h.pfSide==='L'?'selected':''}>L side (X +)</option><option value="R" ${h.pfSide==='R'?'selected':''}>R side (X −)</option></select></label>`; })():''}
-        <div class="bulk"><span class="bulk-lbl">Amp output</span><span class="bulk-cur">${(()=>{ const c={}; h.boxes.forEach(b=>{ const k=OUT_LABEL[boxOut(b)]; c[k]=(c[k]||0)+1; }); const e=Object.entries(c); return e.length===1?'All '+e[0][0]:e.map(([k,n])=>n+'× '+k).join(', '); })()}</span><select data-f="outAll" aria-label="Set the amp output on every box in ${esc(h.name)}">
-          <option value="">Set all boxes…</option>
-          ${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}">${v}</option>`).join('')}</select></div>
       </div></div>
       <div class="hang-body">
         <div>
@@ -2537,15 +2522,7 @@ document.addEventListener('click',e=>{ if(!e.target.closest('[data-showwarn]')) 
 hangsEl.addEventListener('change',e=>{
   const card=e.target.closest('[data-h]'); if(!card) return;
   const h=state.hangs[+card.dataset.h];
-  if(e.target.dataset.f==='outAll'){
-    const v=e.target.value; if(OUT_LABEL[v]) h.boxes.forEach(b=>{ if(v==='cacom') delete b.out; else b.out=v; });
-  }
-  else if(e.target.dataset.f==='pfAll'){
-    const v=e.target.value==='__clear'?'':(pfFromWords(h,e.target.value)||e.target.value);
-    const anyPF=h.boxes.some(b=>supportsPF(b.model));
-    h.boxes.forEach(b=>{ if(!anyPF || supportsPF(b.model)) b.panflex=v; });
-  }
-  else if(e.target.dataset.f==='sec'){
+  if(e.target.dataset.f==='sec'){
     let v=e.target.value;
     if(v==='__new'){ const x={id:uid(),name:'New section'}; state.sections.push(x); v=x.id; setTimeout(()=>{ const n=document.querySelector(`.hsec-head[data-sec="${v}"] .hsec-name`); if(n){ n.scrollIntoView({block:'center'}); n.select(); } },0); }
     const p=partnerOf(+card.dataset.h); h.sec=v; if(p>=0) state.hangs[p].sec=v;   // a left/right pair moves together
