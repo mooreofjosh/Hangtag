@@ -1952,7 +1952,7 @@ function renderHangs(){
   hangNames.innerHTML=state.hangs.map(h=>`<option value="${esc(h.name)}">`).join('');
   el.innerHTML = `<datalist id="pfList">${PF_OPTIONS.map(o=>`<option value="${o}">`).join('')}</datalist><datalist id="modelList">${models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>` + hangRowsHtml(state.hangs.map((h,hi)=>{
     const total=h.boxes.reduce((a,b)=>a+(num(b.angle)||0),0);
-    if(h.hidden) return `<div class="panel hang hidden-hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder" aria-label="Drag to reorder">⠿</button>
+    if(h.hidden) return `<div class="panel hang hidden-hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
       <div class="hang-head" style="margin:0">
         <b class="hidden-name">${esc(h.name)}</b>${h.group?`<span class="chip">${esc(h.group)}</span>`:''}
         <span class="chip unk">Hidden</span><span class="small muted">${h.boxes.length}× ${esc([...new Set(h.boxes.map(b=>b.model))].join(' + '))} · not counted</span>
@@ -1961,17 +1961,16 @@ function renderHangs(){
         <button class="btn small danger" data-act="del">Delete</button>
       </div></div>`;
     const warnChip=h.warnings?`<span class="chip warnchip" title="${esc(h.warnings)}">⚠ Soundvision warning</span>`:'';
-    if(!h.open) return `<div class="panel hang folded" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder" aria-label="Drag to reorder">⠿</button>
+    if(!h.open) return `<div class="panel hang folded" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
       <div class="hang-head">
         <button type="button" class="hang-open" data-act="open" aria-expanded="false" title="Open this hang to edit it"><span class="tw" aria-hidden="true">▸</span><span class="fname">${esc(h.name)}</span><span class="floc"><i style="background:${tapeOf(h).c}"></i>${esc(tapeOf(h).n)}</span><span class="fsum">${hangSummary(h,AA,CP)}</span></button>
-        ${warnChip}<button class="btn small" data-act="up" aria-label="Move ${esc(h.name)} up">↑</button><button class="btn small" data-act="down" aria-label="Move ${esc(h.name)} down">↓</button>
+        ${warnChip}
       </div></div>`;
-    return `<div class="panel hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder" aria-label="Drag to reorder">⠿</button>
+    return `<div class="panel hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
       <div class="hang-head">
         <button type="button" class="hang-fold" data-act="fold" aria-expanded="true" aria-label="Fold ${esc(h.name)}" title="Fold this hang to one line">▾</button>
         <input class="name" data-f="name" value="${esc(h.name)}" aria-label="Hang name">
         ${h.hf?`<span class="chip">${esc(h.hf)}</span>`:''}
-        <button class="btn small" data-act="up" aria-label="Move up">↑</button><button class="btn small" data-act="down" aria-label="Move down">↓</button>
         <button class="btn small" data-act="hide" title="Leave this hang out of the inventory, amps, printout and labels without deleting it">Hide</button>
         <button class="btn small" data-act="dup">Duplicate</button>
         <button class="btn small danger" data-act="del">Delete</button>
@@ -2552,6 +2551,23 @@ hangsEl.addEventListener('change',e=>{
   else if(row && e.target.dataset.bf){ const b=h.boxes[+row.dataset.b], f=e.target.dataset.bf; b[f]= f==='panflex'? (e.target.value.includes('|')? e.target.value.split('|').map(x=>pfFromWords(h,x)||x.trim()).join(' | ') : (pfFromWords(h,e.target.value)||normPanflex(e.target.value))) : f==='angle'? (e.target.value===''?null:parseFloat(e.target.value)) : (f==='model'? (matchModel(e.target.value)||e.target.value) : e.target.value); }
   save(); renderAll();
 });
+// keyboard reorder: focus a hang's ⠿ grip and press ↑/↓ (moves the whole row: a left/right pair moves together)
+function moveHang(i,dir){
+  const h=state.hangs[i], idx=secIdx(h.sec), rows=hangRows(idx.map(k=>state.hangs[k])).map(r=>r.map(k=>idx[k]));
+  const r=rows.findIndex(x=>x.includes(i)), t=r+dir;
+  if(t<0||t>=rows.length) return false;
+  [rows[r],rows[t]]=[rows[t],rows[r]];
+  const old=state.hangs.slice(), order=rows.flat(); idx.forEach((slot,n)=>state.hangs[slot]=old[order[n]]);
+  return true;
+}
+hangsEl.addEventListener('keydown',e=>{
+  const g=e.target.closest('[data-grip]'); if(!g || (e.key!=='ArrowUp' && e.key!=='ArrowDown')) return;
+  e.preventDefault();
+  const h=state.hangs[+g.closest('[data-h]').dataset.h];
+  if(!moveHang(state.hangs.indexOf(h), e.key==='ArrowUp'?-1:1)) return;
+  save(); renderAll();
+  const k=state.hangs.indexOf(h), ng=hangsEl.querySelector(`.hang[data-h="${k}"] [data-grip]`); if(ng){ ng.focus(); ng.scrollIntoView({block:'nearest'}); }
+});
 hangsEl.addEventListener('click',e=>{
   const card=e.target.closest('[data-h]'); if(!card) return;
   const i=+card.dataset.h, h=state.hangs[i];
@@ -2563,13 +2579,6 @@ hangsEl.addEventListener('click',e=>{
   else if(a==='hide') h.hidden=true;
   else if(a==='show') delete h.hidden;
   else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; state.hangs.splice(i+1,0,c); }
-  else if(a==='up'||a==='down'){   // moves the whole row: a left/right pair moves together
-    const idx=secIdx(h.sec), rows=hangRows(idx.map(k=>state.hangs[k])).map(r=>r.map(k=>idx[k]));
-    const r=rows.findIndex(x=>x.includes(i)), t=r+(a==='up'?-1:1);
-    if(t<0||t>=rows.length) return;
-    [rows[r],rows[t]]=[rows[t],rows[r]];
-    const old=state.hangs.slice(), order=rows.flat(); idx.forEach((slot,n)=>state.hangs[slot]=old[order[n]]);
-  }
   else if(a==='addbox'){ const last=h.boxes[h.boxes.length-1]; h.boxes.push({model:last?last.model:'K2',angle:last?last.angle:0,panflex:last?(last.panflex||''):'',note:''}); }
   else if(ba==='del'){ const bi=+e.target.closest('[data-b]').dataset.b, b=h.boxes[bi];
     sure(`Remove box ${bi+1} (${b.model||'?'}) from “${h.name}”?`,'Remove box').then(ok=>{ if(ok){ const k=h.boxes.indexOf(b); if(k>=0) h.boxes.splice(k,1); save(); renderAll(); } }); return; }
