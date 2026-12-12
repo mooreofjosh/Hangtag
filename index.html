@@ -1136,9 +1136,10 @@ function parseSvReport(lines){
     if((m=L.match(/^(Front|Rear) motor load:\s*(-?[\d.,]+)/i))){ h[m[1].toLowerCase()==='front'?'frontKg':'rearKg']=Math.round(n(m[2])*wF*10)/10; h.notesList.push(m[1]+' motor load: '+Math.round(n(m[2])*wF*10)/10+' kg'); continue; }
     if(/^Mechanical warnings:?$/i.test(L)){ mode='warn'; continue; }
     if(/^#\s*Type\b/i.test(L)){ if(!table){ table=[]; cols=readCols(L); } continue; }   // a repeated heading after a page break continues the same table
-    if(table && (m=L.match(/^#(\d+)\s+(.+)$/))){
-      const svNum=+m[1];
-      const tok=m[2].split(' ');
+    // box rows: "#3 K2 …", or in a stacked array "C2 #1 KS28 …" (column C2, level 1)
+    if(table && (m=L.match(/^(?:C(\d+)\s+)?#(\d+)\s+(.+)$/))){
+      const svNum=m[1]? table.length+1 : +m[2];
+      const tok=m[3].split(' ');
       let i=0; const type=[]; while(i<tok.length && !/^-?\d+([.,]\d+)?$/.test(tok[i])) type.push(tok[i++]);
       const nums=[]; while(i<tok.length && /^-?\d+([.,]\d+)?$/.test(tok[i])) nums.push(n(tok[i++]));
       const numCols=(cols||['site','top','bottom']).filter(c=>c!=='panflex');
@@ -2121,13 +2122,24 @@ function subSpacing(){
   const all=shown().filter(h=>h.mount==='ground' && h.boxes.length && h.boxes.every(b=>lookOf(b.model).fam==='sub') && h.posX!=null && h.posX!=='');
   // each group of subs (e.g. "Subs", "VIP DECK") is measured on its own; the first level of the group path decides
   const groups=new Map(); all.forEach(h=>{ const g=(h.group||'Subs').split(' › ')[0]; if(!groups.has(g)) groups.set(g,[]); groups.get(g).push(h); });
-  return [...groups].map(([name,subs])=>{
+  return [...groups].map(([name,subs0])=>{
+    // a stage turned in Soundvision (every sub sharing an azimuth, e.g. −45°): measure along the turned line,
+    // so X still runs across the stage from its centre. Copies only: the hangs themselves keep Soundvision's figures.
+    let subs=subs0, rot=0;
+    const az=subs0[0].azimuth;
+    if(az && subs0.every(h=>h.azimuth===az) && Math.abs(az)%180!==0){
+      const spread=list=>{ const ys=list.map(h=>h.posY||0); return Math.max(...ys)-Math.min(...ys); };
+      const turn=deg=>{ const r=deg*Math.PI/180, c=Math.cos(r), s=Math.sin(r);
+        return subs0.map(h=>{ const x=h.posX, y=h.posY||0; return {...h, posX:r2(x*c-y*s), posY:r2(x*s+y*c), turned:deg}; }); };
+      const best=[turn(az),turn(-az)].sort((p,q)=>spread(p)-spread(q))[0];
+      if(spread(best)<spread(subs0)){ subs=best; rot=az; }
+    }
     subs.sort((a,b)=>b.posX-a.posX);
     const rows=subs.map((h,i)=>{ const nx=subs[i+1]; let c2c=null,gap=null;
       if(nx){ c2c=r2(Math.hypot(h.posX-nx.posX,(h.posY||0)-(nx.posY||0))); if(h.svWidth&&nx.svWidth) gap=r2(c2c-h.svWidth/2-nx.svWidth/2); }
       return {h, i:i+1, x:h.posX, y:h.posY, fromCentre:r2(Math.abs(h.posX)), toNext:c2c, gap, next:nx}; });
     const minC=Math.min(...rows.map(r=>r.fromCentre));
-    return {name, rows, closest:rows.filter(r=>r.fromCentre===minC), spread: rows.length>1 ? r2(Math.hypot(rows[0].x-rows[rows.length-1].x,(rows[0].y||0)-(rows[rows.length-1].y||0))) : null};
+    return {name, rot, rows, closest:rows.filter(r=>r.fromCentre===minC), spread: rows.length>1 ? r2(Math.hypot(rows[0].x-rows[rows.length-1].x,(rows[0].y||0)-(rows[rows.length-1].y||0))) : null};
   });
 }
 // footprint of a ground stack in metres: Soundvision's size when the report has it, else the box spec
@@ -2231,7 +2243,7 @@ function subPlans(){
         const gap = prev ? r2(d-f.w/2-pf.w/2) : r2(Math.abs(h.posX)-f.w/2);
         steps.push({from:prev?prev.name:'Centre of stage', to:h, d, gap, est:f.est||(pf&&pf.est), first:!prev}); prev=h; });
       return steps; };
-    plans.push({name:S.name, hs, sides, steps:sides.map(l=>walk(l)), names:sides.map(l=>l.length?sideName(l):''), onCentre});
+    plans.push({name:S.name, rot:S.rot, hs, sides, steps:sides.map(l=>walk(l)), names:sides.map(l=>l.length?sideName(l):''), onCentre});
   }
   return {plans, skipped, many:G.length>1};
 }
@@ -2239,7 +2251,7 @@ const SUB_NOTE='Seen from above, with the stage at the top and FOH at the bottom
 const subSkipNote=sk=>sk.length?` ${sk.join(', ')} ${sk.length>1?'aren’t':'isn’t'} in a line across the stage, so ${sk.length>1?'they’re':'it’s'} not included.`:'';
 function subSpacingHtml(){
   const {plans,skipped,many}=subPlans(); if(!plans.length) return '';
-  const out=plans.map(P=>`${many?`<div style="font-weight:700;margin:10px 0 4px">${esc(P.name)}</div>`:''}${P.onCentre.length?`<p style="margin:0 0 6px"><b>${P.onCentre.map(h=>esc(h.name)).join(', ')}</b> sits on the centre of the stage.</p>`:''}${subPlanSvg(P.hs,P.sides,P.steps,P.names)}`);
+  const out=plans.map(P=>`${many?`<div style="font-weight:700;margin:10px 0 4px">${esc(P.name)}</div>`:''}${P.onCentre.length?`<p style="margin:0 0 6px"><b>${P.onCentre.map(h=>esc(h.name)).join(', ')}</b> sits on the centre of the stage.</p>`:''}${P.rot?`<p class="small" style="margin:0 0 6px">The stage is turned ${Math.abs(P.rot)}° in Soundvision (every sub has an azimuth of ${P.rot}°), so these distances are measured along the turned stage line.</p>`:''}${subPlanSvg(P.hs,P.sides,P.steps,P.names)}`);
   return `<div class="subplace"><h3>Sub placement (ground)</h3>`+out.join('')+
     `<p class="small muted" style="margin:6px 0 0">${SUB_NOTE}${esc(subSkipNote(skipped))}</p></div>`;
 }
@@ -2267,7 +2279,7 @@ function buildSubGrid(){
       else if(x.k==='d'){ wide(c,10); x.c1=c; c++; }
       else { wide(c,0.6); x.c1=c; c++; } });
     const top=R, rst=top+1, rs=top+2, rt=top+3, rd=top+4, rg=top+5, rb=top+6, rn=top+7, rm=top+8, ra=top+9, rc=top+10, rf=top+11;
-    put(top,0,P.name,{bold:1,size:12}); rowHt[top]=20;
+    put(top,0,P.name+(P.rot?` · measured along the stage line (turned ${Math.abs(P.rot)}° in Soundvision)`:''),{bold:1,size:12}); rowHt[top]=20;
     rowHt[rs]=20; rowHt[rd]=20; rowHt[rg]=6; rowHt[rb]=28; rowHt[rn]=18; rowHt[rm]=15; rowHt[ra]=15; rowHt[rc]=16; rowHt[rst]=20; rowHt[rf]=20; rowHt[rt]=26;
     const ci=seq.findIndex(x=>x.k==='c'), cc=seq[ci].c0;
     seq.forEach((x,i)=>{
