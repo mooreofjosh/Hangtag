@@ -3210,14 +3210,17 @@ function buildGrid(){
       const hole=/rev/i.test(h.orientation||'')?'HOLE B':/norm/i.test(h.orientation||'')?'HOLE A':'';
       put(top+1,c,'',{}); put(top+1,c+1,'Type',{bold:1,align:'center'}); put(top+1,c+2,'Angle',{bold:1,align:'center'});
       put(top+2,c,'BAR',{bold:1,align:'center'}); put(top+2,c+1,topRig(h)||(h.mount==='ground'?'Ground stack':''),{bold:1,align:'center'}); put(top+2,c+2,hole,{bold:1,align:'center'});
+      let r=top+2;
       h.boxes.forEach((b,i)=>{
-        const r=top+3+i;
-        const type=(i>0&&rigJoin(b.rig,b.rigBar)?rigJoin(b.rig,b.rigBar)+' above · ':'')+[b.model,pfShort(b.panflex,h)].filter(Boolean).join(' ')+(b.cardioid?' (cardioid, faces back)':'');
+        r++;
+        const mid=i>0?rigJoin(b.rig,b.rigBar):'';
+        if(mid){ put(r,c,'BAR',{bold:1,align:'center'}); put(r,c+1,mid,{bold:1,align:'center'}); put(r,c+2,'',{}); r++; }   // a bumper part-way down gets its own BAR row, like the top
+        const type=[b.model,pfShort(b.panflex,h)].filter(Boolean).join(' ')+(b.cardioid?' (cardioid, faces back)':'');
         put(r,c,i+1,Object.assign({bold:1,align:'center'},ampFill(h,b)||{}));
         put(r,c+1,type,{align:'center',color:b.cardioid?'#B93A2E':null,bold:!!b.cardioid});
         put(r,c+2,h.layout==='horizontal'?'':(num(b.angle)==null?'':num(b.angle)),{align:'center'});
       });
-      outline(top,c,top+2+Math.max(1,h.boxes.length),c+2);
+      outline(top,c,top+2+Math.max(1,h.boxes.length+midRigs(h).length),c+2);
       // fold line
       put(top,c+3,'fold',{small:1,color:'#8A97A3',align:'center'});
       // right half: heights, weights and the rest
@@ -3227,7 +3230,7 @@ function buildGrid(){
       L.forEach((l,i)=>{ put(top+1+i,c+4,l,{bold:1,align:'right'}); put(top+1+i,c+5,V[i],{align:'center',bold:i===5||i===6}); put(top+1+i,c+6,U[i],{align:'center',small:1}); });
       outline(top,c+4,top+L.length,c+6);
     });
-    const last=top+Math.max(...band.map(h=>8+holeList(h).length), ...band.map(h=>2+Math.max(1,h.boxes.length)));
+    const last=top+Math.max(...band.map(h=>8+holeList(h).length), ...band.map(h=>2+Math.max(1,h.boxes.length+midRigs(h).length)));
     band.forEach((h,k)=>put(last,k*(W+1)+3,'fold',{small:1,color:'#8A97A3',align:'center'}));
     bands.push([top,last+1]);
     R=last+2;
