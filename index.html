@@ -2180,8 +2180,6 @@ function subPlanSvg(hs, sides, steps, names){
       dims+=`<line x1="${px}" y1="${y}" x2="${x}" y2="${y}" stroke="#1F2E3B" stroke-width="1.4" marker-start="url(#spA)" marker-end="url(#spA)"/>`;
       dims+=`<line x1="${x}" y1="${y-6}" x2="${x}" y2="${byc(st.to)-bd(st.to)/2-2}" stroke="#8A97A3" stroke-width="1" stroke-dasharray="3 3"/>`;
       dims+=`<text x="${mid}" y="${y-6}" text-anchor="middle" class="sp-d">${st.d} m</text>`;
-      if(seg>=84){ const f=fp.get(st.to), pf=j?fp.get(steps[si][j-1].to):null, gap=j? r2(st.d-f.w/2-pf.w/2) : r2(Math.abs(st.to.posX)-f.w/2);
-        dims+=`<text x="${mid}" y="${y+13}" text-anchor="middle" class="sp-g">gap ${(f.est||(pf&&pf.est))?'≈':''}${gap} m</text>`; }
       px=x;
     });
   });
@@ -2237,7 +2235,7 @@ function subPlans(){
   }
   return {plans, skipped, many:G.length>1};
 }
-const SUB_NOTE='Seen from above, with the stage at the top and FOH at the bottom. Each block shows its subs (box 1 first) in the colour of the amp cable feeding them, as on the amp stickers, with each sub’s amp channel. A sub marked C is cardioid, turned round to face the back. The big figures are each block’s distance from the centre of the stage to the centre of the block: run a tape measure across the front of the stage from the centre and set each block where its figure is. The smaller figures are centre to centre, from each block to the next (the first from the centre of the stage), with the gap between the boxes under them, as a check (≈ where the block size is the HANGTAG default rather than from Soundvision).';
+const SUB_NOTE='Seen from above, with the stage at the top and FOH at the bottom. Each block shows its subs (box 1 first) in the colour of the amp cable feeding them, as on the amp stickers, with each sub’s amp channel. A sub marked C is cardioid, turned round to face the back. The big figures are each block’s distance from the centre of the stage to the centre of the block: run a tape measure across the front of the stage from the centre and set each block where its figure is. The smaller figures are centre to centre, from each block to the next (the first from the centre of the stage).';
 const subSkipNote=sk=>sk.length?` ${sk.join(', ')} ${sk.length>1?'aren’t':'isn’t'} in a line across the stage, so ${sk.length>1?'they’re':'it’s'} not included.`:'';
 function subSpacingHtml(){
   const {plans,skipped,many}=subPlans(); if(!plans.length) return '';
@@ -2270,7 +2268,7 @@ function buildSubGrid(){
       else { wide(c,0.6); x.c1=c; c++; } });
     const top=R, rst=top+1, rs=top+2, rt=top+3, rd=top+4, rg=top+5, rb=top+6, rn=top+7, rm=top+8, ra=top+9, rc=top+10, rf=top+11;
     put(top,0,P.name,{bold:1,size:12}); rowHt[top]=20;
-    rowHt[rs]=20; rowHt[rd]=20; rowHt[rg]=16; rowHt[rb]=28; rowHt[rn]=18; rowHt[rm]=15; rowHt[ra]=15; rowHt[rc]=16; rowHt[rst]=20; rowHt[rf]=20; rowHt[rt]=26;
+    rowHt[rs]=20; rowHt[rd]=20; rowHt[rg]=6; rowHt[rb]=28; rowHt[rn]=18; rowHt[rm]=15; rowHt[ra]=15; rowHt[rc]=16; rowHt[rst]=20; rowHt[rf]=20; rowHt[rt]=26;
     const ci=seq.findIndex(x=>x.k==='c'), cc=seq[ci].c0;
     seq.forEach((x,i)=>{
       if(x.k==='b'){
@@ -2285,8 +2283,7 @@ function buildSubGrid(){
         // from the centre of the block (or the centre line) on one side to the centre of the next
         const prev=seq[i-1], next=seq[i+1];
         const a = prev.k==='b' ? prev.mid : cc, b = next.k==='b' ? next.mid-1 : cc-1;
-        span(rd,a,b,`${x.s.d} m c–c`,{size:10,color:'#5E6E7B',align:'center'},{bb:'thin',bl:'thin',br:'thin'});
-        span(rg,a,b,`gap ${x.s.est?'≈':''}${x.s.gap} m`,{small:1,color:'#8A97A3',align:'center'});
+        span(rd,a,b,`${x.s.d} m`,{size:10,color:'#5E6E7B',align:'center'},{bb:'thin',bl:'thin',br:'thin'});
       } else {
         const on=P.onCentre;
         // "Centre of stage" at both ends of the line, each across the columns either side so it sits centred on the line
