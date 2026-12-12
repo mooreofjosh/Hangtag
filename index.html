@@ -386,6 +386,13 @@
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;max-width:90vw}
   #toast.show{opacity:1}
   @media (prefers-reduced-motion:reduce){#toast{transition:none}}
+  /* spreadsheet-style highlight in the box tables */
+  .boxes td.cell-sel{background:var(--signal-tint);box-shadow:inset 0 0 0 2px var(--signal-deep)}
+  .boxes td.cell-sel input,.boxes td.cell-sel select{background:transparent}
+  body.cell-dragging,body.cell-dragging *{user-select:none;-webkit-user-select:none;cursor:cell}
+  #cellBar{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:98;display:flex;gap:12px;align-items:center;background:var(--panel,#fff);color:var(--ink);border:2px solid var(--signal-deep);border-radius:10px;padding:8px 10px 8px 14px;font-size:14px;box-shadow:0 6px 24px rgba(0,0,0,.18);max-width:94vw}
+  #cellBar[hidden]{display:none}
+  body:has(#cellBar:not([hidden])) #toast{bottom:84px}
 
   @media screen and (max-width:760px){
     header.app{gap:0;padding:0 14px}
@@ -476,6 +483,7 @@
 </header>
 
 <div id="toast" role="status" aria-live="polite"></div>
+<div id="cellBar" class="no-print" hidden role="status"><span></span><button class="btn small" id="cellClear" type="button">Clear</button></div>
 <div id="todo" class="no-print" hidden><span class="todo-h">Still to do</span><span id="todoItems"></span></div>
 <div id="tapePop" class="no-print" hidden role="dialog" aria-label="Location ID">
   <div style="font-weight:700;margin-bottom:2px" id="tapeTitle">Location ID</div>
@@ -2024,13 +2032,14 @@ function renderHangs(){
           </tbody></table>
           <div class="row" style="margin-top:8px">
             <button class="btn small" data-act="addbox">Add box</button>
-            <span class="small muted">Amp IP: <i class="ampip-key">101</i> worked out automatically · <b>101</b> typed by you</span>
+            <span class="small muted">Amp IP: <i class="ampip-key">101</i> worked out automatically · <b>101</b> typed by you · Drag across cells or Shift+click to edit several at once</span>
           </div>
           <label class="f" style="margin-top:8px">Hang notes<textarea data-f="notes" rows="${Math.min(5,Math.max(2,Math.ceil(String(h.notes||'').length/110)))}">${esc(h.notes)}</textarea></label>
         </div>
         <div>${hangSVG(h)}<div class="small" style="color:#1971c2;margin-top:4px"><b>CoG</b> ${cogText(h,hangGeom(h))}</div>${h.svTotalKg?`<div class="small muted" style="margin-top:4px">Soundvision weight: <b>${h.svTotalKg} kg</b>${h.svBoxKg&&h.svBoxKg!==h.svTotalKg?` (boxes ${h.svBoxKg} kg)`:''}</div>`:''}</div>
       </div>
     </div>`;}));
+  markSel();
 }
 function hangSummary(h,AA,CP,full){
   const c=new Map(); h.boxes.forEach(b=>c.set(b.model,(c.get(b.model)||0)+1));
@@ -2545,15 +2554,116 @@ hangsEl.addEventListener('change',e=>{
   else if(e.target.dataset.f==='points'){ h.points=+e.target.value; if(h.points===1) h.holeRear=''; }
   else if(e.target.dataset.f){ const f=e.target.dataset.f; h[f]=(f==='posX'||f==='posY')?(e.target.value===''?null:parseFloat(e.target.value)):(f==='site'||f==='trim')?(e.target.value===''?'':parseFloat(e.target.value)):e.target.value; }
   const row=e.target.closest('[data-b]');
-  if(row && e.target.dataset.bf==='ampIp'){
-    const b=h.boxes[+row.dataset.b], v=e.target.value.trim(), auto=ampAssign().byBox.get(b), n=octOf(v);
-    if(!v) delete b.ampIp;                                            // empty: back to automatic
-    else if(n==null) flash('Type the last part of the amp’s IP, a number from 1 to 254.');
-    else if(!(auto && auto.auto && auto.ip===n)) b.ampIp=String(n);   // keep only real changes as typed
+  if(row && e.target.dataset.bf){
+    const f=e.target.dataset.bf, v=e.target.value, k=cellKey(h,+row.dataset.b,f);
+    if(cellSel.size>1 && cellSel.has(k)){   // spreadsheet-style: one edit sets every highlighted cell in that column
+      let n=0; for(const [x,bx] of selCells(f)){ if(setBoxField(x,bx,f,v)!==false) n++; }
+      flash(`Set ${plural(n,'box','boxes')}.`);
+    } else setBoxField(h,h.boxes[+row.dataset.b],f,v);
   }
-  else if(row && e.target.dataset.bf){ const b=h.boxes[+row.dataset.b], f=e.target.dataset.bf; b[f]= f==='panflex'? (e.target.value.includes('|')? e.target.value.split('|').map(x=>pfFromWords(h,x)||x.trim()).join(' | ') : (pfFromWords(h,e.target.value)||normPanflex(e.target.value))) : f==='angle'? (e.target.value===''?null:parseFloat(e.target.value)) : (f==='model'? (matchModel(e.target.value)||e.target.value) : e.target.value); }
   save(); renderAll();
 });
+function setBoxField(h,b,f,raw){
+  if(!b) return false;
+  if(f==='ampIp'){
+    const v=String(raw).trim(), auto=ampAssign().byBox.get(b), n=octOf(v);
+    if(!v) delete b.ampIp;                                            // empty: back to automatic
+    else if(n==null){ flash('Type the last part of the amp’s IP, a number from 1 to 254.'); return false; }
+    else if(!(auto && auto.auto && auto.ip===n)) b.ampIp=String(n);   // keep only real changes as typed
+    return;
+  }
+  if(f==='angle'){ if(raw!=='' && !isFinite(parseFloat(raw))) return false; b.angle=raw===''?null:parseFloat(raw); return; }
+  if(f==='out'){ if(raw==='cacom'||!OUT_LABEL[raw]) delete b.out; else b.out=raw; return; }
+  if(f==='ch'){ if(chLab(raw)) b.ch=chLab(raw); else delete b.ch; return; }
+  b[f]= f==='panflex'? (raw.includes('|')? raw.split('|').map(x=>pfFromWords(h,x)||x.trim()).join(' | ') : (pfFromWords(h,raw)||normPanflex(raw))) : (f==='model'? (matchModel(raw)||raw) : raw);
+}
+
+// ---------- spreadsheet-style selection in the box tables ----------
+// click and drag across cells, or Shift+click, to highlight a block; Ctrl/⌘+click adds or removes single cells (any hang).
+// Changing any highlighted cell sets every highlighted cell in that column. Ctrl/⌘+C copies the block, and pasting
+// rows copied from a spreadsheet fills down and across from the cell you paste into. Esc clears the highlight.
+const SHEET_COLS=['model','angle','panflex','ampIp','out','ch'];
+const cellSel=new Set(); let cellAnchor=null, cellDrag=null;
+const hid=h=>h.id||(h.id=uid());
+const cellKey=(h,bi,f)=>hid(h)+'|'+bi+'|'+f;
+function keyCell(k){ const [id,bi,f]=k.split('|'); const h=state.hangs.find(x=>x.id===id); return h&&h.boxes[+bi]?[h,h.boxes[+bi],f,+bi]:null; }
+function selCells(f){ return [...cellSel].map(keyCell).filter(c=>c && (!f||c[2]===f)); }
+function cellOf(el){ const c=el&&el.closest&&el.closest('table.boxes [data-bf]'); if(!c) return null;
+  const row=c.closest('[data-b]'), card=c.closest('[data-h]'); if(!row||!card) return null;
+  const h=state.hangs[+card.dataset.h]; return {el:c,h,bi:+row.dataset.b,f:c.dataset.bf,k:cellKey(h,+row.dataset.b,c.dataset.bf)}; }
+function selRect(a,b){   // a block of cells in one hang, from cell a to cell b
+  if(a.h!==b.h){ cellSel.add(b.k); return; }
+  const c0=SHEET_COLS.indexOf(a.f), c1=SHEET_COLS.indexOf(b.f);
+  for(let r=Math.min(a.bi,b.bi); r<=Math.max(a.bi,b.bi); r++) for(let c=Math.min(c0,c1); c<=Math.max(c0,c1); c++) cellSel.add(cellKey(a.h,r,SHEET_COLS[c]));
+}
+function markSel(){
+  for(const el of hangsEl.querySelectorAll('.cell-sel')) el.classList.remove('cell-sel');
+  for(const k of [...cellSel]){ const c=keyCell(k); if(!c){ cellSel.delete(k); continue; }
+    const el=hangsEl.querySelector(`.hang[data-h="${state.hangs.indexOf(c[0])}"] tr[data-b="${c[3]}"] [data-bf="${c[2]}"]`); if(el) el.closest('td').classList.add('cell-sel'); }
+  const bar=document.getElementById('cellBar'), n=cellSel.size;
+  if(n>1){ const cols=[...new Set(selCells().map(c=>c[2]))].length;
+    bar.querySelector('span').textContent=`${n} cells highlighted${cols>1?' in '+cols+' columns':''}. Change one to set the others in its column. Esc clears.`;
+    bar.hidden=false; } else bar.hidden=true;
+}
+function clearSel(){ if(!cellSel.size) return; cellSel.clear(); markSel(); }
+hangsEl.addEventListener('pointerdown',e=>{
+  const c=cellOf(e.target);
+  if(!c){ if(!e.target.closest('#cellBar')) clearSel(); return; }
+  if(e.shiftKey && cellAnchor){ e.preventDefault(); const a=cellOf(cellAnchorEl()); cellSel.clear(); if(a) selRect(a,c); else cellSel.add(c.k); markSel(); c.el.focus(); return; }
+  if(e.ctrlKey || e.metaKey){ e.preventDefault(); if(!cellSel.size && cellAnchor && cellAnchor!==c.k) cellSel.add(cellAnchor);
+    cellSel.has(c.k)?cellSel.delete(c.k):cellSel.add(c.k); cellAnchor=c.k; markSel(); c.el.focus(); return; }
+  if(!cellSel.has(c.k)) clearSel();          // a plain click inside the highlight keeps it, so you can edit it
+  cellAnchor=c.k; cellDrag={start:c, moved:false, id:e.pointerId};
+});
+function cellAnchorEl(){ const c=cellAnchor&&keyCell(cellAnchor); if(!c) return null;
+  return hangsEl.querySelector(`.hang[data-h="${state.hangs.indexOf(c[0])}"] tr[data-b="${c[3]}"] [data-bf="${c[2]}"]`); }
+document.addEventListener('pointermove',e=>{
+  if(!cellDrag || e.pointerId!==cellDrag.id || !e.buttons) return;
+  const c=cellOf(document.elementFromPoint(e.clientX,e.clientY)); if(!c || c.h!==cellDrag.start.h) return;
+  if(c.k===cellDrag.start.k && !cellDrag.moved) return;
+  if(!cellDrag.moved){ cellDrag.moved=true; document.body.classList.add('cell-dragging'); if(document.activeElement) document.activeElement.blur(); }
+  e.preventDefault(); window.getSelection && window.getSelection().removeAllRanges();
+  cellSel.clear(); selRect(cellDrag.start,c); markSel();
+});
+document.addEventListener('pointerup',()=>{ if(!cellDrag) return; const d=cellDrag; cellDrag=null; document.body.classList.remove('cell-dragging');
+  if(d.moved){ const el=cellAnchorEl(); if(el) el.focus({preventScroll:true}); } });
+// typing in a highlighted cell shows the new value in the other highlighted cells of that column straight away
+hangsEl.addEventListener('input',e=>{ const c=cellOf(e.target); if(!c || cellSel.size<2 || !cellSel.has(c.k)) return;
+  for(const [h,b,f,bi] of selCells(c.f)){ const el=hangsEl.querySelector(`.hang[data-h="${state.hangs.indexOf(h)}"] tr[data-b="${bi}"] [data-bf="${f}"]`); if(el && el!==e.target && el.tagName==='INPUT') el.value=e.target.value; } });
+document.addEventListener('keydown',e=>{
+  if(e.key==='Escape' && cellSel.size){ clearSel(); return; }
+  if((e.ctrlKey||e.metaKey) && e.key.toLowerCase()==='c' && cellSel.size>1 && cellOf(document.activeElement)){
+    const sel=window.getSelection&&String(window.getSelection()); const t=document.activeElement;
+    if(t.tagName==='INPUT' && t.selectionStart!==t.selectionEnd) return;   // copying text inside one cell works as normal
+    e.preventDefault();
+    const cells=selCells(), rows=new Map();
+    cells.forEach(([h,b,f,bi])=>{ const r=hid(h)+'|'+bi; if(!rows.has(r)) rows.set(r,{h,bi,v:{}});
+      const el=hangsEl.querySelector(`.hang[data-h="${state.hangs.indexOf(h)}"] tr[data-b="${bi}"] [data-bf="${f}"]`);
+      rows.get(r).v[f]=el?(el.tagName==='SELECT'?el.options[el.selectedIndex].text.replace(/^–$/,''):el.value):''; });
+    const cols=SHEET_COLS.filter(f=>cells.some(c=>c[2]===f));
+    const txt=[...rows.values()].map(r=>cols.map(f=>r.v[f]??'').join('\t')).join('\n');
+    if(navigator.clipboard) navigator.clipboard.writeText(txt).then(()=>flash(`Copied ${plural(cells.length,'cell','cells')}.`),()=>flash('Copy was blocked by the browser.'));
+  }
+});
+// paste rows copied from a spreadsheet (or Soundvision) into a box cell: fills down the boxes and across the columns
+hangsEl.addEventListener('paste',e=>{
+  const c=cellOf(e.target); if(!c) return;
+  const txt=(e.clipboardData||window.clipboardData).getData('text'); if(!txt) return;
+  const grid=txt.replace(/\r/g,'').replace(/\n+$/,'').split('\n').map(r=>r.split('\t'));
+  const single=grid.length===1 && grid[0].length===1;
+  if(single && !(cellSel.size>1 && cellSel.has(c.k))) return;   // one value into one cell: a normal paste
+  e.preventDefault();
+  let n=0;
+  if(single){ for(const [h,b,f] of selCells()) if(setBoxField(h,b,f,grid[0][0].trim())!==false) n++; }
+  else { const c0=SHEET_COLS.indexOf(c.f);
+    grid.forEach((r,ri)=>r.forEach((v,ci)=>{ const f=SHEET_COLS[c0+ci], b=c.h.boxes[c.bi+ri]; if(!f||!b) return;
+      let val=v.trim(); if(f==='out'){ const m=Object.entries(OUT_LABEL).find(([k,l])=>l.toLowerCase()===val.toLowerCase()||k===val.toLowerCase()); val=m?m[0]:val; }
+      if(setBoxField(c.h,b,f,val)!==false) n++; }));
+    const extra=c.bi+grid.length-c.h.boxes.length; if(extra>0) flash(`${extra} pasted ${extra>1?'rows were':'row was'} past the last box and left out.`);
+  }
+  save(); renderAll(); if(n) setTimeout(()=>flash(`Pasted into ${plural(n,'cell','cells')}.`),0);
+});
+document.getElementById('cellClear').onclick=clearSel;
 // keyboard reorder: focus a hang's ⠿ grip and press ↑/↓ (moves the whole row: a left/right pair moves together)
 function moveHang(i,dir){
   const h=state.hangs[i], idx=secIdx(h.sec), rows=hangRows(idx.map(k=>state.hangs[k])).map(r=>r.map(k=>idx[k]));
