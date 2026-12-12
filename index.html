@@ -691,9 +691,11 @@
     <h2>Amplifier list</h2>
     <div class="row no-print" style="margin-bottom:12px;align-items:flex-end">
       <label class="f">Network (first three parts)<input id="ampNet" value="192.168.1" style="width:130px" inputmode="decimal"></label>
-      <label class="f">First amp<input id="ampFirst" type="number" min="1" max="254" value="101" style="width:80px"></label>
+      <label class="f">Left stacks start at<input class="ampFirst" data-side="L" type="number" min="1" max="254" value="1" style="width:80px"></label>
+      <label class="f">Right stacks start at<input class="ampFirst" data-side="R" type="number" min="1" max="254" value="101" style="width:80px"></label>
+      <label class="f">Centre &amp; others start at<input class="ampFirst" data-side="C" type="number" min="1" max="254" value="201" style="width:80px"></label>
       <button class="btn small" id="btnAmpReset">Reset all to automatic</button>
-      <span class="small muted" style="max-width:60ch">Boxes show just the last part of the amp’s IP. Amps are numbered up from the first amp, filled by drive capacity. Change any box’s amp on the Hangs &amp; angles tab; typed numbers are kept, and the rest fill in around them.</span>
+      <span class="small muted" style="max-width:60ch">Boxes show just the last part of the amp’s IP. Left stacks (names ending in L, LL, Left, SL…) are numbered up from the left start, right stacks from the right start, and anything else, plus spares, from the centre start, filled by drive capacity. Change any box’s amp on the Hangs &amp; angles tab; typed numbers are kept, and the rest fill in around them.</span>
     </div>
     <div class="row no-print" style="margin:0 0 12px;align-items:flex-end;gap:8px">
       <label class="f">Add a spare amp<select id="spareModel"></select></label>
@@ -765,7 +767,7 @@ const blankState = () => ({
   dolly:{perModel:{},labelSize:'quarter',groundOrder:'top',filter:''},
   specs:{},
   report:{diagram:true,dolly:true,cumul:true,subs:true},
-  amps:{drive:{},perHang:false,spares:{},net:'192.168.1',first:101}
+  amps:{drive:{},perHang:false,spares:{},net:'192.168.1'}
 });
 let state = load() || blankState();
 let rawText = '';
@@ -1372,8 +1374,10 @@ function ipAdd(base,n){
 // Boxes carry only the last part of the amp's IP (e.g. 105); the first three parts are set once for the show.
 const ampNet=()=>{ const a=state.amps||{}; if(/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(a.net||'')) return a.net;
   const m=String(a.baseIp||'').match(/^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/); return m?m[1]:'192.168.1'; };
-const ampFirst=()=>{ const a=state.amps||{}; const f=parseInt(a.first); if(f>=1&&f<=254) return f;
-  const m=String(a.baseIp||'').match(/\.(\d{1,3})$/); const g=m?+m[1]:101; return g>=1&&g<=254?g:101; };
+// amps are numbered by side: left stacks from 1, right stacks from 101, centre and everything else from 201 (each can be changed)
+const AMP_FIRST={L:1,R:101,C:201};
+const ampFirst=(side='C')=>{ const f=parseInt(((state.amps||{}).firstBy||{})[side]); return f>=1&&f<=254?f:AMP_FIRST[side]; };
+const ampSide=h=>{ const k=sideKey(h); return k?k.side:'C'; };
 const octOf=v=>{ const t=String(v==null?'':v).trim(); if(!t) return null; const n=parseInt(t.includes('.')?t.split('.').pop():t,10); return n>=1&&n<=254&&/^\d+$/.test(t.includes('.')?t.split('.').pop():t)?n:null; };
 const fullIp=n=>ampNet()+'.'+n;
 // Returns: byBox (Map box → {ip, amp, label, auto}), list of amps [{ip, amp, label, models, boxes:[{h,b,pos}], per, auto}]
@@ -1400,27 +1404,26 @@ function ampAssign(hangsArg){
   // the rest are filled in order, following the drive capacity:
   // a hang that fills at least one amp gets its own amps for all its boxes (left and right never share);
   // hangs smaller than one amp share amps with other small hangs of the same model, without being split
-  let next=0; const shared={}, typeCount={};
-  next=ampFirst(); let short=0;
-  const freeIp=()=>{ while(amps.has(next)) next++; return next<=254 ? next++ : null; };
-  const newAmp=(d,model)=>{ const ip=freeIp(); if(ip==null) short++; const a={ip,amp:d.amp,label:'',models:new Set([model]),boxes:[],per:d.per,auto:true}; amps.set(ip==null?'none'+short:ip,a); return a; };
+  const shared={}, typeCount={}, next={L:ampFirst('L'),R:ampFirst('R'),C:ampFirst('C')}; let short=0;
+  const freeIp=(sd='C')=>{ while(amps.has(next[sd])) next[sd]++; return next[sd]<=254 ? next[sd]++ : null; };
+  const newAmp=(d,model,sd)=>{ const ip=freeIp(sd); if(ip==null) short++; const a={ip,amp:d.amp,label:'',models:new Set([model]),boxes:[],per:d.per,auto:true}; amps.set(ip==null?'none'+short:ip,a); return a; };
   const put=(a,x)=>{ a.boxes.push(x); byBox.set(x.b,{ip:a.ip,amp:a.amp,auto:true}); };
   for(const h of hangs){
-    const groups=new Map();
+    const groups=new Map(), sd=ampSide(h);
     h.boxes.forEach((b,i)=>{ if(b.ampIp) return; const k=norm(b.model); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push({h,b,pos:i+1}); });
     // a hang with its own amps for any of its models keeps all its boxes on its own amps (e.g. KARA II under K2)
     const own = perHang || [...groups.values()].some(list=>{ const d=driveOf(list[0].b.model); return d.per && list.length>=d.per; });
     for(const [k,list] of groups){
       const d=driveOf(list[0].b.model); if(!d.per) continue;
       if(own){
-        let a=null; list.forEach(x=>{ if(!a || a.boxes.length>=d.per) a=newAmp(d,x.b.model); put(a,x); });
+        let a=null; list.forEach(x=>{ if(!a || a.boxes.length>=d.per) a=newAmp(d,x.b.model,sd); put(a,x); });
       } else {
-        let a=shared[k]; if(!a || a.boxes.length+list.length>d.per) a=shared[k]=newAmp(d,list[0].b.model);
+        const sk=k+'|'+sd; let a=shared[sk]; if(!a || a.boxes.length+list.length>d.per) a=shared[sk]=newAmp(d,list[0].b.model,sd);
         list.forEach(x=>put(a,x));
       }
     }
   }
-  spareList.forEach(e=>{ e.ip=freeIp(); if(e.ip==null) short++; amps.set(e.ip==null?'nonesp'+e.spareKey:e.ip,e); });
+  spareList.forEach(e=>{ e.ip=freeIp('C'); if(e.ip==null) short++; amps.set(e.ip==null?'nonesp'+e.spareKey:e.ip,e); });
   const list=[...amps.values()].sort((a,b)=>(a.ip==null?999:a.ip)-(b.ip==null?999:b.ip));
   list.forEach(a=>{ if(a.spare){ a.label=a.amp+' spare '+a.spareNo; a.models=[]; a.over=false; a.mixed=false; return; }
     typeCount[a.amp]=(typeCount[a.amp]||0)+1; a.label=a.amp+' '+typeCount[a.amp]; a.models=[...a.models];
@@ -1472,10 +1475,10 @@ function renderAmps(){
       <td class="small">${d.per? (d.fromLA?'<i>L-Acoustics</i>':'Entered by you') : '<span style="color:var(--red);font-weight:600">Needs a number</span>'}</td></tr>`; }).join('')+
     '</tbody></table>';
   const A=ampAssign();
-  ampNet.value=ampNet(); ampFirst.value=ampFirst();
+  ampNet.value=ampNet(); document.querySelectorAll('.ampFirst').forEach(el=>el.value=ampFirst(el.dataset.side));
   spareModel.innerHTML=AMP_MODELS.map(m=>`<option ${m===(A.list.find(a=>!a.spare)||{amp:'LA12X'}).amp?'selected':''}>${m}</option>`).join('');
   const CAB=ampCables(A.list);
-  ampList.innerHTML = A.list.length ? (A.short?`<div class="msg err" style="margin:0 0 12px"><b>Not enough addresses:</b> ${plural(A.short,'amp needs','amps need')} a number above 254. Lower the first amp number or use fewer amps.</div>`:'')+'<table><thead><tr><th>Amp</th><th>Cable &amp; colour</th><th>Output</th><th>Amplifier</th><th>Boxes</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
+  ampList.innerHTML = A.list.length ? (A.short?`<div class="msg err" style="margin:0 0 12px"><b>Not enough addresses:</b> ${plural(A.short,'amp needs','amps need')} a number above 254. Lower a start number or use fewer amps.</div>`:'')+'<table><thead><tr><th>Amp</th><th>Cable &amp; colour</th><th>Output</th><th>Amplifier</th><th>Boxes</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
     A.list.map(a=>{
       if(a.spare){
         const ov=ampColourOverride(a.ip);
@@ -2613,11 +2616,11 @@ document.getElementById('ampNet').addEventListener('change',e=>{
   if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v) || v.split('.').some(x=>+x>255)){ flash('Type the first three parts of the IP, e.g. 192.168.1'); e.target.value=ampNet(); return; }
   state.amps.net=v; delete state.amps.baseIp; save(); renderAll();
 });
-document.getElementById('ampFirst').addEventListener('change',e=>{
+document.querySelectorAll('.ampFirst').forEach(el=>el.addEventListener('change',e=>{
   state.amps=state.amps||{drive:{},perHang:false,spares:{}};
-  const n=parseInt(e.target.value); if(!(n>=1&&n<=254)){ flash('The first amp must be a number from 1 to 254.'); e.target.value=ampFirst(); return; }
-  state.amps.first=n; delete state.amps.baseIp; save(); renderAll();
-});
+  const sd=e.target.dataset.side, n=parseInt(e.target.value); if(!(n>=1&&n<=254)){ flash('A start number must be from 1 to 254.'); e.target.value=ampFirst(sd); return; }
+  state.amps.net=ampNet(); state.amps.firstBy=Object.assign({},state.amps.firstBy,{[sd]:n}); delete state.amps.first; delete state.amps.baseIp; save(); renderAll();
+}));
 document.getElementById('btnAmpReset').addEventListener('click',async e=>{
   if(!await sure('Remove every amp IP you typed in, so all boxes go back to automatic amp IPs?','Reset IPs')) return;
   state.hangs.forEach(h=>h.boxes.forEach(b=>delete b.ampIp)); save(); renderAll(); flash('All boxes are back on automatic amp IPs.');
