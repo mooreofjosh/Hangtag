@@ -379,6 +379,14 @@
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;max-width:90vw}
   #toast.show{opacity:1}
   @media (prefers-reduced-motion:reduce){#toast{transition:none}}
+  /* rigging rows in the box table: fly bar at the top, bumpers part-way down */
+  .boxes tr.rigrow td{background:#EEF1F4;border-top:2px solid #3D4A55}
+  .boxes tr.rigrow.mid td{border-top:2px solid #3D4A55;border-bottom:2px solid #3D4A55}
+  .boxes .rig-ico{color:#3D4A55;font-weight:800;text-align:center}
+  .rigcell{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center}
+  .rigcell label{display:flex;gap:8px;align-items:center;font-size:13px;font-weight:700;color:var(--steel)}
+  .rigcell input{width:150px!important;font-weight:700;color:var(--ink)}
+  .rigcell select{font-size:14px}
   /* spreadsheet-style highlight in the box tables */
   .boxes td.cell-sel{background:var(--signal-tint);box-shadow:inset 0 0 0 2px var(--signal-deep)}
   .boxes td.cell-sel input,.boxes td.cell-sel select{background:transparent}
@@ -422,6 +430,7 @@
     .boxes td:nth-child(2)::before{content:"Model"} .boxes td:nth-child(3)::before{content:"Angle °"}
     .boxes td:nth-child(4)::before{content:"Panflex"} .boxes td:nth-child(5)::before{content:"Amp IP"}
     .boxes td:nth-child(6)::before{content:"Amp output"} .boxes td:nth-child(7)::before{content:"Amp channel"}
+    .boxes tr.rigrow{display:flex;gap:8px;align-items:center;padding:8px 6px} .boxes tr.rigrow td{border:0!important;padding:0} .boxes tr.rigrow td::before{content:none!important} .boxes tr.rigrow td:nth-child(2){flex:1} .boxes tr.rigrow .rig-ico{display:none} .rigcell input{width:170px!important}
   }
   @media print{
     #toast{display:none}
@@ -777,6 +786,17 @@ function save(){ try{localStorage.setItem('paprep.v1',JSON.stringify(state));}ca
 function load(){ try{const s=JSON.parse(localStorage.getItem('paprep.v1')); if(s&&s.hangs) return Object.assign(blankState(),s);}catch(e){} return null; }
 // hidden hangs stay in the show but are left out of inventory, amps, printout and labels
 const shown=()=>state.hangs.filter(h=>!h.hidden);
+// rigging in a stack: the fly bar (or base) at the top, with an optional bar, and bumpers/adapters part-way down
+// (e.g. KARA II hung under K2). A box's rig/rigBar is the bumper directly above that box.
+const RIG_SUGGEST=['K1-BUMP','K1-BAR','K2-BUMP','K2-BAR','K3-BUMP','K3-BAR','KARADOWNK1','KARADOWNK2','M-BUMP','M-BAR','A-BUMP','KIBU II','KIBU-SB'];
+const rigJoin=(a,b)=>[a,b].map(x=>String(x||'').trim()).filter(Boolean).join(' + ');
+const topRig=h=>rigJoin(h.bumper,h.bar);
+const midRigs=h=>h.boxes.map((b,i)=>({b,i,txt:rigJoin(b.rig,b.rigBar)})).filter(x=>x.i>0 && x.txt);
+function rigParts(str){ return String(str||'').split('+').map(part=>{ const m=part.trim().match(/^(\d+)\s*x\s*(.+)$/i); return [(m?m[2]:part).trim().replace(/^MBAR$/i,'M-BAR'), m?+m[1]:1]; }).filter(x=>x[0]); }
+function rigFix(h){   // old shows kept "K2-BUMP + K2-BAR" in one field: split the bars out
+  if(h.bar==null && /\+/.test(h.bumper||'')){ const ps=String(h.bumper).split('+').map(x=>x.trim()).filter(Boolean);
+    const bars=ps.filter(x=>/BAR\b/i.test(x) && !/BUMP/i.test(x)); if(bars.length && bars.length<ps.length){ h.bar=bars.join(' + '); h.bumper=ps.filter(x=>!bars.includes(x)).join(' + '); } }
+}
 function newHang(name){ return {id:uid(),name:name||'New hang',mount:'flown',bumper:'',orientation:'',hole:'',site:'',trim:'',notes:'',boxes:[]}; }
 
 // =====================================================================
@@ -1237,7 +1257,7 @@ function inventory(){
   const boxes={}, rig={};
   for(const h of shown()){
     for(const b of h.boxes){ const m=b.model||'?'; boxes[m]=(boxes[m]||0)+1; }
-    if(h.bumper){ for(const part of String(h.bumper).split('+')){ const m=part.trim().match(/^(\d+)\s*x\s*(.+)$/i), q=m?+m[1]:1, item=(m?m[2]:part).trim().replace(/^MBAR$/i,'M-BAR'); if(item) rig[item]=(rig[item]||0)+q; } }   // "K2-BUMP + 1xK2-BAR" → 1 K2-BUMP, 1 K2-BAR
+    for(const t of [topRig(h),...midRigs(h).map(x=>x.txt)]) for(const [item,q] of rigParts(t)) rig[item]=(rig[item]||0)+q;   // "K2-BUMP + 1xK2-BAR" → 1 K2-BUMP, 1 K2-BAR
   }
   return {boxes,rig};
 }
@@ -1641,7 +1661,7 @@ function holeList(h){   // [[label, value]]
   return pickPts(h)===2 ? [['Front pickup hole',h.hole||''],['Rear pickup hole',h.holeRear||'']] : [['Pickup hole',h.hole||'']];
 }
 const holeText = h => pickPts(h)===2 ? ((h.hole||h.holeRear) ? `Front ${h.hole||'—'} · Rear ${h.holeRear||'—'}` : '') : (h.hole||'');
-function renderAll(){ state.hangs.forEach(h=>{ fixHoles(h); h.boxes.forEach(b=>{ if(b.ch!=null && !chLab(b.ch)) delete b.ch; }); }); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); renderTodo(); }
+function renderAll(){ state.hangs.forEach(h=>{ fixHoles(h); rigFix(h); h.boxes.forEach(b=>{ if(b.ch!=null && !chLab(b.ch)) delete b.ch; }); }); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); renderTodo(); }
 // "Still to do": what needs the user, each item linking to the spot that fixes it, plus a count on each tab
 function todoList(){
   const out=[], hs=shown(); if(!hs.length) return out;
@@ -1727,7 +1747,7 @@ function renderInventory(){
   html+='</tbody></table>';
   if(Object.keys(rig).length){
     html+='<h3 style="margin-top:14px">Fly bars / bumpers</h3><table><thead><tr><th>Item</th><th class="num">Qty</th><th>Used in</th></tr></thead><tbody>';
-    for(const [m,q] of Object.entries(rig)) html+=`<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td><td class="small">${shown().filter(h=>h.bumper && String(h.bumper).replace(/MBAR/i,'M-BAR').split('+').some(p=>p.trim().replace(/^\d+\s*x\s*/i,'')===m)).map(h=>esc(h.name)).join(', ')}</td></tr>`;
+    for(const [m,q] of Object.entries(rig)) html+=`<tr><td><b>${esc(m)}</b></td><td class="num">${q}</td><td class="small">${shown().filter(h=>[topRig(h),...midRigs(h).map(x=>x.txt)].some(t=>rigParts(t).some(p=>p[0]===m))).map(h=>esc(h.name)).join(', ')}</td></tr>`;
     html+='</tbody></table>';
   }
   const nh=state.hangs.filter(h=>h.hidden).length;
@@ -1917,6 +1937,9 @@ function hangSVG(h, w=170){
     const pk=[R1[0]+ux*tt+nx*th, R1[1]+uy*tt+ny*th];
     s+=`<polygon points="${bar.map(q=>f(q[0])+','+f(q[1])).join(' ')}" fill="#3D4A55" stroke="${BOXC.edge}" stroke-width=".8"/><line x1="${f(pk[0])}" y1="${f(pk[1])}" x2="${f(pk[0])}" y2="2" stroke="#D9A90F" stroke-width="2.5"/>`;
   }
+  g.polys.forEach(q=>{ const bx=h.boxes[q.i]; if(!q.i || !bx || bx.rig==null) return;   // a bumper part-way down: a dark bar on top of that box
+    const a=T(q.p[3]), b=T(q.p[0]), ux=(b[0]-a[0]), uy=(b[1]-a[1]), L=Math.hypot(ux,uy)||1, e=6/L;
+    s+=`<line x1="${f(a[0]-ux*e)}" y1="${f(a[1]-uy*e)}" x2="${f(b[0]+ux*e)}" y2="${f(b[1]+uy*e)}" stroke="#3D4A55" stroke-width="4" stroke-linecap="square"><title>${esc(rigJoin(bx.rig,bx.rigBar)||'Bumper')}</title></line>`; });
   g.polys.forEach((q,i)=>{
     const a=T(q.p[0]), b=T(q.p[1]); const bh=Math.hypot(b[0]-a[0],b[1]-a[1]);
     const L=lookOf(q.model), sag=L.fam==='l2'?(L.curve||0)*bh:0;
@@ -1954,7 +1977,7 @@ function renderHangs(){
   const AA=ampAssign(), CP=cablePlan();
   ensureSections();
   hangNames.innerHTML=state.hangs.map(h=>`<option value="${esc(h.name)}">`).join('');
-  el.innerHTML = `<datalist id="pfList">${PF_OPTIONS.map(o=>`<option value="${o}">`).join('')}</datalist><datalist id="modelList">${models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist>` + hangRowsHtml(state.hangs.map((h,hi)=>{
+  el.innerHTML = `<datalist id="pfList">${PF_OPTIONS.map(o=>`<option value="${o}">`).join('')}</datalist><datalist id="modelList">${models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist><datalist id="rigList">${[...new Set([...state.hangs.flatMap(h=>[topRig(h),...h.boxes.map(b=>rigJoin(b.rig,b.rigBar))]).flatMap(t=>rigParts(t).map(p=>p[0])),...RIG_SUGGEST])].map(m=>`<option value="${esc(m)}">`).join('')}</datalist>` + hangRowsHtml(state.hangs.map((h,hi)=>{
     const total=h.boxes.reduce((a,b)=>a+(num(b.angle)||0),0);
     if(h.hidden) return `<div class="panel hang hidden-hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
       <div class="hang-head" style="margin:0">
@@ -1988,7 +2011,6 @@ function renderHangs(){
           <option value="flown" ${h.mount==='flown'?'selected':''}>Flown</option>
           <option value="ground" ${h.mount==='ground'?'selected':''}>Ground stack</option>
           <option value="unknown" ${h.mount==='unknown'?'selected':''}>Unknown</option></select></label>
-        <label class="f">Fly bar / bumper<input data-f="bumper" value="${esc(h.bumper)}" size="12" placeholder="e.g. K2-BUMP"></label>
         <label class="f">Fly bar direction<select data-f="orientation">
           ${['','Normal (front)','Reversed (rear)'].concat(h.orientation&&!['Normal (front)','Reversed (rear)'].includes(h.orientation)?[h.orientation]:[]).map(o=>`<option ${o===h.orientation?'selected':''} value="${esc(o)}">${o||'—'}</option>`).join('')}
         </select></label>
@@ -2005,7 +2027,8 @@ function renderHangs(){
       <div class="hang-body">
         <div>
           <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th class="th2" title="Last part of the amp's IP">Amp IP</th><th class="th2" title="Which output on the amp this box runs from">Amp output</th><th class="th2" title="Which channel of the amp (1 to 4) drives this box">Amp channel</th><th></th></tr></thead><tbody>
-          ${h.boxes.map((b,bi)=>`<tr data-b="${bi}">
+          <tr class="rigrow"><td class="rig-ico" aria-hidden="true">▬</td><td colspan="7"><div class="rigcell"><label>${h.mount==='ground'?'Base':'Fly bar'}<input data-f="bumper" list="rigList" value="${esc(h.bumper||'')}" placeholder="${h.mount==='ground'?'none':'e.g. K2-BUMP'}" aria-label="${h.mount==='ground'?'Base':'Fly bar'} of ${esc(h.name)}"></label><label>Bar<input data-f="bar" list="rigList" value="${esc(h.bar||'')}" placeholder="none" aria-label="Bar on the ${h.mount==='ground'?'base':'fly bar'} of ${esc(h.name)}"></label></div></td></tr>
+          ${h.boxes.map((b,bi)=>(bi>0 && b.rig!=null?`<tr class="rigrow mid" data-rb="${bi}"><td class="rig-ico" aria-hidden="true">▬</td><td colspan="6"><div class="rigcell"><label>Bumper<input data-rf="rig" list="rigList" value="${esc(b.rig||'')}" placeholder="e.g. KARADOWNK2" aria-label="Bumper above box ${bi+1}"></label><label>Bar<input data-rf="rigBar" list="rigList" value="${esc(b.rigBar||'')}" placeholder="none" aria-label="Bar on the bumper above box ${bi+1}"></label><label>Above box<select data-rf="pos" aria-label="Move this bumper">${h.boxes.map((x,k)=>k>0&&(k===bi||x.rig==null)?`<option value="${k}" ${k===bi?'selected':''}>${k+1} (${esc(x.model)})</option>`:'').join('')}</select></label></div></td><td><button class="btn small danger" data-bact="rigdel" aria-label="Remove the bumper above box ${bi+1}">×</button></td></tr>`:'')+`<tr data-b="${bi}">
             <td><b>${bi+1}</b></td>
             <td><input list="modelList" data-bf="model" value="${esc(b.model)}" aria-label="Box ${bi+1} model"></td>
             <td><input class="ang" type="number" step="0.25" data-bf="angle" value="${b.angle==null?'':b.angle}" title="${bi===0?'Box 1: angle to bumper (usually 0)':'Splay to box above'}"></td>
@@ -2016,7 +2039,7 @@ function renderHangs(){
             <td><button class="btn small danger" data-bact="del" aria-label="Remove box ${bi+1}">×</button></td></tr>`).join('')}
           </tbody></table>
           <div class="row" style="margin-top:8px">
-            <button class="btn small" data-act="addbox">Add box</button>
+            <button class="btn small" data-act="addbox">Add box</button>${h.boxes.length>1?`<button class="btn small" data-act="addrig" title="Add a bumper or adapter between two boxes, e.g. KARA II hung under K2">Add bumper in the stack</button>`:''}
             <span class="small muted">Amp IP: <i class="ampip-key">101</i> worked out automatically · <b>101</b> typed by you · Drag across cells or Shift+click to edit several at once</span>
           </div>
           <label class="f" style="margin-top:8px">Hang notes<textarea data-f="notes" rows="${Math.min(5,Math.max(2,Math.ceil(String(h.notes||'').length/110)))}">${esc(h.notes)}</textarea></label>
@@ -2335,7 +2358,7 @@ function renderReport(){
   const CPr=cablePlan();
   for(const x of shown()){
     const mix=Object.entries(x.boxes.reduce((a,b)=>(a[b.model]=(a[b.model]||0)+1,a),{})).map(([m,q])=>q+'× '+m).join(', ');
-    h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(x.bumper)||'—'}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(holeText(x))||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes,x))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td>${(()=>{ const r=CPr.rows.find(r=>r.h===x); return r?`<td class="num">${r.loom}</td><td class="num" title="${esc(Object.entries(r.links).map(([m,n])=>n+'× '+m).join(', '))}">${r.linkTotal}</td>`:'<td></td><td></td>'; })()}</tr>`;
+    h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(topRig(x))||'—'}${midRigs(x).map(r=>`<br><span class="small">${esc(r.txt)} above box ${r.i+1}</span>`).join('')}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(holeText(x))||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes,x))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td>${(()=>{ const r=CPr.rows.find(r=>r.h===x); return r?`<td class="num">${r.loom}</td><td class="num" title="${esc(Object.entries(r.links).map(([m,n])=>n+'× '+m).join(', '))}">${r.linkTotal}</td>`:'<td></td><td></td>'; })()}</tr>`;
   }
   h+='</tbody></table>';
   for(const x of shown()){
@@ -2345,7 +2368,7 @@ function renderReport(){
     const hasPF=x.boxes.some(b=>b.panflex), AAr=ampAssign();
     h+=`<div class="r-hang" style="${tapeVars(x)}"><h2>${esc(x.name)} ${mountChip(x.mount)}<span class="chip"><span class="dot"></span>Location ID: ${tapeOf(x).n}</span></h2>
       <div class="r-specs">
-        <div><b>Fly bar</b>${esc(x.bumper)||'—'}</div><div><b>Direction</b>${esc(x.orientation)||'—'}</div>
+        <div><b>${x.mount==='ground'?'Base':'Fly bar'}</b>${esc(topRig(x))||'—'}</div>${midRigs(x).map(r=>`<div><b>Bumper above box ${r.i+1}</b>${esc(r.txt)}</div>`).join('')}<div><b>Direction</b>${esc(x.orientation)||'—'}</div>
         ${holeList(x).map(([l,v])=>`<div><b>${l}</b>${esc(v)||'—'}</div>`).join('')}<div><b>Site angle / Trim</b>${fmtA(x.site)} / ${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</div>
         ${x.svTotalKg?`<div><b>Weight (Soundvision)</b>${x.svTotalKg} kg${x.svBoxKg&&x.svBoxKg!==x.svTotalKg?` (boxes ${x.svBoxKg} kg)`:''}</div>`:''}
         <div style="grid-column:1/-1;color:#1971c2"><b style="color:#1971c2">Centre of gravity (estimate, boxes only)</b>${cogText(x,hangGeom(x))}</div>
@@ -2382,7 +2405,7 @@ function renderDolly(){
         const bn=`Box ${b.pos}${b.svNum&&b.svNum!==b.pos?` <span class="small muted">(#${b.svNum})</span>`:''}`;
         const card=b.cardioid?`<b class="l-card">↺ Cardioid: faces back</b><br>`:'';
         if(h.layout==='horizontal') return `<tr class="${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}side by side</td>${dPF?`<td class="pf">${b.panflex?'PF '+esc(pfText(h,b.panflex,1)):'—'}</td>`:''}<td class="ang">—</td></tr>`;
-        return `<tr class="${link?'link':''} ${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}${link?'↑ box '+(b.pos-1)+', dolly above':b.pos===1?(h.mount==='ground'?(h.bumper?'to base':'top box'):'to fly bar'):'to box '+(b.pos-1)}</td>${dPF?`<td class="pf">${b.panflex?(b.panflex.includes('|')?'PF<br>'+b.panflex.split('|').map(x=>esc(pfText(h,x.trim(),1))).join('<br>'):'PF '+esc(pfText(h,b.panflex,1))):'—'}</td>`:''}<td class="ang">${fmtA(b.angle)}</td></tr>`;
+        return `<tr class="${link?'link':''} ${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}${b.pos>1&&rigJoin(b.rig,b.rigBar)?'<b>'+esc(rigJoin(b.rig,b.rigBar))+'</b> above · ':''}${link?'↑ box '+(b.pos-1)+', dolly above':b.pos===1?(h.mount==='ground'?(h.bumper?'to base':'top box'):'to fly bar'):'to box '+(b.pos-1)}</td>${dPF?`<td class="pf">${b.panflex?(b.panflex.includes('|')?'PF<br>'+b.panflex.split('|').map(x=>esc(pfText(h,x.trim(),1))).join('<br>'):'PF '+esc(pfText(h,b.panflex,1))):'—'}</td>`:''}<td class="ang">${fmtA(b.angle)}</td></tr>`;
       }).join('');
       const mountTxt=(h.mount==='flown'?'Flown':h.mount==='ground'?'Ground stack':'Not set')+(h.hf?', '+esc(h.hf):'');
       labs.push(`<div class="label size-${d.labelSize}" style="${tapeVars(h)}">
@@ -2394,7 +2417,8 @@ function renderDolly(){
           <div><small>Mount</small>${mountTxt}</div>
           <div><small>Location ID</small>${tapeOf(h).n}</div>
         </div>
-        ${isTop && (h.bumper||h.hole||h.orientation) ? `<div class="bumper"><div><small>${h.mount==='ground'?'Base':'Fly bar'}</small>${esc(h.bumper||'Not set')}</div>${h.orientation?`<div><small>Direction</small>${esc(h.orientation)}</div>`:''}${holeList(h).filter(([l,v])=>v).map(([l,v])=>`<div><small>${l}</small>${esc(v)}</div>`).join('')}</div>`:''}
+        ${!isTop && first.pos>1 && rigJoin(first.rig,first.rigBar) ? `<div class="bumper"><div><small>Bumper above box ${first.pos}</small>${esc(rigJoin(first.rig,first.rigBar))}</div></div>`:''}
+        ${isTop && (topRig(h)||h.hole||h.orientation) ? `<div class="bumper"><div><small>${h.mount==='ground'?'Base':'Fly bar'}</small>${esc(topRig(h)||'Not set')}</div>${h.orientation?`<div><small>Direction</small>${esc(h.orientation)}</div>`:''}${holeList(h).filter(([l,v])=>v).map(([l,v])=>`<div><small>${l}</small>${esc(v)}</div>`).join('')}</div>`:''}
         ${isTop && h.warnings ? `<div class="l-warn">⚠ ${esc(h.warnings)}</div>`:''}
         <table><tbody>${rows}</tbody></table>
         <div class="l-foot"><span>${LOGO_SVG}${esc(state.project.name)}</span><span>${esc(state.project.date)}</span></div>
@@ -2530,6 +2554,12 @@ hangsEl.addEventListener('change',e=>{
   }
   else if(e.target.dataset.f==='points'){ h.points=+e.target.value; if(h.points===1) h.holeRear=''; }
   else if(e.target.dataset.f){ const f=e.target.dataset.f; h[f]=(f==='posX'||f==='posY')?(e.target.value===''?null:parseFloat(e.target.value)):(f==='site'||f==='trim')?(e.target.value===''?'':parseFloat(e.target.value)):e.target.value; }
+  const rr=e.target.closest('[data-rb]');
+  if(rr && e.target.dataset.rf){ const bi=+rr.dataset.rb, b=h.boxes[bi], f=e.target.dataset.rf;
+    if(f==='pos'){ const t=h.boxes[+e.target.value]; if(t && t!==b){ t.rig=b.rig; if(b.rigBar) t.rigBar=b.rigBar; delete b.rig; delete b.rigBar; } }
+    else if(b){ const v=e.target.value.trim(); if(f==='rigBar' && !v) delete b.rigBar; else b[f]=v; }
+    save(); renderAll(); return;
+  }
   const row=e.target.closest('[data-b]');
   if(row && e.target.dataset.bf){
     const f=e.target.dataset.bf, v=e.target.value, k=cellKey(h,+row.dataset.b,f);
@@ -2670,6 +2700,16 @@ hangsEl.addEventListener('click',e=>{
   else if(a==='show') delete h.hidden;
   else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; state.hangs.splice(i+1,0,c); }
   else if(a==='addbox'){ const last=h.boxes[h.boxes.length-1]; h.boxes.push({model:last?last.model:'K2',angle:last?last.angle:0,panflex:last?(last.panflex||''):'',note:''}); }
+  else if(a==='addrig'){
+    const free=h.boxes.map((b,k)=>k).filter(k=>k>0 && h.boxes[k].rig==null); if(!free.length){ flash('Every gap between boxes already has a bumper.'); return; }
+    const k=free.find(k=>norm(h.boxes[k].model)!==norm(h.boxes[k-1].model)) ?? free[free.length-1];
+    const up=h.boxes[k-1].model||'', dn=h.boxes[k].model||'';
+    h.boxes[k].rig = /KARA/i.test(dn) && /^K1/i.test(up) ? 'KARADOWNK1' : /KARA/i.test(dn) && /^K2/i.test(up) ? 'KARADOWNK2' : '';
+    save(); renderAll();
+    const el=hangsEl.querySelector(`.hang[data-h="${i}"] tr[data-rb="${k}"] [data-rf=rig]`); if(el){ el.focus(); el.select(); }
+    return;
+  }
+  else if(ba==='rigdel'){ const b=h.boxes[+e.target.closest('[data-rb]').dataset.rb]; if(b){ delete b.rig; delete b.rigBar; } }
   else if(ba==='del'){ const bi=+e.target.closest('[data-b]').dataset.b, b=h.boxes[bi];
     sure(`Remove box ${bi+1} (${b.model||'?'}) from “${h.name}”?`,'Remove box').then(ok=>{ if(ok){ const k=h.boxes.indexOf(b); if(k>=0) h.boxes.splice(k,1); save(); renderAll(); } }); return; }
   else return;
@@ -3185,10 +3225,10 @@ function buildGrid(){
       put(top,c,h.name,nameSt); put(top,c+1,'',{fill:t.c}); put(top,c+2,'',{fill:t.c}); merges.push([top,c,top,c+2]);
       const hole=/rev/i.test(h.orientation||'')?'HOLE B':/norm/i.test(h.orientation||'')?'HOLE A':'';
       put(top+1,c,'',{}); put(top+1,c+1,'Type',{bold:1,align:'center'}); put(top+1,c+2,'Angle',{bold:1,align:'center'});
-      put(top+2,c,'BAR',{bold:1,align:'center'}); put(top+2,c+1,h.bumper||(h.mount==='ground'?'Ground stack':''),{bold:1,align:'center'}); put(top+2,c+2,hole,{bold:1,align:'center'});
+      put(top+2,c,'BAR',{bold:1,align:'center'}); put(top+2,c+1,topRig(h)||(h.mount==='ground'?'Ground stack':''),{bold:1,align:'center'}); put(top+2,c+2,hole,{bold:1,align:'center'});
       h.boxes.forEach((b,i)=>{
         const r=top+3+i;
-        const type=[b.model,pfShort(b.panflex,h)].filter(Boolean).join(' ')+(b.cardioid?' (cardioid, faces back)':'');
+        const type=(i>0&&rigJoin(b.rig,b.rigBar)?rigJoin(b.rig,b.rigBar)+' above · ':'')+[b.model,pfShort(b.panflex,h)].filter(Boolean).join(' ')+(b.cardioid?' (cardioid, faces back)':'');
         put(r,c,i+1,Object.assign({bold:1,align:'center'},ampFill(h,b)||{}));
         put(r,c+1,type,{align:'center',color:b.cardioid?'#B93A2E':null,bold:!!b.cardioid});
         put(r,c+2,h.layout==='horizontal'?'':(num(b.angle)==null?'':num(b.angle)),{align:'center'});
