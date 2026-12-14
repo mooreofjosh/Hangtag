@@ -343,7 +343,7 @@
   .stk-out-body{font-size:calc(var(--w)*.07);line-height:1.25;text-align:center}
   .stk-ab > div.unused .stk-out-body{color:#888}
   .stk-foot{font-size:calc(var(--w)*.065);color:#555;padding:1mm 0 0;display:flex;justify-content:space-between;position:absolute;top:100%;left:0;right:0}   /* caption under the strip, outside the 255 mm you cut */
-  .stk-strip{position:relative;margin-bottom:11mm}
+  .stk-strip{position:relative;margin-bottom:11mm;border:0;outline:.4mm solid #000;outline-offset:-.4mm}   /* the outline is drawn inside, so it adds nothing to the 255 mm */
   body.print-only-stickers #tab-dolly .lab-dolly,body.print-only-stickers #tab-dolly .seg{display:none !important}
   body.print-only-stickers #stickerPanel{border:0;padding:0}
   body.print-only-stickers #stickerPanel h2{display:none}
@@ -1601,7 +1601,7 @@ function renderStickers(){
   const per=Math.max(1,parseInt(o.rack)||3), strips=[];
   for(let i=0;i<list.length;i+=per) strips.push(list.slice(i,i+per));
   const lg=state.logo, wmCss=lg&&lg.src?` style="--wm:url('${lg.src}');--wmo:${(lg.opacity||12)/100}"`:'', wm=lg&&lg.src?'<i class="stk-wm"></i>':'';
-  el.innerHTML=`<div class="stk-sheet size-${esc(o.size)}"${wmCss}>`+strips.map((amps,si)=>`<div class="stk-strip" style="--h:${((RACK_MM-0.8)/per).toFixed(3)}mm">`+amps.map(a=>{
+  el.innerHTML=`<div class="stk-sheet size-${esc(o.size)}"${wmCss}>`+strips.map((amps,si)=>`<div class="stk-strip" style="--h:${(RACK_MM/per).toFixed(4)}mm">`+amps.map(a=>{
     if(a.spare){
       const ov=ampColourOverride(a.ip), c=ov||{c:'#5E6E7B',name:'Spare'};
       return `<div class="stk stk-spare" data-key="${esc(ampKey(a))}"><div class="stk-band" data-amp="${a.ip}" data-defname="Spare" title="Click to change this amp’s colour" style="background:${c.c};color:${inkOn(c.c)}"><span class="stk-amp"><span class="stk-iplbl">IP:</span>${a.ip}</span><span class="stk-model">${esc(c.name)}</span></div><div class="stk-main">${wm}
