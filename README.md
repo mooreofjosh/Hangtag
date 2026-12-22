@@ -22,7 +22,7 @@ Open `index.html` in Chrome, Edge, Safari or Firefox. There's nothing to install
 
 **Start page.** Drop in a **Soundvision PDF report** (or a show saved from HANGTAG), build a show by hand, or look around the demo show. Below that, **Recent shows** lists the last 8 shows that were open in this browser: whenever another show takes its place, the one you had open is kept there. If a file can't be read, the page says why.
 
-When a report loads, its hangs fly in to scale, left hangs on the left and right hangs on the right, each with its name on a tag, and then the stage lifts to show the project. It takes about 5 seconds; **Skip**, a click or Esc goes straight to the project. With *reduce motion* turned on in the computer's settings, it shows a still picture instead.
+When a report loads, its hangs fly in to scale, left hangs on the left and right hangs on the right, each with its name on a tag, and stay there for as long as you want to look. **Open the show** lifts the stage to show the project (you don't have to wait for the hangs to land). With *reduce motion* turned on in the computer's settings, it shows a still picture instead.
 
 At the top of every tab: **Save show**, **Open file** and **New show** (back to the start page). A file can also be dropped anywhere on the page. When you open a Soundvision report while a show is open, HANGTAG asks whether to **start a new show** with it, **update this show** (swaps the hangs and keeps the show details, amp and dolly settings; the version before the update goes to Recent shows) or **add its hangs** to this show.
 

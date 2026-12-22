@@ -72,12 +72,16 @@
   .ld-old{position:absolute;overflow:hidden} .ld-old svg{width:100%;height:100%;display:block;overflow:visible}
   .ld-deck{position:absolute;left:0;right:0;bottom:0;height:var(--deck-h);background:var(--ink);color:#fff}
   .ld-bar{position:absolute;left:0;right:0;top:0;height:5px;background:#fff;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s ease-out,opacity .3s}
-  .ld-text{position:absolute;left:clamp(20px,4vw,56px);right:clamp(20px,4vw,56px);bottom:clamp(20px,4vh,36px)}
+  .ld-foot{position:absolute;left:clamp(20px,4vw,56px);right:clamp(20px,4vw,56px);bottom:clamp(18px,4vh,36px);display:flex;align-items:flex-end;justify-content:space-between;gap:12px 32px}
+  .ld-text{min-width:0;flex:1}
   #ldName{font:800 clamp(34px,5.4vw,68px)/1 var(--display);margin:0 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:.06em}
-  #ldFacts{display:flex;flex-wrap:wrap;gap:2px 26px;font-size:clamp(17px,1.6vw,21px);line-height:1.4;color:#C9D2D9;min-height:1.4em;padding-right:90px;font-variant-numeric:tabular-nums}
+  #ldFacts{display:flex;flex-wrap:wrap;gap:2px 26px;font-size:clamp(17px,1.6vw,21px);line-height:1.4;color:#C9D2D9;min-height:1.4em;font-variant-numeric:tabular-nums}
   #ldFacts b{color:#fff}
-  #ldSkip{position:absolute;right:clamp(20px,4vw,56px);bottom:clamp(18px,4vh,34px)}
-  #loader.lift :is(.ld-text,#ldSkip,.ld-bar,.ld-ground){opacity:0;transition:opacity .2s}
+  #ldGo{flex:none;font-size:18px;padding:13px 26px}
+  @media (max-height:520px){ #loader{--deck-h:142px} #ldName{font-size:30px;margin-bottom:2px} .ld-foot{bottom:14px} #ldGo{padding:9px 20px} }
+  @media (max-width:600px){ #loader{--deck-h:clamp(218px,28vh,250px)} .ld-foot{flex-direction:column;align-items:stretch} .ld-text{flex:none} #ldName{margin-bottom:4px} #ldGo{padding:11px} }
+  #ldRigs.still *{animation:none !important}
+  #loader.lift :is(.ld-foot,.ld-bar,.ld-ground){opacity:0;transition:opacity .2s}
   @keyframes ld-swing{0%{transform:rotate(38deg);opacity:0}18%{opacity:1}55%{transform:rotate(-13deg)}80%{transform:rotate(5deg)}100%{transform:none}}
   @keyframes ld-fact{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
   @keyframes ld-fall{from{transform:translateY(-110vh)}to{transform:none}}
@@ -799,8 +803,8 @@
 </dialog>
 <div id="loader" class="no-print" hidden>
   <div class="ld-deck"><div class="ld-bar" id="ldBar"></div>
-    <div class="ld-text" role="status"><p id="ldName"></p><div id="ldFacts"></div></div>
-    <button type="button" class="btn small ghost" id="ldSkip" hidden>Skip</button></div>
+    <div class="ld-foot"><div class="ld-text" role="status"><p id="ldName"></p><div id="ldFacts"></div></div>
+      <button type="button" class="btn primary" id="ldGo" hidden>Open the show</button></div></div>
   <svg id="ldRigs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
 </div>
 <div id="fileOver" class="no-print" aria-hidden="true"><b>Drop to open</b></div>
@@ -1326,20 +1330,20 @@ async function openFile(file){
   } finally { loader.done(); openFile.busy=false; }
 }
 // ---------- Loading screen ----------
-// open() covers the page, play() flies in the hangs that were just read and then lifts to show the project.
-// The show is already saved and drawn underneath before play() starts, so skipping never loses anything.
+// open() covers the page, play() flies in the hangs that were just read and stays until "Open the show" is pressed, then lifts to show the project.
+// The show is already saved and drawn underneath before play() starts, so nothing is lost if the page is closed there.
 const loader={
-  on:false, ready:null, wake:null, skipped:false,
+  on:false, ready:null, enter:null, hangs:null,
   calm:()=>matchMedia('(prefers-reduced-motion:reduce)').matches,
-  wait(ms){ return this.skipped||document.hidden ? Promise.resolve() : new Promise(res=>{ this.wake=res; setTimeout(res,ms); }); },
+  wait:ms=>document.hidden ? Promise.resolve() : new Promise(res=>setTimeout(res,ms)),
   hold(v){ [start,todo,...document.querySelectorAll('header.app,main')].forEach(e=>e.inert=v); },
   page:(n,of)=>{ if(!loader.on) return; ldFacts.innerHTML=`<i style="font-style:normal">Reading page ${n} of ${of}</i>`; ldBar.style.transform=`scaleX(${n/of})`; },
   open(name){
     if(this.on) return this.ready;
-    this.on=true; this.skipped=false; this.hold(true);
+    this.on=true; this.hold(true);
     const el=document.getElementById('loader'), W=innerWidth, H=innerHeight;
     ldRigs.innerHTML=''; ldName.textContent=name; ldFacts.innerHTML='<i style="font-style:normal">Reading the report</i>';
-    ldBar.style.transform=''; ldBar.style.opacity=''; ldSkip.hidden=true; el.className='no-print'; el.style.transform=el.style.opacity='';
+    ldBar.style.transform=''; ldBar.style.opacity=''; ldGo.hidden=true; el.className='no-print'; el.style.transform=el.style.opacity='';
     // grow out of the yellow half of the start page, taking its picture along; over an open show, come down from the top
     let from='inset(0 0 100% 0)';
     if(atStart()){
@@ -1367,16 +1371,17 @@ const loader={
     ldBar.style.transform='scaleX(1)'; ldBar.style.opacity=0;
     ldName.textContent=state.project.name||'Untitled show';
     ldFacts.innerHTML=[fact(hangs.length,'hang','hangs')+(added?' added':''),fact(boxes,'box','boxes'),ips.size&&fact(ips.size,'amp','amps')].filter(Boolean).map((t,i)=>`<span style="--i:${i}">${t}</span>`).join('');
-    ldRigs.innerHTML=loaderRigs(hangs);
-    ldSkip.hidden=false;
-    await this.wait(this.calm()?1500:2700);
+    ldRigs.classList.remove('still'); ldRigs.innerHTML=loaderRigs(this.hangs=hangs);
+    ldGo.hidden=false; ldGo.focus({preventScroll:true});
+    await new Promise(res=>this.enter=res);   // look for as long as you like
+    this.enter=this.hangs=null;
     // the bottom of the deck is the same colour and height as the top bar, so it lands as the top bar
     const bar=document.querySelector('header.app').getBoundingClientRect().height;
     this.hold(false); const m=document.querySelector('main'); m.tabIndex=-1; m.focus({preventScroll:true});   // the keyboard carries on from the project
     if(this.calm()) return;
     document.body.classList.add('revealing'); el.style.clipPath='none'; el.classList.add('lift');
     el.style.transform=`translateY(${-(innerHeight-bar)}px)`; el.style.opacity=0;
-    this.skipped=false; await this.wait(1170);
+    await this.wait(1170);
   },
   done(){
     if(!this.on) return;
@@ -1384,11 +1389,12 @@ const loader={
     const el=document.getElementById('loader'); el.hidden=true; ldRigs.innerHTML=''; el.querySelectorAll('.ld-old').forEach(x=>x.remove());
   }
 };
-document.getElementById('loader').addEventListener('click',()=>{ if(!ldSkip.hidden){ loader.skipped=true; if(loader.wake) loader.wake(); } });
-document.addEventListener('keydown',e=>{ if(e.key==='Escape' && loader.on && !ldSkip.hidden) ldSkip.click(); });
+ldGo.onclick=()=>{ if(loader.enter) loader.enter(); };
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && loader.enter) loader.enter(); });
+window.addEventListener('resize',()=>{ if(loader.enter){ ldRigs.classList.add('still'); ldRigs.innerHTML=loaderRigs(loader.hangs); } });   // lay the hangs out again, without replaying the fly-in
 // the hangs side by side at one scale: flown ones on their chains, ground stacks on the deck, each with its name on a tag
 function loaderRigs(hangs){
-  const W=innerWidth, H=innerHeight, deck=document.querySelector('.ld-deck').offsetHeight, floor=H-deck, small=W<760;
+  const W=innerWidth, H=innerHeight, deck=document.querySelector('.ld-deck').offsetHeight, floor=H-deck, small=W<760||H<520;
   const gap=small?18:34, side=small?16:48, top=small?34:52, tagH=small?30:36, fs=small?18:23, f=v=>v.toFixed(1);
   const ctx=document.createElement('canvas').getContext('2d'); ctx.font=`700 ${fs}px "Big Shoulders Display", "Big Shoulders", sans-serif`;
   const all=hangs.filter(h=>h.boxes.length).map(h=>{
@@ -1404,13 +1410,15 @@ function loaderRigs(hangs){
   const across=l=>{ const at=(sd,g)=>l.filter(o=>ampSide(o.h)===sd && o.ground===g); return [...at('L',false).reverse(),...at('L',true),...at('C',false),...at('C',true),...at('R',true),...at('R',false)]; };
   const fit=rows=>{ const two=rows.length>1, fl=high(rows.flat().filter(o=>!o.ground)), gr=high(rows.flat().filter(o=>o.ground)), room=floor-top-tagH-34;
     let S=Math.min(small?150:210, two ? (room-14)/(fl+gr) : Math.min(room/Math.max(fl,.3),(floor-top-20)/Math.max(gr,.3)));
-    while(S>=least && rows.some(l=>width(l,S)>W-side*2)) S*=.96;
-    return S; };
+    const lo=Math.min(least,S*.6);   // on a short screen the height already makes everything small
+    while(S>=lo && rows.some(l=>width(l,S)>W-side*2)) S*=.96;
+    return S>=lo?S:0; };
+  const tiny=l=>Math.min(least,(floor-top-tagH-34)/Math.max(high(l),.3)*.6);
   let n=all.length, S, rows;
   for(;;n--){
     const l=across(all.slice(0,n)), split=[l.filter(o=>!o.ground),l.filter(o=>o.ground)].filter(x=>x.length), a=fit([l]), b=split.length>1?fit(split):0;
     S=Math.max(a,b); rows=b>a?split:[l];
-    if(S>=least || n<2) break;
+    if(S || n<2){ S=S||tiny(l); break; }
   }
   rows.forEach(l=>{ let x=(W-width(l,S))/2; l.forEach(o=>{ o.x=x; x+=Math.max(o.w*S,o.tw)+gap; }); });
   const list=rows.flat().sort((a,b)=>a.x-b.x), step=Math.min(110,600/list.length);
@@ -2673,7 +2681,7 @@ drop.addEventListener('keydown',e=>{ if(e.key==='Enter'||e.key===' '){ e.prevent
 svFile.onchange=()=>{ const f=svFile.files[0]; svFile.value=''; openFile(f); };
 // a file can be dropped anywhere on the page
 const hasFile=e=>e.dataTransfer && [...e.dataTransfer.types].includes('Files');
-document.addEventListener('dragover',e=>{ if(!hasFile(e)) return; e.preventDefault(); if(!document.querySelector('dialog[open]')) document.body.classList.add('file-over'); });
+document.addEventListener('dragover',e=>{ if(!hasFile(e)) return; e.preventDefault(); if(!loader.on && !document.querySelector('dialog[open]')) document.body.classList.add('file-over'); });
 document.addEventListener('dragleave',e=>{ if(!e.relatedTarget) document.body.classList.remove('file-over'); });
 document.addEventListener('drop',e=>{ if(!hasFile(e)) return; e.preventDefault(); document.body.classList.remove('file-over'); if(!document.querySelector('dialog[open]')) openFile(e.dataTransfer.files[0]); });
 document.addEventListener('click',e=>{ if(!e.target.closest('[data-showraw]')) return;
