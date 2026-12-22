@@ -21,22 +21,23 @@
   :focus-visible{outline:3px solid var(--signal);outline-offset:2px}
 
   /* ---------- Header ---------- */
-  header.app{display:flex;align-items:stretch;gap:28px;padding:0 20px;background:var(--ink);color:#fff;min-height:64px}
+  header.app{display:flex;align-items:stretch;gap:28px;padding:0 20px;background:var(--ink);color:#fff;min-height:76px}
   .wordmark{display:block}
   .brand{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:8px 0;min-width:0}
-  header.app .brand{display:grid;grid-template-columns:auto auto;column-gap:11px;align-content:center;justify-content:start}
+  header.app .brand{display:grid;grid-template-columns:auto minmax(0,auto) auto;column-gap:13px;row-gap:4px;align-content:center;justify-content:start;flex:0 1 auto}
   header.app .brand [data-logo]{display:contents}
-  header.app .brand [data-logo] > svg:first-child{height:42px;width:auto;grid-row:1/3}
-  header.app .brand .wordmark{height:16px;width:auto;align-self:end}
-  #hdShow{grid-column:2;align-self:start;background:none;border:0;padding:0;font:500 13px/1.3 var(--body);color:#B4C0C9;cursor:pointer;text-align:left;max-width:200px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-  #hdShow:hover{color:#fff;text-decoration:underline}
-  nav.tabs{display:flex;gap:4px;align-items:stretch;overflow-x:auto}
+  header.app .brand [data-logo] > svg:first-child{height:50px;width:auto;grid-row:1/3}
+  header.app .brand .wordmark{height:9px;width:auto;align-self:end;color:#B4C0C9}
+  #btnStage{grid-column:3;grid-row:1/3;align-self:center;margin-left:5px;white-space:nowrap}
+  #hdShow{grid-column:2;align-self:start;background:none;border:0;padding:0 0 1px;font:800 31px/1.05 var(--display);letter-spacing:.005em;color:#fff;cursor:pointer;text-align:left;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #hdShow:hover{color:var(--signal)}
+  nav.tabs{flex:none;display:flex;gap:4px;align-items:stretch;overflow-x:auto}
   nav.tabs button{display:flex;align-items:center;gap:8px;background:transparent;color:#B4C0C9;border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;padding:0 12px;font:600 15px var(--body);cursor:pointer;white-space:nowrap}
   nav.tabs button:hover{color:#fff}
   nav.tabs button.active{color:#fff;border-bottom-color:var(--signal)}
   nav.tabs button:focus-visible{outline-offset:-4px}
   .spacer{flex:1}
-  .head-actions{display:flex;align-items:center;gap:8px}
+  .head-actions{display:flex;align-items:center;gap:8px;flex:none;white-space:nowrap}
   button.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.28)}
   button.btn.ghost:hover{background:rgba(255,255,255,.1)}
 
@@ -89,6 +90,8 @@
   @media (prefers-reduced-motion:no-preference){
     #loader{transition:clip-path .55s cubic-bezier(.65,0,.2,1)}
     #loader.lift{transition:transform .95s cubic-bezier(.7,0,.18,1),opacity .22s .93s}
+    #loader.lower{transition:transform .8s cubic-bezier(.3,0,.15,1)}
+    #loader.lower :is(.ld-foot,.ld-ground){transition:opacity .3s .5s}
     .ld-old .rig-drop{animation:ld-exit .5s cubic-bezier(.6,0,.9,.4) both} .ld-old .rig-tag{animation:none}
     .ld-fly{animation:ld-fall 1s cubic-bezier(.16,.8,.24,1) both;animation-delay:calc(var(--d)*1ms)}
     .ld-tag{animation:ld-swing .85s ease-out both;animation-delay:calc(var(--d)*1ms + 720ms)}
@@ -453,20 +456,20 @@
   #cellBar[hidden]{display:none}
   body:has(#cellBar:not([hidden])) #toast{bottom:84px}
 
-  @media screen and (max-width:1160px){
+  @media screen and (max-width:1360px){
     header.app{gap:0;flex-wrap:wrap;padding-top:8px} nav.tabs{order:3;width:calc(100% + 40px);margin:0 -20px;padding:0 8px} nav.tabs button{padding:10px 12px}
-    header.app .brand{flex:1}
+    header.app .brand{flex:1 1 0} header.app .spacer{display:none} header.app{column-gap:24px}
   }
   @media screen and (max-width:1020px){
     .hang-open{display:flex;flex-wrap:wrap;gap:2px 16px} .hang-open .fname{flex:1 1 40%} .hang-open .fc:empty{display:none}
     .hang-body{grid-template-columns:minmax(0,1fr)} .hang-body > div:first-child{overflow-x:auto} .hang-draw svg{max-height:420px}
   }
   @media screen and (max-width:760px){
-    header.app{padding:0 14px} .head-actions span{display:none}
+    header.app{padding:0 14px}
     nav.tabs{order:3;width:calc(100% + 28px);margin:0 -14px;padding:0 6px}
     nav.tabs button{padding:11px 10px}
-    .brand{flex:1} header.app .brand .wordmark{height:13px} header.app .brand [data-logo] > svg:first-child{height:36px} header.app .brand{grid-template-columns:auto minmax(0,1fr)} #hdShow{max-width:100%}
-    .head-actions{gap:6px} .head-actions .btn.small{padding:8px 12px}
+    header.app .brand{flex:1 1 100%;grid-template-columns:auto minmax(0,1fr) auto} header.app .brand [data-logo] > svg:first-child{height:44px} #hdShow{font-size:28px}
+    .head-actions{gap:8px;width:100%;padding:2px 0 4px} .head-actions .btn.small{flex:1;padding:8px 6px}
     #start:not([hidden]){grid-template-columns:minmax(0,1fr)}
     .st-main{padding:26px 20px 40px;justify-self:stretch;justify-content:flex-start}
     .st-brand{margin-bottom:28px} .st-brand > svg:first-child{height:46px} .st-brand .wordmark{height:21px}
@@ -564,7 +567,7 @@
   <div class="st-rig" id="startRig" aria-hidden="true"></div>
 </div>
 <header class="app">
-  <div class="brand"><span data-logo></span><button type="button" id="hdShow" data-gotab="import" title="Show details"></button></div>
+  <div class="brand"><span data-logo></span><button type="button" id="hdShow" data-gotab="import"></button><button type="button" class="btn small ghost" id="btnStage" title="See the whole PA on the stage again">Stage view</button></div>
   <nav class="tabs" id="tabs" aria-label="Steps">
     <button data-tab="import" class="active">Show &amp; inventory</button>
     <button data-tab="hangs">Hangs &amp; angles</button>
@@ -1341,7 +1344,7 @@ const loader={
     this.on=true; this.hold(true);
     const el=document.getElementById('loader'), W=innerWidth, H=innerHeight;
     ldRigs.innerHTML=''; ldName.textContent=name; ldStep.textContent='Reading the report';
-    ldBar.style.transform=''; ldBar.style.opacity=''; ldGo.hidden=true; el.className='no-print'; el.style.transform=el.style.opacity='';
+    ldBar.style.transform=''; ldBar.style.opacity=''; ldGo.hidden=true; ldGo.textContent='Open the show'; el.className='no-print'; el.style.transform=el.style.opacity='';
     // grow out of the yellow half of the start page, taking its picture along; over an open show, come down from the top
     let from='inset(0 0 100% 0)';
     if(atStart()){
@@ -1369,15 +1372,33 @@ const loader={
     ldStep.textContent='';
     ldRigs.classList.remove('still'); ldRigs.innerHTML=loaderRigs(this.hangs=hangs);
     ldGo.hidden=false; ldGo.focus({preventScroll:true});
+    const m=document.querySelector('main'); m.tabIndex=-1;
+    await this.leave(m);   // the keyboard carries on from the project
+  },
+  // the bottom of the deck is the same colour and height as the top bar, so it can land as the top bar and come back down from it
+  up(){ return `translateY(${-(innerHeight-document.querySelector('header.app').getBoundingClientRect().height)}px)`; },
+  async leave(focus){
+    const el=document.getElementById('loader');
     await new Promise(res=>this.enter=res);   // look for as long as you like
-    this.enter=this.hangs=null;
-    // the bottom of the deck is the same colour and height as the top bar, so it lands as the top bar
-    const bar=document.querySelector('header.app').getBoundingClientRect().height;
-    this.hold(false); const m=document.querySelector('main'); m.tabIndex=-1; m.focus({preventScroll:true});   // the keyboard carries on from the project
+    this.enter=this.hangs=null; this.hold(false); focus.focus({preventScroll:true});
     if(this.calm()) return;
     document.body.classList.add('revealing'); el.style.clipPath='none'; el.classList.add('lift');
-    el.style.transform=`translateY(${-(innerHeight-bar)}px)`; el.style.opacity=0;
+    el.style.transform=this.up(); el.style.opacity=0;
     await this.wait(1170);
+  },
+  async again(){   // "Stage view": the same picture of the show as it is now, let down from the top bar
+    if(this.on || openFile.busy) return; openFile.busy=true;
+    try{
+      const el=document.getElementById('loader'), y=scrollY; window.scrollTo(0,0);
+      this.on=true; this.hold(true);
+      ldName.textContent=state.project.name||'Untitled show'; ldStep.textContent=''; ldBar.style.opacity=0;
+      el.className='no-print lift'; el.style.cssText='transition:none;clip-path:none'; el.hidden=false; el.style.transform=this.up();
+      ldRigs.classList.add('still'); ldRigs.innerHTML=loaderRigs(this.hangs=shown());
+      el.getBoundingClientRect(); el.className='no-print lower'; el.style.transition=''; el.style.transform='none';
+      ldGo.textContent='Back to the show'; ldGo.hidden=false; ldGo.focus({preventScroll:true});
+      await this.leave(btnStage);
+      window.scrollTo(0,y);
+    } finally { this.done(); openFile.busy=false; }
   },
   done(){
     if(!this.on) return;
@@ -1386,6 +1407,7 @@ const loader={
   }
 };
 ldGo.onclick=()=>{ if(loader.enter) loader.enter(); };
+btnStage.onclick=()=>loader.again();
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && loader.enter) loader.enter(); });
 window.addEventListener('resize',()=>{ if(loader.enter){ ldRigs.classList.add('still'); ldRigs.innerHTML=loaderRigs(loader.hangs); } });   // lay the hangs out again, without replaying the fly-in
 // the hangs side by side at one scale: flown ones on their chains, ground stacks on the deck, each with its name on a tag
@@ -1920,11 +1942,11 @@ function renderLogo(){
   btnLogo.textContent=has?'Change image…':'Choose image…';
   logoSum.textContent=has?(lg.name||'Logo added')+' · strength '+(lg.opacity||12)+'%':'None';
 }
-const renderHeadName=()=>{ hdShow.textContent=state.project.name||'Untitled show'; };
+const renderHeadName=()=>{ hdShow.textContent=state.project.name||'Untitled show'; hdShow.title=hdShow.textContent+' (click to edit the show details)'; };
 function renderProject(){ renderLogo();
   const nb=state.hangs.reduce((a,h)=>a+h.boxes.length,0), src=state.project.source;
   showInfo.textContent=state.hangs.length?`${plural(state.hangs.length,'hang','hangs')} and ${plural(nb,'box','boxes')}${src==='demo'?' in the demo show':src?' from '+src:''}.`:'';
-  renderHeadName();
+  renderHeadName(); btnStage.hidden=!shown().some(h=>h.boxes.length);
   const p=state.project;
   pName.value=p.name; pVenue.value=p.venue; pDate.value=p.date; pBy.value=p.by; pNotes.value=p.notes;
 }
