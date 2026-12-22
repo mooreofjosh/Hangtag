@@ -65,6 +65,33 @@
     .rig-drop{animation:rig-in 1.1s cubic-bezier(.16,.8,.24,1) both}
     .rig-tag{animation:tag-in .8s ease-out both;animation-delay:calc(.75s + var(--i)*45ms)}
   }
+  /* ---------- Loading a report: its hangs fly in, then the deck lifts and lands as the top bar ---------- */
+  #loader{position:fixed;inset:0;z-index:150;background:var(--signal);overflow:hidden;overscroll-behavior:contain;--deck-h:clamp(190px,27vh,250px)}
+  #loader[hidden]{display:none}
+  #ldRigs{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none} main:focus{outline:none}
+  .ld-old{position:absolute;overflow:hidden} .ld-old svg{width:100%;height:100%;display:block;overflow:visible}
+  .ld-deck{position:absolute;left:0;right:0;bottom:0;height:var(--deck-h);background:var(--ink);color:#fff}
+  .ld-bar{position:absolute;left:0;right:0;top:0;height:5px;background:#fff;transform:scaleX(0);transform-origin:0 50%;transition:transform .25s ease-out,opacity .3s}
+  .ld-text{position:absolute;left:clamp(20px,4vw,56px);right:clamp(20px,4vw,56px);bottom:clamp(20px,4vh,36px)}
+  #ldName{font:800 clamp(34px,5.4vw,68px)/1 var(--display);margin:0 0 10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-bottom:.06em}
+  #ldFacts{display:flex;flex-wrap:wrap;gap:2px 26px;font-size:clamp(17px,1.6vw,21px);line-height:1.4;color:#C9D2D9;min-height:1.4em;padding-right:90px;font-variant-numeric:tabular-nums}
+  #ldFacts b{color:#fff}
+  #ldSkip{position:absolute;right:clamp(20px,4vw,56px);bottom:clamp(18px,4vh,34px)}
+  #loader.lift :is(.ld-text,#ldSkip,.ld-bar,.ld-ground){opacity:0;transition:opacity .2s}
+  @keyframes ld-swing{0%{transform:rotate(38deg);opacity:0}18%{opacity:1}55%{transform:rotate(-13deg)}80%{transform:rotate(5deg)}100%{transform:none}}
+  @keyframes ld-fact{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+  @keyframes ld-fall{from{transform:translateY(-110vh)}to{transform:none}}
+  @keyframes ld-exit{to{transform:translateY(-110%)}}
+  @keyframes ld-settle{from{transform:translateY(56px)}to{transform:none}}
+  @media (prefers-reduced-motion:no-preference){
+    #loader{transition:clip-path .55s cubic-bezier(.65,0,.2,1)}
+    #loader.lift{transition:transform .95s cubic-bezier(.7,0,.18,1),opacity .22s .93s}
+    .ld-old .rig-drop{animation:ld-exit .5s cubic-bezier(.6,0,.9,.4) both} .ld-old .rig-tag{animation:none}
+    .ld-fly{animation:ld-fall 1s cubic-bezier(.16,.8,.24,1) both;animation-delay:calc(var(--d)*1ms)}
+    .ld-tag{animation:ld-swing .85s ease-out both;animation-delay:calc(var(--d)*1ms + 720ms)}
+    #ldFacts span{animation:ld-fact .35s ease-out both;animation-delay:calc(var(--i)*260ms + 420ms)}
+    body.revealing :is(main,#todo){animation:ld-settle 1s cubic-bezier(.3,0,.15,1) both}
+  }
   #fileOver{position:fixed;inset:0;z-index:200;display:none;place-items:center;background:rgba(245,196,49,.92);border:10px solid var(--ink);font-size:34px;pointer-events:none}
   body.file-over #fileOver{display:grid}
 
@@ -770,6 +797,12 @@
   <button type="button" class="mode" data-mode="add"><b>Add its hangs to this show</b><span>Keeps every hang you have now.</span></button>
   <div class="dlg-foot"><button class="btn" type="button" id="modeCancel">Cancel</button></div>
 </dialog>
+<div id="loader" class="no-print" hidden>
+  <div class="ld-deck"><div class="ld-bar" id="ldBar"></div>
+    <div class="ld-text" role="status"><p id="ldName"></p><div id="ldFacts"></div></div>
+    <button type="button" class="btn small ghost" id="ldSkip" hidden>Skip</button></div>
+  <svg id="ldRigs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"></svg>
+</div>
 <div id="fileOver" class="no-print" aria-hidden="true"><b>Drop to open</b></div>
 
 <script>
@@ -1080,11 +1113,12 @@ async function getPdfJs(){
   throw new Error('The PDF reader could not be loaded. Connect to the internet and try again.');
 }
 // PDF → lines of text, rebuilt from positioned text items
-async function pdfLines(buf){
+async function pdfLines(buf,onPage){
   const pdfjs=await getPdfJs();
   const doc=await pdfjs.getDocument({data:buf, isEvalSupported:false}).promise;
   const out=[];
   for(let pn=1; pn<=doc.numPages; pn++){
+    if(onPage) onPage(pn,doc.numPages);
     const page=await doc.getPage(pn);
     const tc=await page.getTextContent();
     const rows=[];
@@ -1221,7 +1255,7 @@ function parseSvReport(lines){
 }
 // Reading a file never touches the show. It returns {project} (a saved show), {hangs, name, date, notes} or {error}.
 async function readReport(file, buf){
-  const lines=await pdfLines(buf), text=['=== '+file.name+' ===',...lines].join('\n');
+  const lines=await pdfLines(buf,loader.page), text=['=== '+file.name+' ===',...lines].join('\n');
   if(!lines.some(l=>/Source:/i.test(l))) return {text,error:'<b>No sources found in this PDF.</b> Check that it’s a report exported from Soundvision.'};
   const hangs=parseSvReport(lines);
   if(!hangs.length) return {text,error:'<b>The report opened, but no boxes are listed under its sources.</b>'};
@@ -1267,8 +1301,10 @@ async function openFile(file){
   if(!file || openFile.busy) return; openFile.busy=true;
   try{
     say('','Reading '+esc(file.name)+'…');
+    const early=atStart() ? setTimeout(()=>loader.open(file.name),150) : 0;   // from the start page the loading screen covers the reading too; a file that fails at once never opens it
     let x; try{ x=await readShow(file); }catch(e){ console.error(e); x={error:'<b>HANGTAG couldn’t read '+esc(file.name)+'.</b> '+esc(e.message)}; }
-    say();
+    clearTimeout(early); say();
+    if(x.error || x.project) await loader.cancel();
     if(x.error){
       if(x.text){ rawText=x.text; renderRaw(); }
       showTab('import'); say('err',x.error+(x.text?' <button type="button" class="lnk" data-showraw>See the text in the file</button>':'')); return;
@@ -1276,16 +1312,124 @@ async function openFile(file){
     if(x.project){ if(!await putAway()) return; loadProject(x.project,file.name); return; }
     const mode=state.hangs.length ? await askMode(file.name) : state.begun ? 'update' : 'new';
     if(!mode) return;
-    if(mode==='new'){ if(!await putAway()) return; freshState(); }
+    if(mode==='new' && !await putAway()) return;
     if(mode==='update' && state.hangs.length && !await putAway(' (before update)')) return;
+    await loader.open(file.name);
+    if(mode==='new') freshState();
     if(mode==='add') state.hangs.push(...x.hangs); else { state.hangs=x.hangs; pruneSections(); if(x.date) state.project.date=x.date; }
     state.begun=true; rawText=x.text; renderRaw();
     state.project.source = mode==='add' && state.project.source ? state.project.source+' + '+file.name : file.name;
     if(!state.project.name) state.project.name=x.name;
     save(); renderAll(); showTab('import');
     if(x.notes.length) say('warn',x.notes.join(' '));
-    flash(`${mode==='add'?'Added':'Loaded'} ${plural(x.hangs.length,'hang','hangs')}, ${plural(x.hangs.reduce((a,h)=>a+h.boxes.length,0),'box','boxes')}.`);
-  } finally { openFile.busy=false; }
+    await loader.play(x.hangs,mode==='add');
+  } finally { loader.done(); openFile.busy=false; }
+}
+// ---------- Loading screen ----------
+// open() covers the page, play() flies in the hangs that were just read and then lifts to show the project.
+// The show is already saved and drawn underneath before play() starts, so skipping never loses anything.
+const loader={
+  on:false, ready:null, wake:null, skipped:false,
+  calm:()=>matchMedia('(prefers-reduced-motion:reduce)').matches,
+  wait(ms){ return this.skipped||document.hidden ? Promise.resolve() : new Promise(res=>{ this.wake=res; setTimeout(res,ms); }); },
+  hold(v){ [start,todo,...document.querySelectorAll('header.app,main')].forEach(e=>e.inert=v); },
+  page:(n,of)=>{ if(!loader.on) return; ldFacts.innerHTML=`<i style="font-style:normal">Reading page ${n} of ${of}</i>`; ldBar.style.transform=`scaleX(${n/of})`; },
+  open(name){
+    if(this.on) return this.ready;
+    this.on=true; this.skipped=false; this.hold(true);
+    const el=document.getElementById('loader'), W=innerWidth, H=innerHeight;
+    ldRigs.innerHTML=''; ldName.textContent=name; ldFacts.innerHTML='<i style="font-style:normal">Reading the report</i>';
+    ldBar.style.transform=''; ldBar.style.opacity=''; ldSkip.hidden=true; el.className='no-print'; el.style.transform=el.style.opacity='';
+    // grow out of the yellow half of the start page, taking its picture along; over an open show, come down from the top
+    let from='inset(0 0 100% 0)';
+    if(atStart()){
+      const q=startRig.getBoundingClientRect(), old=document.createElement('div');
+      from=`inset(${Math.min(H,Math.max(0,q.top))}px ${Math.max(0,W-q.right)}px ${Math.max(0,H-q.bottom)}px ${Math.max(0,q.left)}px)`;
+      old.className='ld-old'; old.style.cssText=`left:${q.left}px;top:${q.top}px;width:${q.width}px;height:${q.height}px`;
+      if(!this.calm()) old.append(...startRig.childNodes);
+      el.prepend(old);
+    }
+    this.from=from; el.style.clipPath=from; el.hidden=false; el.getBoundingClientRect(); el.style.clipPath='inset(0)';
+    return this.ready=this.calm()?Promise.resolve():this.wait(580);
+  },
+  async cancel(){   // the file couldn't be used: go back the way it came
+    if(!this.on) return;
+    await this.ready; renderStart();
+    document.getElementById('loader').style.clipPath=this.from;
+    if(!this.calm()) await this.wait(560);
+    this.done();
+  },
+  async play(hangs,added){
+    if(!this.on) return;
+    const el=document.getElementById('loader'), ips=new Set(), A=ampAssign();
+    hangs.forEach(h=>h.boxes.forEach(b=>{ const e=A.byBox.get(b); if(e&&e.ip!=null) ips.add(e.ip); }));
+    const boxes=hangs.reduce((a,h)=>a+h.boxes.length,0), fact=(n,one,many)=>`<b>${n}</b> ${n===1?one:many}`;
+    ldBar.style.transform='scaleX(1)'; ldBar.style.opacity=0;
+    ldName.textContent=state.project.name||'Untitled show';
+    ldFacts.innerHTML=[fact(hangs.length,'hang','hangs')+(added?' added':''),fact(boxes,'box','boxes'),ips.size&&fact(ips.size,'amp','amps')].filter(Boolean).map((t,i)=>`<span style="--i:${i}">${t}</span>`).join('');
+    ldRigs.innerHTML=loaderRigs(hangs);
+    ldSkip.hidden=false;
+    await this.wait(this.calm()?1500:2700);
+    // the bottom of the deck is the same colour and height as the top bar, so it lands as the top bar
+    const bar=document.querySelector('header.app').getBoundingClientRect().height;
+    this.hold(false); const m=document.querySelector('main'); m.tabIndex=-1; m.focus({preventScroll:true});   // the keyboard carries on from the project
+    if(this.calm()) return;
+    document.body.classList.add('revealing'); el.style.clipPath='none'; el.classList.add('lift');
+    el.style.transform=`translateY(${-(innerHeight-bar)}px)`; el.style.opacity=0;
+    this.skipped=false; await this.wait(1170);
+  },
+  done(){
+    if(!this.on) return;
+    this.on=false; this.hold(false); document.body.classList.remove('revealing');
+    const el=document.getElementById('loader'); el.hidden=true; ldRigs.innerHTML=''; el.querySelectorAll('.ld-old').forEach(x=>x.remove());
+  }
+};
+document.getElementById('loader').addEventListener('click',()=>{ if(!ldSkip.hidden){ loader.skipped=true; if(loader.wake) loader.wake(); } });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && loader.on && !ldSkip.hidden) ldSkip.click(); });
+// the hangs side by side at one scale: flown ones on their chains, ground stacks on the deck, each with its name on a tag
+function loaderRigs(hangs){
+  const W=innerWidth, H=innerHeight, deck=document.querySelector('.ld-deck').offsetHeight, floor=H-deck, small=W<760;
+  const gap=small?18:34, side=small?16:48, top=small?34:52, tagH=small?30:36, fs=small?18:23, f=v=>v.toFixed(1);
+  const ctx=document.createElement('canvas').getContext('2d'); ctx.font=`700 ${fs}px "Big Shoulders Display", "Big Shoulders", sans-serif`;
+  const all=hangs.filter(h=>h.boxes.length).map(h=>{
+    const name=h.name.length>20?h.name.slice(0,19).trim()+'…':h.name, o={h,name,tw:ctx.measureText(name).width+26,ground:h.mount==='ground'};
+    if(h.layout==='horizontal'){
+      let x=0; o.items=h.boxes.map(b=>{ const sp=specOf(b.model), w=sp.h/1000, hh=(sp.w||sp.h*1.6)/1000, it={x,w,hh,b}; x+=w+.02; return it; });
+      o.w=x; o.hh=Math.max(...o.items.map(i=>i.hh)); o.x0=0; o.y0=0;
+    } else { o.g=hangGeom(h); const b=o.g.box; o.w=b.maxX-b.minX; o.hh=b.maxY-b.minY; o.x0=b.minX; o.y0=b.minY; }
+    return o; });
+  // laid out like the stage: left hangs on the left, right hangs on the right, ground stacks between them.
+  // One row, or flown above ground when that lets everything be bigger. If it still won't fit, the last hangs are left out (the totals count them)
+  const least=small?26:46, high=l=>Math.max(0,...l.map(o=>o.hh)), width=(l,S)=>l.reduce((a,o)=>a+Math.max(o.w*S,o.tw),0)+gap*(l.length-1);
+  const across=l=>{ const at=(sd,g)=>l.filter(o=>ampSide(o.h)===sd && o.ground===g); return [...at('L',false).reverse(),...at('L',true),...at('C',false),...at('C',true),...at('R',true),...at('R',false)]; };
+  const fit=rows=>{ const two=rows.length>1, fl=high(rows.flat().filter(o=>!o.ground)), gr=high(rows.flat().filter(o=>o.ground)), room=floor-top-tagH-34;
+    let S=Math.min(small?150:210, two ? (room-14)/(fl+gr) : Math.min(room/Math.max(fl,.3),(floor-top-20)/Math.max(gr,.3)));
+    while(S>=least && rows.some(l=>width(l,S)>W-side*2)) S*=.96;
+    return S; };
+  let n=all.length, S, rows;
+  for(;;n--){
+    const l=across(all.slice(0,n)), split=[l.filter(o=>!o.ground),l.filter(o=>o.ground)].filter(x=>x.length), a=fit([l]), b=split.length>1?fit(split):0;
+    S=Math.max(a,b); rows=b>a?split:[l];
+    if(S>=least || n<2) break;
+  }
+  rows.forEach(l=>{ let x=(W-width(l,S))/2; l.forEach(o=>{ o.x=x; x+=Math.max(o.w*S,o.tw)+gap; }); });
+  const list=rows.flat().sort((a,b)=>a.x-b.x), step=Math.min(110,600/list.length);
+  return svgDefs('grlLoad')+list.map((o,i)=>{
+    const cw=Math.max(o.w*S,o.tw), ox=o.x+(cw-o.w*S)/2-o.x0*S, oy=(o.ground?floor-o.hh*S:top)-o.y0*S, d=Math.round(i*step);
+    const boxes=o.items ? o.items.map(it=>`<g transform="translate(${f(it.x*S)},${f((o.hh-it.hh)*S)})">${it.b.cardioid?drawBoxBack(it.w*S,it.hh*S):drawBoxFront(it.b.model,it.w*S,it.hh*S,'grlLoad')}</g>`)
+      : o.g.polys.map(q=>`<g transform="translate(${f(q.p[0][0]*S)},${f(q.p[0][1]*S)}) rotate(${q.ang.toFixed(2)})${o.h.boxes[q.i].cardioid?` translate(${f(-q.D*S)},0) scale(-1,1)`:''}">${drawBoxSide(q.model,q.H*S,q.D*S,'grlLoad')}</g>`);
+    let body;
+    if(o.ground){ const n=boxes.length; body=boxes.map((b,k)=>`<g class="ld-fly" style="--d:${d+Math.round((o.items?k:n-1-k)*Math.min(70,360/n))}">${b}</g>`).join(''); }   // stacks build from the floor up
+    else {
+      const bw=(o.items?o.w:o.g.polys[0].D)*S, bx=o.items?0:-bw, q=o.g&&o.g.polys[0], tilt=q?q.ang-(num(o.h.boxes[0].angle)||0):0;
+      body=`<g class="ld-fly" style="--d:${d}"><path d="M${f(bx+bw/2)} -1400V-4" stroke="#16232E" stroke-width="3.5" stroke-dasharray="8 3.5"/><rect transform="rotate(${tilt.toFixed(2)})" x="${f(bx-7)}" y="-8" width="${f(bw+14)}" height="7" rx="1.5" fill="#16232E"/>${boxes.join('')}</g>`;
+    }
+    // tag: tied to the lowest box, or hanging over the front of the deck
+    const last=o.g&&o.g.polys[o.g.polys.length-1], low=last&&last.p.slice().sort((a,b)=>b[1]-a[1])[0];
+    const tx=o.ground||!low ? (o.x0+o.w/2)*S : Math.min(Math.max((low[0]-last.D*.25)*S,o.x0*S+o.tw/2-(cw-o.w*S)/2),o.x0*S+o.w*S+(cw-o.w*S)/2-o.tw/2), ty=o.ground||!low ? (o.y0+o.hh)*S : low[1]*S-3, w=o.tw/2, y=o.ground?6:16;
+    const tag=`<g${o.ground?' class="ld-ground"':''} transform="translate(${f(tx)},${f(ty)})"><g class="ld-tag" style="--d:${d}">${o.ground?'':`<path d="M0 0V${y+6}" stroke="#16232E" stroke-width="1.6"/>`}<path transform="translate(0,${y})" fill="#fff" fill-rule="evenodd" d="M${f(-w+8)} 0H${f(w-8)}L${f(w)} 8V${tagH}H${f(-w)}V8ZM0 2.6a2.4 2.4 0 1 0 .01 0Z"/><rect x="${f(-w)}" y="${y+tagH-1}" width="${f(w*2)}" height="5" fill="${tapeOf(o.h).c}"/><text y="${y+tagH-6}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#16232E" style="font-family:var(--display)">${esc(o.name)}</text></g></g>`;
+    return `<g transform="translate(${f(ox)},${f(oy)})">${body}${tag}</g>`;
+  }).join('');
 }
 function askMode(name){
   const d=modeDlg; modeTitle.textContent='What do you want to do with “'+name+'”?';
