@@ -89,6 +89,7 @@
   @media (prefers-reduced-motion:no-preference){ .subs.opening{animation:sub-in .24s ease-out} } @media (prefers-reduced-motion:reduce){ #app.slide,.tw-btn svg{transition:none !important} }
   /* Load the rack: the boxes and the rack scroll on their own, so what you hold and where it goes are both in view */
   #rackPanel{container-type:inline-size} .rk-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center} .rk-bar > .btn{margin-left:auto}
+  section.tab > #importMsg:not(:empty){margin-bottom:14px}
   .rk-sides{display:flex;gap:3px;padding:4px;border-radius:18px;background:rgba(22,35,46,.08)}
   .rk-sides button{border:0;background:none;border-radius:14px;padding:5px 16px;min-height:46px;font:500 14px/1.25 var(--body);color:var(--steel);cursor:pointer;text-align:left} .rk-sides b{display:block;font-size:16px;color:var(--ink)} .rk-sides span{white-space:nowrap}
   .rk-sides [aria-pressed=true]{background:#fff;box-shadow:0 1px 4px rgba(22,35,46,.2);color:var(--ink)}
@@ -1473,7 +1474,7 @@ async function readShow(file){
 // messages about a file go on the page you're looking at
 const atStart=()=>!state.hangs.length && !state.begun;
 function say(kind,html){
-  startMsg.innerHTML=importMsg.innerHTML='';
+  startMsg.innerHTML=importMsg.innerHTML=''; document.querySelector('section.tab.active').prepend(importMsg);
   if(html) (atStart()?startMsg:importMsg).innerHTML=`<div class="msg ${kind}" role="${kind==='err'?'alert':'status'}">${html}${kind?' <button type="button" class="ign" data-ignmsg aria-label="Ignore this message">Ignore</button>':''}</div>`;
 }
 async function openFile(file){
@@ -1499,7 +1500,8 @@ async function openFile(file){
     state.begun=true; rawText=x.text; renderRaw();
     state.project.source = mode==='add' && state.project.source ? state.project.source+' + '+file.name : file.name;
     if(!state.project.name) state.project.name=x.name;
-    save(); renderAll(); showTab('import');
+    rk.side='L'; rk.held.clear(); rk.last=null;
+    save(); goTo('amps:rack');   // a report just read opens on Load the rack: giving the boxes amps is the first job
     if(x.notes.length) say('warn',x.notes.join(' '));
     await loader.play(x.hangs);
   } finally { loader.done(); openFile.busy=false; }
@@ -1966,7 +1968,17 @@ function rkPut(ip){
 }
 // left/right pairs that can be copied: the left hang has at least one amp from 1 to 99
 const rkLeftIp=b=>{ const n=octOf(b.ampIp); return n!=null&&n<=99?n:null; };
-const rkPairs=()=>{ const hs=shown(); return hangRows(hs).filter(r=>r.length===2).map(([a,b])=>({l:hs[a],r:hs[b]})).filter(p=>p.l.boxes.some(b=>rkLeftIp(b)!=null)); };
+// Soundvision names a mirrored hang "KS28 1_YZ Sym": it pairs with "KS28 1", and where they stand says which is left
+const SYM=/[_ ]*YZ[_ ]*Sym$/i, rkX=h=>{ const x=h.posX==null||h.posX===''?NaN:+h.posX; return Math.abs(x)>=0.05?x:0; };
+function rkAllPairs(){
+  const hs=shown(), out=hangRows(hs).filter(r=>r.length===2).map(([a,b])=>({l:hs[a],r:hs[b]})), used=new Set(out.flatMap(p=>[p.l,p.r]));
+  hs.filter(h=>SYM.test(h.name)&&!used.has(h)).forEach(h=>{ const nm=h.name.replace(SYM,''), g=hs.find(g=>g!==h&&!used.has(g)&&g.name===nm&&g.mount===h.mount&&(g.group||'')===(h.group||'')); if(!g) return;
+    used.add(h); used.add(g); const gl=ampSide(g), left=gl==='C'?rkX(g)>=rkX(h):gl==='L'; out.push(left?{l:g,r:h}:{l:h,r:g}); });
+  return out;
+}
+// which side a hang is on: its pair, else L or R in its name, else where it stands
+const rkSideOf=(h,ps)=>{ const p=ps.find(p=>p.l===h||p.r===h); if(p) return p.l===h?'L':'R'; const n=ampSide(h); return n!=='C'?n:rkX(h)>0?'L':rkX(h)<0?'R':'C'; };
+const rkPairs=()=>rkAllPairs().filter(p=>p.l.boxes.some(b=>rkLeftIp(b)!=null));
 // what the copy would set on the right: a box with no amp on the left has none on the right; a box of another model, or on a shared amp over 99, is left as it is
 function rkPlan(p){
   const set=[]; let odd=p.l.boxes.length!==p.r.boxes.length;
@@ -2000,10 +2012,10 @@ function renderRack(){
     <label class="rk-grab">Pick up <select data-rk="grab"><option value="0">a full amp</option>${[1,2,3,4,5,6,8,10,12].map(n=>`<option value="${n}"${n===rk.grab?' selected':''}>${plural(n,'box','boxes')}</option>`).join('')}</select></label>
     <button type="button" class="btn${todo.length?' primary':''}" data-rk="copy" ${todo.length?'':'disabled'} title="Right amps are the left number plus 100">${pairs.length&&!todo.length?'Right matches left':'Copy left to right'}</button></div>
     <div class="rk-hold${held.length?' on':''}"><span aria-live="polite">${held.length?`Holding <b>${esc(rkNames(held))}</b>. Click an amp, or drag onto it.`:left?`${plural(left,'box has','boxes have')} no amp yet. Click a box to pick it up with the ones below it.`:'Every box is on an amp.'}</span>${on?'<button type="button" class="btn small" data-rk="off">Take off amp</button>':''}${held.length?'<button type="button" class="btn small" data-rk="drop">Put back</button>':''}</div>`;
-  const mine=hs.filter(h=>rk.side==='C'?ampSide(h)==='C':ampSide(h)===rk.side||ampSide(h)==='C'), pairOf=new Map(todo.map(p=>[p.l,p]));
+  const all=rkAllPairs(), sideOf=new Map(hs.map(h=>[h,rkSideOf(h,all)])), mine=hs.filter(h=>sideOf.get(h)===rk.side||(rk.side!=='C'&&sideOf.get(h)==='C')), pairOf=new Map(todo.map(p=>[p.l,p]));
   rackHangs.innerHTML=mine.length?mine.map(h=>`<div class="rk-hang" style="${tapeVars(h)}"><div class="rk-hh"><b>${esc(h.name)}</b><span>${esc([...new Set(h.boxes.map(b=>b.model))].join(' + '))}</span>${pairOf.has(h)?`<button type="button" class="btn small" data-rk="pair:${hid(h)}">Copy to ${esc(pairOf.get(h).r.name)}</button>`:''}</div>
     <div class="rk-boxes">${h.boxes.map((b,i)=>{ const k=hid(h)+'|'+i, ip=octOf(b.ampIp); return `<button type="button" draggable="true" data-rk="box:${k}" class="${ip==null?'':'done'}" aria-pressed="${rk.held.has(k)}" aria-label="${esc(h.name)} box ${i+1}, ${esc(b.model)}, ${ip==null?'no amp':'amp '+ip}"><b>${i+1}</b>${ip==null?'':`<span>.${ip}</span>`}</button>`; }).join('')}</div></div>`).join('')
-    :`<p class="muted">${rk.side==='C'?'No centre hangs in this show.':`No hangs named as ${S.n.toLowerCase()} in this show.`}</p>`;
+    :`<p class="muted">${rk.side==='C'?'No centre hangs in this show.':`No hangs on the ${S.n.toLowerCase()} in this show.`}</p>`;
   const per=Math.max(1,parseInt((state.stickers||{}).rack)||3), ips=[]; for(let i=S.from;i<=S.to;i++) ips.push(i);
   if(rk.side==='L'&&at.has(100)) ips.push(100); if(rk.side==='C'&&at.has(200)) ips.unshift(200);
   let h=''; for(let i=0;i<ips.length;i+=per) h+=`<div class="rk-rack"><h3>${rk.side==='C'?'Centre':S.n} rack ${i/per+1}</h3>`+ips.slice(i,i+per).map(ip=>{
