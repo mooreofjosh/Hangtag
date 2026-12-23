@@ -42,7 +42,7 @@
   #hdShow{grid-column:2;align-self:start;background:none;border:0;padding:0 0 1px;font:800 31px/1.05 var(--display);letter-spacing:.005em;color:#fff;cursor:pointer;text-align:left;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #hdShow:hover{color:var(--signal)}
   /* ---------- Sidebar: tabs down the left, the pages of the open tab under it ---------- */
-  #app{display:grid;grid-template-columns:256px minmax(0,1fr);align-items:start}
+  #app{display:grid;grid-template-columns:256px minmax(0,1fr) auto;align-items:start}
   .col{min-width:0}
   nav.tabs{position:sticky;top:calc(var(--m)*2 + 68px);height:calc(100vh - var(--m)*3 - 68px);height:calc(100dvh - var(--m)*3 - 68px);margin:var(--m) 0 var(--m) var(--m);overflow-y:auto;overscroll-behavior:contain;padding:10px;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin;
     border-radius:26px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--edge),0 8px 24px rgba(22,35,46,.09)}
@@ -80,7 +80,7 @@
   .rail #subStrip:not([hidden]){display:flex} #subStrip::-webkit-scrollbar{display:none}
   @media screen and (min-width:961px){   /* sidebar closed: a slim rail of icons, with the open tab's pages in a strip above the page */
     #app.slide{transition:grid-template-columns .32s cubic-bezier(.3,0,.15,1)} nav.tabs{overflow-x:hidden}
-    #app.rail{grid-template-columns:calc(64px + var(--m)) minmax(0,1fr)}
+    #app.rail{grid-template-columns:calc(64px + var(--m)) minmax(0,1fr) auto}
     .rail .tl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
     .rail :is(.tb > [data-tab],.btn-side){padding:0;justify-content:center} .rail .tw-btn,.rail #tabs .subs{display:none}
     .rail .tab-badge{position:absolute;top:2px;right:0;min-width:17px;height:17px;padding:0 4px;font-size:11px}
@@ -153,7 +153,7 @@
     .ld-old .rig-drop{animation:ld-exit .5s cubic-bezier(.6,0,.9,.4) both} .ld-old .rig-tag{animation:none}
     .ld-fly{animation:ld-fall 1s cubic-bezier(.16,.8,.24,1) both;animation-delay:calc(var(--d)*1ms)}
     .ld-tag{animation:ld-swing .85s ease-out both;animation-delay:calc(var(--d)*1ms + 720ms)}
-    body.revealing :is(main,#todo){animation:ld-settle 1s cubic-bezier(.3,0,.15,1) both}
+    body.revealing :is(main,#warnPane){animation:ld-settle 1s cubic-bezier(.3,0,.15,1) both}
   }
   #fileOver{position:fixed;inset:0;z-index:200;display:none;place-items:center;background:rgba(245,196,49,.92);border:10px solid var(--ink);font-size:34px;pointer-events:none}
   body.file-over #fileOver{display:grid}
@@ -225,7 +225,6 @@
   .amp-opts{align-items:flex-start;margin:14px 0 16px;gap:10px 28px} .amp-opts details{flex:1;min-width:260px} .amp-opts details p{max-width:76ch;margin:8px 0 0}
   .amps td{white-space:nowrap;padding:5px 10px} .amps .ln{line-height:1.6} .amps .ip b{font-size:17px}
   .amps .ip input{width:66px;padding:4px 6px} .spare-row td{background:#F6F7F8}
-  .sum-warn{color:var(--red);font-weight:600}
 
   /* ---------- Hang cards ---------- */
   .grid-hangs{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-bottom:16px}
@@ -233,40 +232,45 @@
   .hang-row > .panel{margin-bottom:0}
   .hang-row.pair{gap:4px}   /* narrow window: L above R, kept close together */
   /* wide window: the stack list uses the full width so a left/right pair sits side by side */
-  @media screen and (min-width:1700px){
-    main:has(#tab-hangs.active #hangs:not(.reordering,.solo):not(.sub-off)){max-width:1960px;box-sizing:border-box}
-    #hangs:not(.solo) .hang-row.pair{grid-template-columns:1fr 1fr;gap:16px}
-    .hang-row.pair .hang{padding-right:16px;padding-left:30px}
-    #hangs:not(.solo) .hang-row.pair .hang-body{grid-template-columns:minmax(0,1fr) 150px;gap:14px}
-    .hang-row.pair .hang-open{grid-template-columns:14px minmax(110px,1.6fr) 80px minmax(80px,1fr) 92px 84px 88px 96px;gap:8px}
-    .hang-row.pair .boxes td{padding:1px 1px}
-    .hang-row.pair .boxes th{padding-left:9px;padding-right:4px}
-    .hang-row.pair .boxes td :is(input,select){padding-left:7px;padding-right:5px}
-    .hang-row.pair .boxes td select{padding-right:18px}
-    .hang-row.pair .boxes td input[data-bf=model]{min-width:72px}
-    .hang-row.pair .boxes td input.pf{min-width:112px}
-    .hang-row.pair .hang-body > div:first-child{overflow-x:auto}
+  @media screen{   /* .wide and .tight follow the room left between the sidebar and the warnings (see fitCol) */
+    :where(.wide) main:has(#tab-hangs.active #hangs:not(.reordering,.solo):not(.sub-off)){max-width:1960px;box-sizing:border-box}
+    :where(.wide) #hangs:not(.solo) .hang-row.pair{grid-template-columns:1fr 1fr;gap:16px}
+    :where(.wide) .hang-row.pair .hang{padding-right:16px;padding-left:30px}
+    :where(.wide) #hangs:not(.solo) .hang-row.pair .hang-body{grid-template-columns:minmax(0,1fr) 150px;gap:14px}
+    :where(.wide) .hang-row.pair .hang-open{grid-template-columns:14px minmax(110px,1.6fr) 80px minmax(80px,1fr) 92px 84px 88px 96px;gap:8px}
+    :where(.wide) .hang-row.pair .boxes td{padding:1px 1px}
+    :where(.wide) .hang-row.pair .boxes th{padding-left:9px;padding-right:4px}
+    :where(.wide) .hang-row.pair .boxes td :is(input,select){padding-left:7px;padding-right:5px}
+    :where(.wide) .hang-row.pair .boxes td select{padding-right:18px}
+    :where(.wide) .hang-row.pair .boxes td input[data-bf=model]{min-width:72px}
+    :where(.wide) .hang-row.pair .boxes td input.pf{min-width:112px}
+    :where(.wide) .hang-row.pair .hang-body > div:first-child{overflow-x:auto}
   }
   .hang{position:relative;padding-left:34px}
   .hang::before{content:"";position:absolute;left:-1px;top:-1px;bottom:-1px;width:12px;background:var(--tape);border-radius:8px 0 0 8px}
   .hang-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-  #todo{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;max-width:1240px;margin:16px 0 -6px;padding:0 28px;font-size:14.5px;box-sizing:content-box}
-  #todo[hidden]{display:none}
-  .todo-h{font-weight:700}
-  #todoItems{display:flex;flex-wrap:wrap;gap:6px 10px}
-  .todo-it{display:inline-flex;align-items:center;background:var(--signal-tint);border:1px solid #EBCB62;border-radius:6px}
-  .todo-go{background:none;border:0;padding:5px 6px 5px 12px;font:600 14px var(--body);color:var(--ink);cursor:pointer;text-align:left}
-  .todo-go:hover{text-decoration:underline}
-  .todo-it .todo-go:last-child{padding-right:12px}
-  .todo-off{background:none;border:0;padding:5px 4px;font:600 14px var(--body);color:var(--steel);cursor:pointer} .todo-off:hover{color:var(--ink)}
-  .todo-it.off .ign{margin-left:10px} [aria-current] > .tab-badge{background:var(--ink);color:#fff} [aria-current] > .sub-todo{background:var(--ink);box-shadow:none}
-  .todo-it.off{padding-left:14px;color:var(--steel);font-weight:500}
+  [aria-current] > .tab-badge{background:var(--ink);color:#fff} [aria-current] > .sub-todo{background:var(--ink);box-shadow:none}
   /* Ignore, next to every warning */
   .ign{flex:none;font:600 13px/1.2 var(--body);color:var(--ink);background:#fff;border:1px solid rgba(22,35,46,.22);border-radius:999px;padding:4px 11px;margin:3px 4px 3px 2px;cursor:pointer;white-space:nowrap;vertical-align:middle}
   .ign:hover{border-color:var(--ink)}
-  .wn{white-space:nowrap} .msg .ign{margin-left:8px}
-  #nameWarn{margin:12px 0 0} #nameWarn .wn{white-space:normal} .wn-line:empty{display:none}
-  .wn-line{display:flex;flex-wrap:wrap;gap:2px 22px;margin:0 0 12px} .hang.folded .wn-line{margin:0 0 4px;padding-left:26px;font-size:14.5px}
+  .msg .ign{margin-left:8px}
+  /* ---------- Warnings: a pane down the right side that opens and closes like the sidebar ---------- */
+  #warnPane{position:sticky;top:calc(var(--m)*2 + 68px);width:300px;max-height:calc(100vh - var(--m)*3 - 68px);max-height:calc(100dvh - var(--m)*3 - 68px);box-sizing:border-box;margin:var(--m) var(--m) var(--m) 0;padding:10px;display:flex;flex-direction:column;border-radius:26px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--edge),0 8px 24px rgba(22,35,46,.09)}
+  #warnPane[hidden]{display:none} #warnPane:not(.open){width:64px} #warnPane:not(.open) :is(#warnBody,.w-chev){display:none}
+  #btnWarn{position:relative;flex:none;display:flex;align-items:center;gap:11px;min-height:44px;padding:0 12px;border:0;border-radius:16px;background:none;color:var(--ink);font:700 16px var(--body);cursor:pointer;text-align:left} #btnWarn:hover{background:rgba(255,255,255,.55)}
+  #btnWarn:focus-visible{outline-color:var(--ink);outline-width:2px;outline-offset:-3px}
+  #btnWarn svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round} #btnWarn .w-chev{width:17px;height:17px;stroke-width:2.2;margin-left:auto;color:var(--steel)}
+  #warnPane:not(.open) #btnWarn{padding:0;justify-content:center} #warnPane:not(.open) .w-title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #warnPane:not(.open) .tab-badge{position:absolute;top:2px;right:0;min-width:17px;height:17px;padding:0 4px;font-size:11px} .tab-badge[hidden]{display:none}
+  #warnBody{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;min-height:0;margin-top:4px}
+  .w-list{list-style:none;margin:0;padding:0} .w-it{display:flex;align-items:center;gap:4px;border-top:1px solid rgba(22,35,46,.1)}
+  .w-go{flex:1;min-width:0;padding:10px 4px 10px 12px;border:0;border-radius:12px;background:none;color:var(--ink);font:500 14.5px/1.35 var(--body);text-align:left;cursor:pointer;overflow-wrap:anywhere} .w-go:hover{background:rgba(255,255,255,.7)} .w-go:focus-visible{outline-offset:-3px}
+  .w-go b{display:flex;align-items:center;gap:8px;font-size:15px} .w-go b i{flex:none;width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+  .w-none{margin:0;padding:8px 12px 12px;color:var(--steel);font-size:14.5px}
+  .w-off{display:flex;align-items:center;gap:6px;width:100%;min-height:40px;margin-top:4px;padding:0 12px;border:0;border-radius:12px;background:none;color:var(--steel);font:600 14px var(--body);cursor:pointer} .w-off:hover{color:var(--ink);background:rgba(255,255,255,.55)}
+  .w-list.off .w-go{color:var(--steel)}
+  .sub-todo{position:relative} .mark{display:inline-block;margin:0 0 0 9px;vertical-align:middle}
+  @media (prefers-reduced-motion:no-preference){ #warnPane.slide{transition:width .32s cubic-bezier(.3,0,.15,1)} #warnPane.slide.open #warnBody{animation:sub-in .3s ease-out} }
   .tab-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--signal);color:var(--ink);font:700 12px/1 var(--body)}
   .todo-flash{outline:3px solid var(--signal);outline-offset:4px;border-radius:8px;transition:outline-color 1s}
   #tab-dolly.show-stk .lab-dolly,#tab-dolly:not(.show-stk) .lab-stk{display:none}
@@ -557,7 +561,7 @@
     input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;vertical-align:-4px;margin:0 3px 0 0;border-radius:7px;background:rgba(255,255,255,.8) center/13px no-repeat;box-shadow:inset 0 0 0 1.5px rgba(22,35,46,.42);cursor:pointer}
     input[type=checkbox]:checked{background-color:var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.4 4.8 9 10 3.2' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
     input[type=checkbox]:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
-    .todo-it{border-radius:999px;border-color:transparent;background:linear-gradient(180deg,#FFF8DF,#FFEDB0);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(217,169,15,.42)} .todo-go{border-radius:999px;padding-left:14px} 
+
     /* things that float over the page */
     :is(#tapePop,#ampColPop,dialog,#cellBar){background:var(--glass-pop);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:0;border-radius:24px;box-shadow:var(--edge),0 18px 50px rgba(22,35,46,.26)}
     dialog{border-radius:30px;padding:26px 28px} dialog::backdrop{background:rgba(22,35,46,.3);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
@@ -587,10 +591,18 @@
     #tabs .subs{display:none}
     #subStrip:not([hidden]){display:flex}
   }
-  @media screen and (max-width:1240px){
-    #ampList,#cablesPerHang,#inventory{overflow-x:auto}
-    .hang-open{display:flex;flex-wrap:wrap;gap:2px 16px} .hang-open .fname{flex:1 1 40%} .hang-open .fc:empty{display:none}
-    .hang-body{grid-template-columns:minmax(0,1fr)} .hang-body > div:first-child{overflow-x:auto} .hang-draw svg{max-height:420px}
+  @media screen and (max-width:1180px){   /* too narrow to sit beside the page: it opens over it */
+    #app{grid-template-columns:256px minmax(0,1fr) calc(64px + var(--m))}  #app.rail{grid-template-columns:calc(64px + var(--m)) minmax(0,1fr) calc(64px + var(--m))} #app:has(#warnPane[hidden]){grid-template-columns:256px minmax(0,1fr)} #app.rail:has(#warnPane[hidden]){grid-template-columns:calc(64px + var(--m)) minmax(0,1fr)}
+    #warnPane{transition:none !important} #warnPane.open{position:fixed;top:calc(var(--m) + 68px);right:0;z-index:38;background:var(--glass-pop);box-shadow:var(--edge),0 18px 50px rgba(22,35,46,.26)}
+  }
+  @media screen and (max-width:960px){
+    #warnPane{position:fixed;top:auto;right:0;bottom:22px;z-index:60;margin:0;padding:4px 2px 4px 4px;border-radius:20px 0 0 20px;background:var(--glass-pop);box-shadow:var(--edge),0 6px 22px rgba(22,35,46,.26)} #warnPane:not(.open){width:54px} #warnPane.none:not(.open){display:none}
+    #warnPane.open{top:var(--m);bottom:var(--m);right:var(--m);width:min(330px,calc(100vw - var(--m)*2));max-height:none;padding:10px;border-radius:26px}
+  }
+  @media screen{
+    :where(.tight) :is(#ampList,#cablesPerHang,#inventory){overflow-x:auto}
+    :where(.tight) .hang-open{display:flex;flex-wrap:wrap;gap:2px 16px} :where(.tight) .hang-open .fname{flex:1 1 40%} :where(.tight) .hang-open .fc:empty{display:none}
+    :where(.tight) .hang-body{grid-template-columns:minmax(0,1fr)} :where(.tight) .hang-body > div:first-child{overflow-x:auto} :where(.tight) .hang-draw svg{max-height:420px}
   }
   @media screen and (max-width:760px){
     header.app{padding:0 14px}
@@ -605,7 +617,7 @@
     .st-lead{font-size:16.5px;margin-bottom:22px} .drop{padding:24px 16px} .st-alt .btn{flex:1 1 100%}
     #todo{padding:0 12px}
     .hang-open .fname{flex:1 1 60%}
-    .hang-open .floc{margin-left:auto} .hang.folded .wn-line{padding-left:0}
+    .hang-open .floc{margin-left:auto}
     .toolbar .btn{padding:8px 12px} #cablesPerHang td,.inv td:first-child{white-space:nowrap} .inv td:last-child,.inv th:last-child{min-width:200px} .opt{display:block;margin:8px 0 0}
     main{padding:16px 12px 32px}
     .hang-body,.report .r-hang-grid{grid-template-columns:1fr}
@@ -714,7 +726,6 @@
 </nav>
 <div class="col">
 <nav id="subStrip" class="subs no-print" aria-label="Pages in this tab" hidden></nav>
-<div id="todo" class="no-print" hidden><span class="todo-h">Still to do</span><span id="todoItems"></span></div>
 <div id="tapePop" class="no-print" hidden role="dialog" aria-label="Location ID">
   <div style="font-weight:700;margin-bottom:2px" id="tapeTitle">Location ID</div>
   <div class="small muted">Presets</div>
@@ -735,7 +746,6 @@
       <label class="f">Prepped by<input id="pBy" size="16"></label>
       <label class="f" style="flex:1;min-width:220px">Notes<input id="pNotes"></label>
     </div>
-    <div class="wn-line" id="nameWarn"></div>
     <p class="small muted" id="showInfo"></p>
     <div id="importMsg"></div>
   </div>
@@ -914,6 +924,10 @@
 </section>
 </main>
 </div>
+<aside id="warnPane" class="no-print" aria-label="Warnings" hidden>
+  <button type="button" id="btnWarn" aria-expanded="false" aria-controls="warnBody"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4.2 21 19.6H3z"/><path d="M12 10v4.4M12 17v.1"/></svg><span class="w-title">Warnings</span><span class="tab-badge" id="warnCount" hidden></span><svg class="w-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
+  <div id="warnBody"></div>
+</aside>
 </div>
 <dialog id="saveDlg" class="no-print" aria-labelledby="saveTitle"><form method="dialog">
   <h3 id="saveTitle" style="margin:0 0 10px">Save show as</h3>
@@ -1465,7 +1479,7 @@ const loader={
   on:false, ready:null, enter:null, hangs:null,
   calm:()=>matchMedia('(prefers-reduced-motion:reduce)').matches,
   wait:ms=>document.hidden ? Promise.resolve() : new Promise(res=>setTimeout(res,ms)),
-  hold(v){ [start,todo,subStrip,...document.querySelectorAll('header.app,main,#tabs')].forEach(e=>e.inert=v); },
+  hold(v){ [start,warnPane,subStrip,...document.querySelectorAll('header.app,main,#tabs')].forEach(e=>e.inert=v); },
   page:(n,of)=>{ if(!loader.on) return; ldStep.textContent=`Reading page ${n} of ${of}`; ldBar.style.transform=`scaleX(${n/of})`; },
   open(name){
     if(this.on) return this.ready;
@@ -1872,19 +1886,19 @@ function renderAmps(){
   const ipTxt=ip=>`<span class="ip"><span class="muted">${esc(ampNet())}.</span><b>${ip}</b></span>`;
   const colour=(ip,cur,def,custom)=>`<span class="amp-col"><input type="color" data-ac="${ip}" value="${cur.c}" aria-label="Colour of amp ${ip}"><input data-acn="${ip}" data-defname="${esc(def)}" value="${esc(cur.name)}" aria-label="Colour name on the sticker for amp ${ip}">${custom?`<button class="btn small" data-acr="${ip}" title="Back to the cable colour (${esc(def)})">↺</button>`:''}</span>`;
   const lines=(l,f)=>l.map(x=>`<div class="ln">${f(x)}</div>`).join('');
-  const WS=warnings(), wOf=(k,a)=>WS.find(w=>w.type===k&&(!a||w.a===a||(w.a&&(a.spare?w.a.spareKey===a.spareKey:!w.a.spare&&ampKey(w.a)===ampKey(a))))), shortW=wOf('short');
-  ampList.innerHTML = A.list.length ? (shortW&&!isIgnored(shortW)?`<div class="msg err" style="margin:0 0 12px"><b>Not enough addresses:</b> ${plural(A.short,'amp needs','amps need')} a number above 254. Lower a start number or use fewer amps. ${ignBtn(shortW,'not enough addresses')}</div>`:'')+'<table class="amps"><thead><tr><th>Amp IP</th><th>Model</th><th>Sticker colour</th><th>Cable</th><th>Output</th><th>Boxes</th><th class="num">Links</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
+  const WS=warnings(), wOf=(k,a)=>WS.find(w=>w.type===k&&(!a||w.a===a||(w.a&&(a.spare?w.a.spareKey===a.spareKey:!w.a.spare&&ampKey(w.a)===ampKey(a)))));
+  ampList.innerHTML = A.list.length ? '<table class="amps"><thead><tr><th>Amp IP</th><th>Model</th><th>Sticker colour</th><th>Cable</th><th>Output</th><th>Boxes</th><th class="num">Links</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
     A.list.map(a=>{
       if(a.spare){
         const ov=ampColourOverride(a.ip);
-        return `<tr class="spare-row"><td><span class="ip"><span class="muted">${esc(ampNet())}.</span><input type="number" min="1" max="254" class="ampip${a.auto?' auto':''}" data-spip="${esc(a.spareKey)}" value="${a.ip==null?'':a.ip}" aria-label="Spare amp number" title="${a.auto?'Next free number: type one to slot this spare in there':'Typed by you: clear to go back to the next free number'}"></span>${a.clash?`<div class="small">${warnHtml(wOf('clash',a),'That number is taken')}</div>`:''}</td>
+        return `<tr class="spare-row" data-row="${esc(ampRowKey(a))}"><td><span class="ip"><span class="muted">${esc(ampNet())}.</span><input type="number" min="1" max="254" class="ampip${a.auto?' auto':''}" data-spip="${esc(a.spareKey)}" value="${a.ip==null?'':a.ip}" aria-label="Spare amp number" title="${a.auto?'Next free number: type one to slot this spare in there':'Typed by you: clear to go back to the next free number'}"></span>${markHtml([wOf('clash',a)])}</td>
           <td>${esc(a.amp)}</td><td>${a.ip==null?'':colour(a.ip,ov||{c:'#5E6E7B',name:'Spare'},'Spare',ov)}</td><td class="muted">Spare</td><td></td><td></td><td></td><td></td>
           <td class="num"><button class="btn small quiet" data-sprm="${esc(a.spareKey)}" title="Remove this spare" aria-label="Remove this spare">×</button></td></tr>`;
       }
       const l=runs.get(a.ip)||[], ov=ampColourOverride(a.ip), first=l[0]?cableColour(l[0].cable):cableColour(1);
-      const warn=[warnHtml(wOf('over',a),`Over capacity: ${a.per} max`), warnHtml(wOf('mixed',a),'Mixed models'), warnHtml(wOf('ports',a),'CA-COM and NL4 mixed'), a.ip==null?warnHtml(shortW,'No number left'):''].filter(Boolean).join('<br>');
-      if(a.ip==null) return `<tr><td>No IP</td><td>${esc(a.amp)}</td><td></td><td colspan="4">${[...new Set(a.boxes.map(x=>x.h.name))].map(esc).join(', ')}, ${a.models.map(esc).join(' + ')}</td><td class="num">${a.boxes.length}</td><td>${warn}</td></tr>`;
-      return `<tr><td>${ipTxt(a.ip)}</td><td>${esc(a.amp)}</td><td>${colour(a.ip,ov||first,first.name,ov)}</td><td>${lines(l,x=>`<span style="${tapeVars(x.h)}"><span class="dot"></span> ${esc(x.h.name)}-${x.cable}</span>`)}</td><td>${lines(l,x=>x.port==='CA-COM'?'CA-COM':'NL4 '+x.port)}</td><td>${lines(l,x=>`${esc([...new Set(x.pos.map(p=>x.h.boxes[p-1].model))].join(' + '))} <span class="muted">${ranges(x.pos)}</span>`)}</td><td class="num">${lines(l,x=>x.links||'–')}</td><td class="num">${a.boxes.length}${a.per?'<span class="muted"> of '+a.per+'</span>':''}</td><td>${warn}</td></tr>`;
+      const warn=markHtml(['over','mixed','ports'].map(k=>wOf(k,a)));
+      if(a.ip==null) return `<tr data-row="${esc(ampRowKey(a))}"><td>No IP</td><td>${esc(a.amp)}</td><td></td><td colspan="4">${[...new Set(a.boxes.map(x=>x.h.name))].map(esc).join(', ')}, ${a.models.map(esc).join(' + ')}</td><td class="num">${a.boxes.length}</td><td>${warn}</td></tr>`;
+      return `<tr data-row="${esc(ampRowKey(a))}"><td>${ipTxt(a.ip)}</td><td>${esc(a.amp)}</td><td>${colour(a.ip,ov||first,first.name,ov)}</td><td>${lines(l,x=>`<span style="${tapeVars(x.h)}"><span class="dot"></span> ${esc(x.h.name)}-${x.cable}</span>`)}</td><td>${lines(l,x=>x.port==='CA-COM'?'CA-COM':'NL4 '+x.port)}</td><td>${lines(l,x=>`${esc([...new Set(x.pos.map(p=>x.h.boxes[p-1].model))].join(' + '))} <span class="muted">${ranges(x.pos)}</span>`)}</td><td class="num">${lines(l,x=>x.links||'–')}</td><td class="num">${a.boxes.length}${a.per?'<span class="muted"> of '+a.per+'</span>':''}</td><td>${warn}</td></tr>`;
     }).join('')+'</tbody></table>' : '<p class="muted">No boxes have an amp IP yet. Type them in the Amp IP column on the Hangs &amp; angles tab.</p>';
 }
 // Cable colours by cable number in a stack's loom: resistor colour code (1 brown … 9 white, 10 black, 11 brown again…)
@@ -1950,11 +1964,11 @@ const linksText = l => Object.entries(l).map(([m,n])=>`${n}× ${esc(m)}`).join('
 function renderCables(){   // amps, loom cables and links for each hang, in one table
   const el=document.getElementById('cablesPerHang'), {rows,tot}=cablePlan();
   if(!rows.length){ el.innerHTML='<p class="muted">No hangs yet.</p>'; return; }
-  const WS=warnings(), by=new Map(ampPlan().byHang.map(x=>[x.h,x])), shared=ampAssign().list.filter(a=>!a.spare && new Set(a.boxes.map(x=>x.h)).size>1).length;
+  const by=new Map(ampPlan().byHang.map(x=>[x.h,x])), shared=ampAssign().list.filter(a=>!a.spare && new Set(a.boxes.map(x=>x.h)).size>1).length;
   const links=(n,l)=>n?(Object.keys(l).length>1?linksText(l):`${n}× ${esc(Object.keys(l)[0])}`):'–';
   el.innerHTML='<table><thead><tr><th>Hang</th><th>Boxes</th><th>Amps</th><th class="num">Loom cables</th><th>Links between boxes</th></tr></thead><tbody>'+
     rows.map(r=>{ const b=by.get(r.h); return `<tr style="${tapeVars(r.h)}"><td><span class="dot"></span> <b>${esc(r.h.name)}</b></td><td>${b.items.map(i=>i.q+'× '+esc(i.m)).join(', ')}</td>
-      <td>${[...[...b.amps].map(([amp,ips])=>`${ips.size}× ${esc(amp)}`),...(r.unassigned?[warnHtml(WS.find(w=>w.type==='noip'&&w.h===r.h),`${plural(r.unassigned,'box needs','boxes need')} an amp IP`,`<span class="muted">${plural(r.unassigned,'box','boxes')} without an amp</span>`)]:[])].join(', ')}</td><td class="num">${r.loom||'–'}</td><td>${links(r.linkTotal,r.links)}</td></tr>`; }).join('')+
+      <td>${[...[...b.amps].map(([amp,ips])=>`${ips.size}× ${esc(amp)}`),...(r.unassigned?[`<span class="muted">${plural(r.unassigned,'box','boxes')} without an amp</span>`]:[])].join(', ')}</td><td class="num">${r.loom||'–'}</td><td>${links(r.linkTotal,r.links)}</td></tr>`; }).join('')+
     `<tr class="tot"><td>Total</td><td></td><td></td><td class="num">${tot.loom}</td><td>${linksText(tot.links)}</td></tr></tbody></table>`+
     `<p class="small muted" style="margin:10px 0 0">One loom cable runs from each amp output to the hang, and each further box on that output needs a link: 3 boxes on one amp is 1 loom cable and 2 links. Spares not included.${shared?` ${plural(shared,'amp feeds','amps feed')} more than one hang and ${shared>1?'are':'is'} counted in each.`:''}</p>`;
 }
@@ -2023,7 +2037,7 @@ function holeList(h){   // [[label, value]]
   return pickPts(h)===2 ? [['Front pickup hole',h.hole||''],['Rear pickup hole',h.holeRear||'']] : [['Pickup hole',h.hole||'']];
 }
 const holeText = h => pickPts(h)===2 ? ((h.hole||h.holeRear) ? `Front ${h.hole||'—'} · Rear ${h.holeRear||'—'}` : '') : (h.hole||'');
-function renderAll(){ fixIgnored(); state.hangs.forEach(h=>{ fixHoles(h); rigFix(h); h.boxes.forEach(b=>{ if(b.ch!=null && !chLab(b.ch)) delete b.ch; }); }); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); renderTodo(); renderStart(); }
+function renderAll(){ fixIgnored(); state.hangs.forEach(h=>{ fixHoles(h); rigFix(h); h.boxes.forEach(b=>{ if(b.ch!=null && !chLab(b.ch)) delete b.ch; }); }); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); renderWarn(); renderStart(); }
 // Every warning in the app comes from this one list, so "Ignore" next to it anywhere clears it everywhere.
 // An ignored warning is stored with what it said (sig): if that changes, it comes back by itself.
 function warnings(){
@@ -2047,40 +2061,61 @@ function warnings(){
   return out;
 }
 const isIgnored = w => !!w && (state.ignored||{})[w.key]===w.sig;
-const ignBtn = (ws,what) => `<button type="button" class="ign" data-ign="${esc(JSON.stringify([].concat(ws).map(w=>[w.key,w.sig])))}" aria-label="Ignore: ${esc(what)}">Ignore</button>`;
-// one warning in place: its text with Ignore beside it, or the quiet version once ignored
-const warnHtml = (w,text,quiet='') => !w ? '' : isIgnored(w) ? quiet : `<span class="wn"><b class="sum-warn">${esc(text)}</b> ${ignBtn(w,text)}</span>`;
-// [text, where it is fixed]; the ones without a place are only shown next to the thing itself
+// a small dot on the page where a warning is about; the warning itself is in the pane on the right
+const markHtml = ws => ws.some(w=>w&&!isIgnored(w)) ? '<b class="sub-todo mark" title="Has a warning, listed on the right"><span class="sr">Has a warning</span></b>' : '';
+const noIpText = l => `${plural(l.reduce((a,w)=>a+w.n,0),'box has','boxes have')} no amp IP yet (${[...new Set(l.flatMap(w=>w.models))].map(esc).join(', ')})`;
+const ampName = a => a.ip==null ? esc(a.amp) : `Amp ${a.ip}`;
+const ampRowKey = a => a.spare ? 'spare:'+a.spareKey : ampKey(a);
+// what each kind says, in the order they're listed: [what it's about, the warning, where to fix it, what to point at there]
+const hangPage = w => 'hangs:'+hid(w.h), ampRow = w => [...document.querySelectorAll('#ampList [data-row]')].filter(e=>e.dataset.row===ampRowKey(w.a));
 const WARN_KINDS={
-  noip:[l=>`${plural(l.reduce((a,w)=>a+w.n,0),'box has','boxes have')} no amp IP (${[...new Set(l.flatMap(w=>w.models))].map(esc).join(', ')})`,'hangs'],
-  over:[l=>`${plural(l.length,'amp is','amps are')} over capacity`,'amps:list','#ampList'],
-  mixed:[l=>`${plural(l.length,'amp drives','amps drive')} mixed box models`,'amps:list','#ampList'],
-  mount:[l=>`${plural(l.length,'hang has','hangs have')} no mount set (flown or ground stack)`,'hangs'],
-  warn:[l=>`${plural(l.length,'hang has','hangs have')} a Soundvision mechanical warning to check`,'hangs'],
-  name:[()=>'Give the show a name (it goes on every label and sheet)','import','#pName'],
-  ports:[l=>`${plural(l.length,'amp mixes','amps mix')} CA-COM and NL4`],
-  short:[l=>`${plural(l[0].n,'amp needs','amps need')} a number above 254`],
-  clash:[l=>`${plural(l.length,'spare uses','spares use')} a number that is taken`],
-  hidden:[l=>`${plural(l[0].n,'hidden hang isn’t','hidden hangs aren’t')} counted`]};
-const byKind = l => Object.entries(WARN_KINDS).map(([k,[text,tab,go]])=>{ const ws=l.filter(w=>w.type===k); return ws.length&&{ws,tab,go,text:text(ws),hangs:ws[0].h?ws.map(w=>w.h):null}; }).filter(Boolean);
-// "Still to do": the warnings with a place to fix them, plus a count on each tab. Ignored ones can be listed and brought back
-function renderTodo(){
-  const all=warnings(), items=byKind(all.filter(w=>!isIgnored(w))).filter(t=>t.tab), off=byKind(all.filter(isIgnored)), el=document.getElementById('todo');
-  el.hidden=!items.length&&!off.length; el.querySelector('.todo-h').hidden=!items.length;
-  if(!off.length) renderTodo.open=false;
-  todoItems.innerHTML=items.map((t,i)=>`<span class="todo-it"><button type="button" class="todo-go" data-todo="${i}">${t.text} <span aria-hidden="true">→</span></button></span>`).join('')+
-    (off.length?`<button type="button" class="todo-off" data-igshow aria-expanded="${!!renderTodo.open}">${off.length} ignored <span aria-hidden="true">${renderTodo.open?'▴':'▾'}</span></button>`:'')+
-    (renderTodo.open?off.map(t=>`<span class="todo-it off"><span>${t.text}</span><button type="button" class="ign" data-unign="${esc(JSON.stringify(t.ws.map(w=>w.key)))}" aria-label="Bring back: ${t.text}">Bring back</button></span>`).join(''):'');
-  nameWarn.innerHTML=warnHtml(all.find(w=>w.type==='name'),'No show name yet. It goes on every label and sheet.');
-  renderTodo.items=items; renderSubs();
-  const n={}; items.forEach(t=>{ const k=t.tab.split(':')[0]; n[k]=(n[k]||0)+1; });
+  short:w=>['Not enough addresses',`${plural(w.n,'amp needs','amps need')} a number above 254. Lower a start number or use fewer amps.`,'amps:list'],
+  over:w=>[ampName(w.a),`Over capacity: ${w.a.per} max`,'amps:list',()=>ampRow(w)],
+  mixed:w=>[ampName(w.a),`Mixed models: ${w.a.models.map(esc).join(' + ')}`,'amps:list',()=>ampRow(w)],
+  ports:w=>[ampName(w.a),'CA-COM and NL4 mixed','amps:list',()=>ampRow(w)],
+  clash:w=>[`Spare ${esc(w.a.amp)}`,`${w.a.ip==null?'Its number':'Number '+w.a.ip} is taken`,'amps:list',()=>ampRow(w)],
+  mount:w=>[esc(w.h.name),'Mount not set',hangPage(w),()=>document.querySelectorAll('.hang.solo-on [data-f=mount]')],
+  noip:w=>[esc(w.h.name),`${plural(w.n,'box needs','boxes need')} an amp IP`,hangPage(w),()=>{ const by=ampAssign().byBox, no=w.h.boxes.map(b=>{ const e=by.get(b); return !e||e.ip==null; }); return [...document.querySelectorAll('.hang.solo-on [data-bf=ampIp]')].filter((e,i)=>no[i]); }],
+  warn:w=>[esc(w.h.name),`Soundvision mechanical warning: ${esc(w.h.warnings)}`,hangPage(w)],
+  hidden:w=>[plural(w.n,'hidden hang','hidden hangs'),`Not counted: ${state.hangs.filter(h=>h.hidden).map(h=>esc(h.name)).join(', ')}`,'hangs:all',()=>document.querySelectorAll('.hidden-hang')],
+  name:()=>['No show name','It goes on every label and sheet.','import',()=>[pName]]};
+const WARN_ORDER=Object.keys(WARN_KINDS);
+// The warnings pane, plus a count on each tab. Ignored ones can be listed and brought back
+function renderWarn(){
+  const all=warnings().sort((a,b)=>WARN_ORDER.indexOf(a.type)-WARN_ORDER.indexOf(b.type)), on=all.filter(w=>!isIgnored(w)), off=all.filter(isIgnored);
+  if(!off.length) renderWarn.open=false;
+  const row=(w,i,btn)=>{ const [who,text]=WARN_KINDS[w.type](w); return `<li class="w-it"><button type="button" class="w-go" data-wgo="${i}"><b>${w.h?`<i style="background:${tapeOf(w.h).c}"></i>`:''}${who}</b> ${text}</button>${btn(w,who+', '+text)}</li>`; };
+  const undo=(w,what)=>`<button type="button" class="ign" data-unign="${esc(JSON.stringify([w.key]))}" aria-label="Bring back: ${what}">Bring back</button>`;
+  const ign=(w,what)=>`<button type="button" class="ign" data-ign="${esc(JSON.stringify([[w.key,w.sig]]))}" aria-label="Ignore: ${what}">Ignore</button>`;
+  warnBody.innerHTML=(on.length?`<ul class="w-list">${on.map((w,i)=>row(w,i,ign)).join('')}</ul>`:'<p class="w-none">Nothing to fix.</p>')+
+    (off.length?`<button type="button" class="w-off" data-igshow aria-expanded="${!!renderWarn.open}">${off.length} ignored <span aria-hidden="true">${renderWarn.open?'▴':'▾'}</span></button>`:'')+
+    (renderWarn.open?`<ul class="w-list off">${off.map((w,i)=>row(w,on.length+i,undo)).join('')}</ul>`:'');
+  renderWarn.items=[...on,...off]; renderWarn.on=on;
+  warnPane.hidden=!state.hangs.length; warnPane.classList.toggle('none',!all.length); warnCount.hidden=!on.length; warnCount.textContent=on.length;
+  setWarn(); renderSubs();
+  const n={}; on.forEach(w=>{ const k=WARN_KINDS[w.type](w)[2].split(':')[0]; n[k]=(n[k]||0)+1; });
   document.querySelectorAll('#tabs button[data-tab]').forEach(b=>{
     let bd=b.querySelector('.tab-badge'); const k=n[b.dataset.tab]||0;
     if(!k){ if(bd){ bd.remove(); b.removeAttribute('aria-label'); } return; }
     if(!bd){ bd=document.createElement('span'); bd.className='tab-badge'; b.appendChild(bd); }
-    bd.textContent=k; bd.title=plural(k,'thing','things')+' to do here'; b.setAttribute('aria-label',b.textContent.replace(/\d+$/,'').trim()+', '+plural(k,'thing','things')+' to do');
+    bd.textContent=k; bd.title=plural(k,'warning','warnings')+' here'; b.setAttribute('aria-label',b.querySelector('.tl').textContent+', '+plural(k,'warning','warnings'));
   });
 }
+// beside the page it stays how the person left it (open to start with on a wide window); over the page it closes again by itself
+const warnOver=matchMedia('(max-width:1180px)');
+const warnOpen=()=>warnOver.matches ? !!setWarn.over : ui.warn ?? innerWidth>=1400;
+function setWarn(to){
+  if(to!==undefined){ warnPane.classList.add('slide'); if(warnOver.matches) setWarn.over=to; else { ui.warn=to; saveUi(); } }
+  const o=warnOpen(), n=(renderWarn.on||[]).length; warnPane.classList.toggle('open',o);
+  btnWarn.setAttribute('aria-expanded',String(o)); btnWarn.title=o?'Close warnings':'Open warnings'; btnWarn.setAttribute('aria-label','Warnings, '+(n||'none'));
+}
+btnWarn.onclick=()=>setWarn(!warnOpen());
+warnOver.addEventListener('change',()=>{ setWarn.over=false; warnPane.classList.remove('slide'); setWarn(); });
+document.addEventListener('pointerdown',e=>{ if(warnOver.matches && setWarn.over && !e.target.closest('#warnPane')) setWarn(false); });
+document.addEventListener('keydown',e=>{ if(e.key==='Escape' && warnOver.matches && setWarn.over){ setWarn(false); btnWarn.focus(); } });
+// how much room the page has between the two sides decides its layout, not the window
+function fitCol(){ const a=document.getElementById('app'), w=a.querySelector('.col').clientWidth; if(!w) return; a.classList.toggle('tight',w<=984); a.classList.toggle('wide',w>=1444); }
+new ResizeObserver(fitCol).observe(document.querySelector('#app .col'));
 // shows saved before Ignore: the Soundvision item hidden with × stays hidden
 function fixIgnored(){
   if(!state.todoSeen) return; const ws=shown().filter(h=>h.warnings);
@@ -2092,17 +2127,19 @@ document.addEventListener('click',e=>{   // first in line, so the row or card ar
   if('ignmsg' in b.dataset){ b.closest('.msg').remove(); return; }
   state.ignored=Object.assign({},state.ignored);
   if(b.dataset.ign) JSON.parse(b.dataset.ign).forEach(([k,sig])=>state.ignored[k]=sig); else JSON.parse(b.dataset.unign).forEach(k=>delete state.ignored[k]);
+  const at=[...warnBody.querySelectorAll('.ign')].indexOf(b);
   save(); renderAll();
-  const f=document.querySelector('[data-igshow]')||document.querySelector('#todo button'); if(f) f.focus({preventScroll:true});
-  if(b.dataset.ign) flash('Ignored. To bring it back, open “ignored” at the top.');
+  const l=warnBody.querySelectorAll('.ign'), f=l[Math.min(at,l.length-1)]||warnBody.querySelector('[data-igshow]')||btnWarn; f.focus({preventScroll:true});   // on to the next one
+  if(b.dataset.ign) flash('Ignored. To bring it back, open “ignored” under Warnings.');
 },true);
 document.addEventListener('click',e=>{
-  if(e.target.closest('[data-igshow]')){ renderTodo.open=!renderTodo.open; renderTodo(); document.querySelector('[data-igshow]').focus({preventScroll:true}); return; }
-  const g=e.target.closest('[data-todo]'); if(!g) return; const t=renderTodo.items[+g.dataset.todo]; if(!t) return;
-  if(t.hangs) return revealHang(t.hangs);
-  goTo(t.tab);
-  const el=document.querySelector(t.go); if(el){ el.scrollIntoView({block:'center',behavior:'smooth'}); if(el.matches('input')) setTimeout(()=>el.focus(),300);
-    el.classList.add('todo-flash'); setTimeout(()=>el.classList.remove('todo-flash'),1500); }
+  if(e.target.closest('[data-igshow]')){ renderWarn.open=!renderWarn.open; renderWarn(); document.querySelector('[data-igshow]').focus({preventScroll:true}); return; }
+  const g=e.target.closest('[data-wgo]'); if(!g) return; const w=renderWarn.items[+g.dataset.wgo]; if(!w) return;
+  const [,,to,point]=WARN_KINDS[w.type](w); if(setWarn.over) setWarn(false);
+  goTo(to);
+  const els=point?[...point()]:[]; if(!els.length) return;
+  els[0].scrollIntoView({block:'center',behavior:'smooth'}); if(els[0].matches('input')) setTimeout(()=>els[0].focus({preventScroll:true}),300);
+  els.forEach(el=>{ el.classList.add('todo-flash'); setTimeout(()=>el.classList.remove('todo-flash'),1800); });
 });
 
 function renderLogo(){
@@ -2134,9 +2171,7 @@ function renderInventory(){
     const nCard=shown().reduce((a,h)=>a+h.boxes.filter(b=>b.model===m&&b.cardioid).length,0);
     return `<tr><td><b>${esc(m)}</b>${nCard?`<div class="small muted">${nCard} set cardioid</div>`:''}</td><td class="num"><b>${q}</b></td><td class="num">${d}</td><td>${where}</td></tr>`; }).join('');
   const rigs=Object.entries(rig).map(([m,q])=>`<tr><td><b>${esc(m)}</b></td><td class="num"><b>${q}</b></td><td></td><td>${usedRig(m)}</td></tr>`).join('');
-  const hidW=warnings().find(w=>w.type==='hidden');
-  el.innerHTML=(hid.length&&!isIgnored(hidW)?`<div class="msg warn" style="margin:0 0 12px">${plural(hid.length,'hidden hang isn’t','hidden hangs aren’t')} counted here: ${hid.map(h=>esc(h.name)).join(', ')}. ${ignBtn(hidW,'hidden hangs not counted')}</div>`:'')+
-    `<table class="inv"><thead><tr><th>Boxes</th><th class="num">Qty</th><th class="num">Dollies</th><th>Used in</th></tr></thead><tbody>${rows}<tr class="tot"><td>Total</td><td class="num">${nB}</td><td class="num">${nD}</td><td></td></tr></tbody>`+
+  el.innerHTML=    `<table class="inv"><thead><tr><th>Boxes</th><th class="num">Qty</th><th class="num">Dollies</th><th>Used in</th></tr></thead><tbody>${rows}<tr class="tot"><td>Total</td><td class="num">${nB}</td><td class="num">${nD}</td><td></td></tr></tbody>`+
     (rigs?`<thead><tr><th>Fly bars and bumpers</th><th></th><th></th><th></th></tr></thead><tbody>${rigs}</tbody>`:'')+'</table>';
 }
 
@@ -2373,12 +2408,11 @@ function renderHangs(){
         <button class="btn small primary" data-act="show">Show</button>
         <button class="btn small danger" data-act="del">Delete</button>
       </div></div>`;
-    const W=k=>WS.find(w=>w.type===k&&w.h===h), pills=[warnHtml(W('mount'),'Mount not set'),warnHtml(W('noip'),`${plural((W('noip')||{}).n||0,'box needs','boxes need')} an amp IP`)], sv=W('warn'), svOn=sv&&!isIgnored(sv);
-    const warnLine=l=>{ const t=l.filter(Boolean).join(''); return t?`<div class="wn-line">${t}</div>`:''; };
+    const mark=markHtml(WS.filter(w=>w.h===h));
     if(!h.open && h!==solo) return `<div class="panel hang folded" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
       <div class="hang-head">
-        <button type="button" class="hang-open" data-act="open" aria-expanded="false" title="Open this hang to edit it"><span class="tw" aria-hidden="true">▸</span><span class="fname">${esc(h.name)}</span>${hangCells(h,AA,CP)}</button>
-      </div>${warnLine([...pills,svOn?warnHtml(sv,'Soundvision warning'):''])}</div>`;
+        <button type="button" class="hang-open" data-act="open" aria-expanded="false" title="Open this hang to edit it"><span class="tw" aria-hidden="true">▸</span><span class="fname">${esc(h.name)}${mark}</span>${hangCells(h,AA,CP)}</button>
+      </div></div>`;
     return `<div class="panel hang${h===solo?' solo-on':''}" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
       <div class="hang-head">
         <button type="button" class="hang-fold" data-act="fold" aria-expanded="true" aria-label="Fold ${esc(h.name)}" title="Fold this hang to one line">▾</button>
@@ -2389,7 +2423,6 @@ function renderHangs(){
         <button class="btn small danger" data-act="del">Delete</button>
       </div>
       <div class="hang-sumline">${hangSummary(h,CP)}</div>
-      ${warnLine(pills)}${svOn?`<div class="msg warn" style="margin:0 0 12px"><b>Soundvision mechanical warning:</b> ${esc(h.warnings)} ${ignBtn(sv,'Soundvision mechanical warning')}</div>`:''}
       <div class="tapes"><span>Location ID</span><button type="button" class="tape-btn" data-tapeopen="${hi}" title="Change the location ID"><i style="background:${tapeOf(h).c}"></i>${esc(tapeOf(h).n)} <span aria-hidden="true">▾</span></button>
         <span class="sec-pick"${state.sections.length>1?'':' hidden'}>Section <select data-f="sec" title="Which section of this tab the hang sits in (only changes this tab)">${secOptions(h)}</select></span></div>
       <div class="hf-group"><div class="hang-fields">
@@ -2761,8 +2794,7 @@ function renderReport(){
   }
   { const pl=ampPlan(); if(Object.keys(pl.total).length||pl.missing.length){
     h+='<h3>Amplifiers</h3><table class="short"><thead><tr><th>Amplifier</th><th class="num">Qty</th></tr></thead><tbody>'+Object.entries(pl.total).map(([a,q])=>`<tr><td>${esc(a)}${pl.spares[a]?` <span class="muted small">(incl. ${pl.spares[a]} spare)</span>`:''}</td><td class="num"><b>${q}${pl.missing.some(m=>driveOf(m).amp===a)?' + ?':''}</b></td></tr>`).join('')+'</tbody></table>'+
-      byKind(warnings().filter(w=>w.type==='noip'&&!isIgnored(w))).map(t=>`<p class="small" style="color:var(--red)">Not finished: ${t.text.replace(' (',' yet (')}.</p>`).join('')+
-      ''; } }
+      (l=>l.length?`<p class="small" style="color:var(--red)">Not finished: ${noIpText(l)}.</p>`:'')(warnings().filter(w=>w.type==='noip'&&!isIgnored(w))); } }
   const subsHtml=o.subs!==false?subSpacingHtml():'';
   h+='</div>'+(subsHtml?`<div data-part="subs">${subsHtml}</div>`:'')+'<div data-part="sum">';
   h+='<h3>Hang summary</h3><table><thead><tr><th>Hang</th><th>Mount</th><th>Boxes</th><th>Fly bar</th><th>Direction</th><th>Hole</th><th>Panflex</th><th class="num">Site</th><th class="num">Trim</th><th class="num">Loom</th><th class="num">Links</th></tr></thead><tbody>';
@@ -2873,7 +2905,7 @@ function subsHtml(t){
   const cur=t===tab?subNow(t):null, item=(k,html,cls='')=>`<button type="button" data-subgo="${t}:${esc(k)}" class="${cls}"${k===cur?' aria-current="page"':''}>${html}</button>`;
   if(t==='hangs' && state.hangs.length){
     ensureSections();
-    const todo=new Set((renderTodo.items||[]).flatMap(t=>t.hangs||[]));
+    const todo=new Set((renderWarn.on||[]).map(w=>w.h).filter(Boolean));
     return item('all','All hangs')+state.sections.map(x=>{ const l=secIdx(x.id).map(i=>state.hangs[i]); return (state.sections.length>1&&l.length?`<span class="sub-h">${esc(x.name)}</span>`:'')+
       l.map(g=>item(hid(g),`<i style="background:${tapeOf(g).c}"></i><span>${esc(g.name)}</span>${g.hidden?'<em>hidden</em>':todo.has(g)?'<b class="sub-todo" title="Something to do here"><span class="sr">Something to do here</span></b>':''}`,g.hidden?'off':'')).join(''); }).join('')+item('specs','Box sizes &amp; weights','sub-last');
   }
@@ -2964,7 +2996,7 @@ rawSearch.oninput=renderRaw;
 ['name','venue','date','by','notes'].forEach(k=>{   // the name also shows in the header
   const el=document.getElementById('p'+k[0].toUpperCase()+k.slice(1));
   el.oninput=()=>{state.project[k]=el.value; save(); if(k==='name') renderHeadName();};
-  if(k==='name') el.onchange=()=>renderTodo();   // once you leave the field, so nothing jumps while you type
+  if(k==='name') el.onchange=()=>renderWarn();   // once you leave the field, so nothing jumps while you type
 });
 
 btnDemo.onclick=()=>{ freshState(); state.begun=true; state.hangs=demoHangs(); state.project.name='Demo Show'; state.project.source='demo'; save(); renderAll(); showTab('import'); };
@@ -3024,7 +3056,7 @@ hangFind.addEventListener('change',()=>{ const q=hangFind.value.trim().toLowerCa
 hangFind.addEventListener('keydown',e=>{ if(e.key==='Enter') hangFind.dispatchEvent(new Event('change')); });
 document.addEventListener('click',e=>{ const g=e.target.closest('[data-gotab]'); if(!g) return; e.preventDefault(); goTo(g.dataset.gotab); });
 document.addEventListener('click',e=>{ if(!e.target.closest('[data-showwarn]')) return;
-  revealHang(state.hangs.filter(h=>h.warnings)); });
+  setWarn(true); });
 hangsEl.addEventListener('change',e=>{
   const card=e.target.closest('[data-h]'); if(!card) return;
   const h=state.hangs[+card.dataset.h];
@@ -3867,7 +3899,7 @@ function demoHangs(){
   return [L,R,OL,OR,SL,SR,FF];
 }
 
-renderAll(); setRail(ui.rail);
+fitCol(); renderAll(); setRail(ui.rail);
 </script>
 <dialog id="sureDlg" class="no-print" aria-labelledby="sureTitle">
   <h3 id="sureTitle" style="margin:0 0 6px">Are you sure?</h3>
