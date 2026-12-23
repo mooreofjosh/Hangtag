@@ -14,6 +14,15 @@
     --signal:#F5C431; --signal-deep:#D9A90F; --signal-tint:#FFF5D1; --red:#B3352A;
     /* the condensed face is the voice of the printed labels: hang names and the big numbers that end up on them. Everything else is Barlow. */
     --display:'Big Shoulders Display','Arial Narrow','Helvetica Neue',sans-serif;
+    /* glass: --m is the gap floating panes keep from the window edge */
+    --m:12px;
+    --glass:linear-gradient(160deg,rgba(255,255,255,.86),rgba(255,255,255,.62) 60%,rgba(255,255,255,.74));
+    --glass-pop:linear-gradient(160deg,rgba(255,255,255,.86),rgba(255,255,255,.7));
+    --glass-dark:linear-gradient(180deg,rgba(35,52,66,.88),rgba(20,32,42,.93));
+    --glass-btn:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.6));
+    --glass-gold:linear-gradient(180deg,#FFDD70,#F6C638);
+    --edge:inset 0 1px 0 #fff,0 0 0 1px rgba(22,35,46,.07);
+    --blur:blur(26px) saturate(170%);
     --body:'Barlow',system-ui,-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;
   }
   *{box-sizing:border-box}
@@ -21,7 +30,8 @@
   :focus-visible{outline:3px solid var(--signal);outline-offset:2px}
 
   /* ---------- Header ---------- */
-  header.app{display:flex;align-items:stretch;gap:28px;padding:0 20px;background:var(--ink);color:#fff;min-height:76px}
+  header.app{display:flex;align-items:stretch;gap:28px;padding:0 20px;background:var(--ink);color:#fff;min-height:68px;position:sticky;top:0;z-index:40}
+  html{scroll-padding-top:calc(var(--m)*2 + 80px)}
   .wordmark{display:block}
   .brand{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:8px 0;min-width:0}
   header.app .brand{display:grid;grid-template-columns:auto minmax(0,auto) auto;column-gap:13px;row-gap:4px;align-content:center;justify-content:start;flex:0 1 auto}
@@ -31,11 +41,59 @@
   #btnStage{grid-column:3;grid-row:1/3;align-self:center;margin-left:5px;white-space:nowrap}
   #hdShow{grid-column:2;align-self:start;background:none;border:0;padding:0 0 1px;font:800 31px/1.05 var(--display);letter-spacing:.005em;color:#fff;cursor:pointer;text-align:left;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #hdShow:hover{color:var(--signal)}
-  nav.tabs{flex:none;display:flex;gap:4px;align-items:stretch;overflow-x:auto}
-  nav.tabs button{display:flex;align-items:center;gap:8px;background:transparent;color:#B4C0C9;border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;padding:0 12px;font:600 15px var(--body);cursor:pointer;white-space:nowrap}
-  nav.tabs button:hover{color:#fff}
-  nav.tabs button.active{color:#fff;border-bottom-color:var(--signal)}
-  nav.tabs button:focus-visible{outline-offset:-4px}
+  /* ---------- Sidebar: tabs down the left, the pages of the open tab under it ---------- */
+  #app{display:grid;grid-template-columns:256px minmax(0,1fr);align-items:start}
+  .col{min-width:0}
+  nav.tabs{position:sticky;top:calc(var(--m)*2 + 68px);height:calc(100vh - var(--m)*3 - 68px);height:calc(100dvh - var(--m)*3 - 68px);margin:var(--m) 0 var(--m) var(--m);overflow-y:auto;overscroll-behavior:contain;padding:10px;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin;
+    border-radius:26px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--edge),0 8px 24px rgba(22,35,46,.09)}
+  .tb{position:relative;flex:none;display:flex}
+  .tb > [data-tab]{flex:1;min-width:0}
+  :is(.tb > [data-tab],.btn-side){position:relative;isolation:isolate;display:flex;align-items:center;gap:11px;background:none;color:var(--ink);border:0;border-radius:16px;padding:0 38px 0 12px;min-height:44px;font:600 16px var(--body);text-align:left;cursor:pointer}
+  :is(.tb > [data-tab],.btn-side) svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--steel)}
+  .tb > .active{font-weight:700} .tb > .active svg{color:var(--ink)} .tl{white-space:nowrap}
+  .tw-btn{position:absolute;right:4px;top:4px;width:36px;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;color:var(--steel);cursor:pointer} .tw-btn[hidden]{display:none} .tw-btn:hover{background:rgba(22,35,46,.09);color:var(--ink)}
+  .tw-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s} .tw-btn[aria-expanded=true] svg{transform:rotate(90deg)} [aria-current] + .tw-btn{color:var(--ink)}
+  #btnSide{flex:none;margin-top:auto;color:var(--steel);font-size:15px} #btnSide:hover{background:rgba(255,255,255,.55);color:var(--ink)}
+  @keyframes sub-in{from{opacity:0;transform:translateY(-8px)}to{transform:none}}
+  nav.tabs .tab-badge{margin-left:auto}
+  /* the highlight is its own layer, so it can glide from one page to the next */
+  #tabs :is(button[data-tab],.subs button):is(:hover,[aria-current])::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(255,255,255,.55)}
+  #tabs :is(button[data-tab],.subs button)[aria-current]::before{background:var(--glass-gold);box-shadow:0 2px 8px rgba(160,120,0,.24),inset 0 1px 0 rgba(255,255,255,.75),inset 0 0 0 1px rgba(217,169,15,.35)}
+  nav.tabs button:focus-visible,#subStrip button:focus-visible{outline-color:var(--ink);outline-width:2px;outline-offset:-3px}
+  .subs[hidden]{display:none !important}
+  #tabs .subs{flex:0 1 auto;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;gap:1px;margin:0 0 6px}   /* a long list of hangs scrolls by itself, so the other tabs stay in view */
+  #tabs .subs:has(.sub-last){min-height:140px;padding:6px 0;-webkit-mask:linear-gradient(transparent,#000 8px calc(100% - 8px),transparent);mask:linear-gradient(transparent,#000 8px calc(100% - 8px),transparent)} #tabs .subs > *{flex:none}
+  .subs button{position:relative;display:flex;align-items:center;gap:9px;background:none;border:0;color:var(--steel);font:500 15px/1.25 var(--body);text-align:left;cursor:pointer;min-width:0}
+  #tabs .subs button{isolation:isolate;border-radius:12px;padding:7px 12px 7px 44px;min-height:34px} #tabs .subs button:has(> i){padding-left:25px}
+  .subs button:hover{color:var(--ink)}
+  .subs button[aria-current]{color:var(--ink);font-weight:700}
+  .subs i{flex:none;width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+  .subs button > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .subs em{font-style:normal;font-size:12px;margin-left:auto} .subs .off{opacity:.65}
+  .sub-todo{flex:none;width:8px;height:8px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 1px var(--signal-deep);margin-left:auto}
+  .sub-h{font:600 12.5px var(--body);color:var(--steel);padding:10px 12px 3px 25px}
+  #tabs .sub-last{margin-top:6px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #subStrip{display:none;gap:6px;overflow-x:auto;padding:12px 12px 2px;scrollbar-width:none;align-items:center}
+  #subStrip button{flex:none;white-space:nowrap;background:rgba(255,255,255,.8);box-shadow:inset 0 0 0 1px #fff,0 1px 3px rgba(22,35,46,.14);border-radius:999px;padding:0 16px;min-height:40px;max-width:220px} #subStrip button[aria-current]{background:var(--glass-gold);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 2px 6px rgba(160,120,0,.26)}
+  #subStrip .sub-h{padding:0 2px 0 8px;white-space:nowrap}
+  .rail #subStrip:not([hidden]){display:flex} #subStrip::-webkit-scrollbar{display:none}
+  @media screen and (min-width:961px){   /* sidebar closed: a slim rail of icons, with the open tab's pages in a strip above the page */
+    #app.slide{transition:grid-template-columns .32s cubic-bezier(.3,0,.15,1)} nav.tabs{overflow-x:hidden}
+    #app.rail{grid-template-columns:calc(64px + var(--m)) minmax(0,1fr)}
+    .rail .tl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .rail :is(.tb > [data-tab],.btn-side){padding:0;justify-content:center} .rail .tw-btn,.rail #tabs .subs{display:none}
+    .rail .tab-badge{position:absolute;top:2px;right:0;min-width:17px;height:17px;padding:0 4px;font-size:11px}
+    .rail #subStrip:not([hidden]){padding:16px 28px 2px}
+  }
+  @media (prefers-reduced-motion:no-preference){ .subs.opening{animation:sub-in .24s ease-out} } @media (prefers-reduced-motion:reduce){ #app.slide,.tw-btn svg{transition:none !important} }
+  @media screen{ .sub-off{display:none !important} .pv [data-part]:not(.on){display:none} }
+  .pv-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:0 0 12px} .pv-bar[hidden]{display:none}
+  .pv-bar label{font-weight:600;display:flex;align-items:center;gap:10px} .pv-bar select{height:40px;max-width:260px} .pv-bar .btn{font-size:20px;line-height:1;min-width:40px;height:40px;padding:0}
+  .report > :is([data-part=subs],.r-hang):first-of-type{margin-top:0}
+  /* one hang on its own page */
+  #hangs.solo :is(.hsec-head,.hang:not(.solo-on),.hang-row:not(:has(.solo-on)),.hsec:not(:has(.solo-on)),.hang-fold,.grip){display:none}
+  #hangs.solo .hsec-body{display:grid} #hangs.solo .hang-row.pair{grid-template-columns:minmax(0,1fr)} #hangs.solo .hang{padding-left:34px}
   .spacer{flex:1}
   .head-actions{display:flex;align-items:center;gap:8px;flex:none;white-space:nowrap}
   button.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.28)}
@@ -43,7 +101,7 @@
 
   /* ---------- Start page ---------- */
   body.at-start{background:#fff}
-  body.at-start > :is(header.app,main,#todo){display:none}
+  body.at-start > :is(header.app,#app){display:none}
   #start:not([hidden]){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:100vh;min-height:100dvh}
   .st-main{display:flex;flex-direction:column;justify-content:center;padding:44px clamp(24px,6vw,104px);max-width:820px;width:100%;justify-self:end}
   .st-brand{display:flex;align-items:center;gap:14px;margin-bottom:clamp(28px,6vh,60px)}
@@ -89,8 +147,8 @@
   @keyframes ld-settle{from{transform:translateY(56px)}to{transform:none}}
   @media (prefers-reduced-motion:no-preference){
     #loader{transition:clip-path .55s cubic-bezier(.65,0,.2,1)}
-    #loader.lift{transition:transform .95s cubic-bezier(.7,0,.18,1),opacity .22s .93s}
-    #loader.lower{transition:transform .8s cubic-bezier(.3,0,.15,1)}
+    #loader.lift{transition:transform .95s cubic-bezier(.7,0,.18,1),clip-path .95s cubic-bezier(.7,0,.18,1),opacity .22s .93s}
+    #loader.lower{transition:transform .8s cubic-bezier(.3,0,.15,1),clip-path .8s cubic-bezier(.3,0,.15,1)}
     #loader.lower :is(.ld-foot,.ld-ground){transition:opacity .3s .5s}
     .ld-old .rig-drop{animation:ld-exit .5s cubic-bezier(.6,0,.9,.4) both} .ld-old .rig-tag{animation:none}
     .ld-fly{animation:ld-fall 1s cubic-bezier(.16,.8,.24,1) both;animation-delay:calc(var(--d)*1ms)}
@@ -101,7 +159,7 @@
   body.file-over #fileOver{display:grid}
 
   /* ---------- Base ---------- */
-  main{padding:22px 20px 48px;max-width:1280px;margin:0 auto}
+  main{padding:22px 28px 48px;max-width:1240px;box-sizing:content-box}
   section.tab{display:none} section.tab.active{display:block}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px 22px;margin-bottom:16px}
   .panel h2{font:700 20px/1.2 var(--body);letter-spacing:-.005em;margin:0 0 14px}
@@ -175,11 +233,11 @@
   .hang-row > .panel{margin-bottom:0}
   .hang-row.pair{gap:4px}   /* narrow window: L above R, kept close together */
   /* wide window: the stack list uses the full width so a left/right pair sits side by side */
-  @media screen and (min-width:1500px){
-    #hangs:not(.reordering){width:min(calc(100vw - 64px),1960px);margin-left:calc(50% - min(50vw - 32px,980px))}
-    .hang-row.pair{grid-template-columns:1fr 1fr;gap:16px}
+  @media screen and (min-width:1700px){
+    main:has(#tab-hangs.active #hangs:not(.reordering,.solo):not(.sub-off)){max-width:1960px;box-sizing:border-box}
+    #hangs:not(.solo) .hang-row.pair{grid-template-columns:1fr 1fr;gap:16px}
     .hang-row.pair .hang{padding-right:16px;padding-left:30px}
-    .hang-row.pair .hang-body{grid-template-columns:minmax(0,1fr) 150px;gap:14px}
+    #hangs:not(.solo) .hang-row.pair .hang-body{grid-template-columns:minmax(0,1fr) 150px;gap:14px}
     .hang-row.pair .hang-open{grid-template-columns:14px minmax(110px,1.6fr) 80px minmax(80px,1fr) 92px 84px 88px 96px;gap:8px}
     .hang-row.pair .boxes td{padding:1px 1px}
     .hang-row.pair .boxes th{padding-left:9px;padding-right:4px}
@@ -192,7 +250,7 @@
   .hang{position:relative;padding-left:34px}
   .hang::before{content:"";position:absolute;left:-1px;top:-1px;bottom:-1px;width:12px;background:var(--tape);border-radius:8px 0 0 8px}
   .hang-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-  #todo{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;max-width:1240px;margin:16px auto -6px;padding:0 20px;font-size:14.5px;box-sizing:content-box}
+  #todo{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;max-width:1240px;margin:16px 0 -6px;padding:0 28px;font-size:14.5px;box-sizing:content-box}
   #todo[hidden]{display:none}
   .todo-h{font-weight:700}
   #todoItems{display:flex;flex-wrap:wrap;gap:6px 10px}
@@ -200,13 +258,17 @@
   .todo-go{background:none;border:0;padding:5px 6px 5px 12px;font:600 14px var(--body);color:var(--ink);cursor:pointer;text-align:left}
   .todo-go:hover{text-decoration:underline}
   .todo-it .todo-go:last-child{padding-right:12px}
-  .todo-x{background:none;border:0;color:var(--steel);font-size:16px;width:28px;height:28px;border-radius:50%;cursor:pointer}
-  .todo-x:hover{background:#F2F4F6;color:var(--ink)}
+  .todo-off{background:none;border:0;padding:5px 4px;font:600 14px var(--body);color:var(--steel);cursor:pointer} .todo-off:hover{color:var(--ink)}
+  .todo-it.off .ign{margin-left:10px} [aria-current] > .tab-badge{background:var(--ink);color:#fff} [aria-current] > .sub-todo{background:var(--ink);box-shadow:none}
+  .todo-it.off{padding-left:14px;color:var(--steel);font-weight:500}
+  /* Ignore, next to every warning */
+  .ign{flex:none;font:600 13px/1.2 var(--body);color:var(--ink);background:#fff;border:1px solid rgba(22,35,46,.22);border-radius:999px;padding:4px 11px;margin:3px 4px 3px 2px;cursor:pointer;white-space:nowrap;vertical-align:middle}
+  .ign:hover{border-color:var(--ink)}
+  .wn{white-space:nowrap} .msg .ign{margin-left:8px}
+  #nameWarn{margin:12px 0 0} #nameWarn .wn{white-space:normal} .wn-line:empty{display:none}
+  .wn-line{display:flex;flex-wrap:wrap;gap:2px 22px;margin:0 0 12px} .hang.folded .wn-line{margin:0 0 4px;padding-left:26px;font-size:14.5px}
   .tab-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--signal);color:var(--ink);font:700 12px/1 var(--body)}
   .todo-flash{outline:3px solid var(--signal);outline-offset:4px;border-radius:8px;transition:outline-color 1s}
-  .seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;margin:0 0 14px;gap:4px}
-  .seg button{border:0;background:none;font:700 15px var(--body);color:var(--steel);padding:8px 18px;border-radius:5px;cursor:pointer}
-  .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
   #tab-dolly.show-stk .lab-dolly,#tab-dolly:not(.show-stk) .lab-stk{display:none}
   .out-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:0 0 16px}
   .out-card{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:8px;padding:18px 20px;background:#fff}
@@ -233,7 +295,6 @@
   .hang-open .fname{font:800 25px/1.1 var(--display);overflow-wrap:anywhere}
   .hang-open .floc{display:flex;align-items:center;gap:7px}
   .hang-open .floc i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.25);flex:none}
-  .chip.warnchip{background:#FFF1C2;color:#7A5B00;border:1px solid #F0D27A}
   .kpi-unk{color:var(--red)}
   .lnk{background:none;border:0;padding:0;font:inherit;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
   #hangFind{height:38px;width:220px;font-size:14px;margin-left:auto}
@@ -411,7 +472,7 @@
   .stk-ab > div.unused .stk-out-body{color:#888}
   .stk-foot{font-size:calc(var(--w)*.065);color:#555;padding:1mm 0 0;display:flex;justify-content:space-between;position:absolute;top:100%;left:0;right:0}   /* caption under the strip, outside the 250 mm you cut */
   .stk-strip{position:relative;margin-bottom:11mm;border:0;outline:.4mm solid #000;outline-offset:-.4mm}   /* the outline is drawn inside, so it adds nothing to the 250 mm */
-  body.print-only-stickers #tab-dolly .lab-dolly,body.print-only-stickers #tab-dolly .seg{display:none !important}
+  body.print-only-stickers #tab-dolly .lab-dolly{display:none !important}
   body.print-only-stickers #stickerPanel{border:0;padding:0}
   body.print-only-stickers #stickerPanel h2{display:none}
   .rack-per{white-space:nowrap} .rack-per input{width:56px;padding:3px 6px;font-size:14px;margin:0 2px}
@@ -456,20 +517,86 @@
   #cellBar[hidden]{display:none}
   body:has(#cellBar:not([hidden])) #toast{bottom:84px}
 
-  @media screen and (max-width:1360px){
-    header.app{gap:0;flex-wrap:wrap;padding-top:8px} nav.tabs{order:3;width:calc(100% + 40px);margin:0 -20px;padding:0 8px} nav.tabs button{padding:10px 12px}
-    header.app .brand{flex:1 1 0} header.app .spacer{display:none} header.app{column-gap:24px}
+  /* ---------- Glass: how surfaces look on screen. Screen only, so nothing here can change what prints ---------- */
+  @media screen{
+    /* soft light behind everything; it stays put while the page scrolls, and is what the glass picks up */
+    body::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;background:
+      radial-gradient(190px 230px at 90px 190px,rgba(255,205,60,.48),transparent),radial-gradient(170px 250px at 160px 52vh,rgba(110,170,215,.46),transparent),radial-gradient(180px 220px at 100px 86vh,rgba(255,205,60,.3),transparent),
+      radial-gradient(46vw 44vh at 64vw 6vh,rgba(120,178,222,.3),transparent),radial-gradient(38vw 46vh at 100vw 62vh,rgba(255,208,80,.26),transparent),radial-gradient(44vw 40vh at 52vw 104vh,rgba(120,178,222,.24),transparent)}
+    /* top bar: dark glass, the page scrolls under it and fades out at the very top */
+    header.app{top:var(--m);margin:var(--m) var(--m) 0;border-radius:26px;background:var(--glass-dark);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),inset 0 0 0 1px rgba(255,255,255,.07),0 10px 28px rgba(22,35,46,.2)}
+    #app::after{content:"";position:fixed;left:0;right:0;top:0;height:calc(var(--m)*2 + 60px);z-index:39;pointer-events:none;background:linear-gradient(var(--deck) 20%,transparent)}
+    header.app .brand [data-logo] > svg:first-child{height:46px}
+    /* panes */
+    :is(.panel,.out-card){background:var(--glass);border:0;border-radius:22px;box-shadow:var(--edge),0 6px 20px rgba(22,35,46,.06)}
+    .panel .out-card{border-radius:18px;box-shadow:var(--edge)}
+    .report{border:0;border-radius:22px;box-shadow:var(--edge),0 6px 20px rgba(22,35,46,.06)}
+    .hang::before{inset:0;width:auto;border-radius:inherit;background:linear-gradient(90deg,var(--tape) 12px,transparent 12px);pointer-events:none}
+    .hang.folded,.hidden-hang{border-radius:18px} .hang-open{border-radius:12px} .hang-open:hover{background:none} .hang.folded:hover{background:rgba(255,255,255,.92)}
+    #hangs .hang.just-moved{box-shadow:0 0 0 3px var(--signal)}
+    .hsec-head{border-bottom-width:1.5px} .hsec-empty,.msg{border-radius:16px} pre.raw{border-radius:16px}
+    .boxes tr.rigrow td{background:rgba(22,35,46,.06);border-width:1.5px} .boxes tr[data-b]:hover td,.spare-row td{background:rgba(255,255,255,.6)}
+    /* buttons are capsules */
+    button.btn,.tape-btn,.drop .btn{border-radius:999px;border-color:transparent;background:var(--glass-btn);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(22,35,46,.13),0 1px 3px rgba(22,35,46,.1);transition:transform .15s,box-shadow .15s}
+    button.btn{padding-left:18px;padding-right:18px} button.btn.small{padding:5px 13px}
+    :is(button.btn,.tape-btn):hover:not(:disabled){background:#fff;box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(22,35,46,.2),0 3px 8px rgba(22,35,46,.14)}
+    :is(button.btn,.tape-btn):active:not(:disabled){transform:scale(.97)}
+    button.btn.primary,.drop .btn,button.btn.primary:hover:not(:disabled){background:var(--glass-gold);box-shadow:inset 0 1px 0 rgba(255,255,255,.8),inset 0 0 0 1px rgba(217,169,15,.45),0 3px 10px rgba(160,120,0,.24)}
+    button.btn.primary:hover:not(:disabled),.drop:hover .btn{background:linear-gradient(180deg,#FFD653,#EFBA22)}
+    button.btn.ghost{color:#fff;background:linear-gradient(180deg,rgba(255,255,255,.22),rgba(255,255,255,.1));box-shadow:inset 0 1px 0 rgba(255,255,255,.34),inset 0 0 0 1px rgba(255,255,255,.12)}
+    button.btn.ghost:hover:not(:disabled){background:rgba(255,255,255,.3);box-shadow:inset 0 1px 0 rgba(255,255,255,.4)}
+    button.btn:is(.quiet,.ghost-l),button.btn:is(.quiet,.ghost-l):hover:not(:disabled){background:none;box-shadow:none} button.btn.quiet{padding:5px 9px} button.btn.quiet:hover:not(:disabled){background:#FBEAE8}
+    #sureYes,#sureYes:hover:not(:disabled){background:linear-gradient(180deg,#CC4A3E,var(--red));box-shadow:inset 0 1px 0 rgba(255,255,255,.4),0 3px 10px rgba(179,53,42,.28)}
+    .pv-bar .btn{padding:0}
+    :is(button,.drop):focus-visible{outline-offset:2px} #tabs button:focus-visible{outline-offset:-3px}
+    /* fields */
+    :is(input:not([type=checkbox],[type=range],[type=color]),select,textarea){border-radius:12px;border-color:rgba(22,35,46,.2);background-color:rgba(255,255,255,.72)} :is(input,select,textarea):focus{background-color:#fff}
+    .boxes td :is(input,select){border-radius:10px;border-color:transparent;background-color:transparent} .hang-head input.name,.hsec-name,.amp-col input:not([type=color]){border-color:transparent;background-color:transparent}
+    :is(.boxes td :is(input,select),.hang-head input.name,.hsec-name,.amp-col input:not([type=color])):is(:hover,:focus){border-color:rgba(22,35,46,.2);background-color:#fff}
+    .boxes td.cell-sel :is(input,select){background-color:transparent !important}
+    input[type=checkbox]{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;vertical-align:-4px;margin:0 3px 0 0;border-radius:7px;background:rgba(255,255,255,.8) center/13px no-repeat;box-shadow:inset 0 0 0 1.5px rgba(22,35,46,.42);cursor:pointer}
+    input[type=checkbox]:checked{background-color:var(--ink);background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2 6.4 4.8 9 10 3.2' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");box-shadow:inset 0 1px 0 rgba(255,255,255,.3)}
+    input[type=checkbox]:focus-visible{outline:3px solid var(--signal);outline-offset:2px}
+    .todo-it{border-radius:999px;border-color:transparent;background:linear-gradient(180deg,#FFF8DF,#FFEDB0);box-shadow:inset 0 1px 0 #fff,0 0 0 1px rgba(217,169,15,.42)} .todo-go{border-radius:999px;padding-left:14px} 
+    /* things that float over the page */
+    :is(#tapePop,#ampColPop,dialog,#cellBar){background:var(--glass-pop);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:0;border-radius:24px;box-shadow:var(--edge),0 18px 50px rgba(22,35,46,.26)}
+    dialog{border-radius:30px;padding:26px 28px} dialog::backdrop{background:rgba(22,35,46,.3);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px)}
+    #cellBar{border-radius:999px;padding:9px 10px 9px 20px;box-shadow:var(--edge),0 0 0 2px var(--signal-deep),0 10px 30px rgba(22,35,46,.22)}
+    #toast{border-radius:999px;padding:12px 22px;background:var(--glass-dark);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 10px 28px rgba(22,35,46,.28)}
+    .mode{border-radius:18px;border-color:transparent;background:rgba(255,255,255,.6);box-shadow:var(--edge)} .mode:hover{background:#FFF5D1;border-color:transparent}
+    .sheet-picks label{border-radius:14px;border-color:transparent;background:rgba(255,255,255,.7);box-shadow:var(--edge)} .hang-ghost{border-radius:16px}
+    #fileOver{inset:var(--m);border-width:3px;border-style:dashed;border-radius:30px;background:rgba(245,196,49,.72);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px)}
+    /* start page and stage view share one yellow light, so one grows out of the other */
+    #start,#loader{background:radial-gradient(60vw 70vh at 78vw 12vh,rgba(255,240,178,.75),transparent) no-repeat 0 0/100vw 100vh,radial-gradient(50vw 60vh at 40vw 100vh,rgba(255,226,120,.6),transparent) no-repeat 0 0/100vw 100vh,var(--signal)}
+    .st-rig{background:none}
+    .st-main{margin:var(--m);width:calc(100% - var(--m)*2);border-radius:34px;background:linear-gradient(150deg,rgba(255,255,255,.9),rgba(255,255,255,.7));-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:inset 0 1px 0 #fff,inset 0 0 0 1px rgba(255,255,255,.6),0 14px 44px rgba(130,95,0,.2)}
+    .drop{border:1.5px dashed rgba(22,35,46,.5);border-radius:26px;background:rgba(255,255,255,.6)} .drop:hover{background:rgba(255,255,255,.92)}
+    #recent ul{border:0;border-radius:20px;overflow:hidden;background:rgba(255,255,255,.55);box-shadow:var(--edge)} #recent li:last-child{border-bottom:0} .rec-open{padding-left:18px} .rec-x{border-radius:50%;margin-right:6px}
+    .ld-deck{left:var(--m);right:var(--m);bottom:var(--m);border-radius:26px;overflow:hidden;background:linear-gradient(180deg,#2C3E4D,var(--ink) 70%);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
   }
-  @media screen and (max-width:1020px){
+  @media (prefers-reduced-transparency:reduce),(prefers-contrast:more){ :root{--glass:#fff;--glass-pop:#fff;--glass-dark:var(--ink);--glass-btn:#fff;--blur:none} body::before{display:none !important} }
+
+  @media screen and (max-width:960px){   /* no room for a sidebar: tabs across the top, their pages in a strip below */
+    :root{--m:8px} header.app{position:static;gap:16px} html{scroll-padding-top:12px} #app::after{content:none}
+    #app{display:block}
+    nav.tabs{position:static;height:auto;margin:var(--m) var(--m) 0;border-radius:999px;flex-direction:row;padding:4px;overflow-x:auto;overflow-y:hidden;gap:2px;scrollbar-width:none} nav.tabs::-webkit-scrollbar{display:none}
+    .tw-btn,#btnSide{display:none}
+    .tb > [data-tab]{color:var(--steel);border-radius:999px;padding:0 14px;min-height:44px;font-size:15px;white-space:nowrap} .tb > [data-tab] svg{display:none}
+    .tb > .active{color:var(--ink);font-weight:700}
+    #tabs .tb > [data-tab]:is(:hover,[aria-current])::before{background:none;box-shadow:none} #tabs .tb > [data-tab].active::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:#fff;box-shadow:0 0 0 1px rgba(22,35,46,.06),0 2px 6px rgba(22,35,46,.16)}
+    #tabs .subs{display:none}
+    #subStrip:not([hidden]){display:flex}
+  }
+  @media screen and (max-width:1240px){
+    #ampList,#cablesPerHang,#inventory{overflow-x:auto}
     .hang-open{display:flex;flex-wrap:wrap;gap:2px 16px} .hang-open .fname{flex:1 1 40%} .hang-open .fc:empty{display:none}
     .hang-body{grid-template-columns:minmax(0,1fr)} .hang-body > div:first-child{overflow-x:auto} .hang-draw svg{max-height:420px}
   }
   @media screen and (max-width:760px){
     header.app{padding:0 14px}
-    nav.tabs{order:3;width:calc(100% + 28px);margin:0 -14px;padding:0 6px}
-    nav.tabs button{padding:11px 10px}
+    header.app{flex-wrap:wrap;gap:0;padding-top:8px;padding-bottom:8px} body::before{opacity:.65}
     header.app .brand{flex:1 1 100%;grid-template-columns:auto minmax(0,1fr) auto} header.app .brand [data-logo] > svg:first-child{height:44px} #hdShow{font-size:28px}
-    .head-actions{gap:8px;width:100%;padding:2px 0 4px} .head-actions .btn.small{flex:1;padding:8px 6px}
+    header.app .spacer{display:none} .head-actions{gap:8px;width:100%;padding:2px 0 4px} .head-actions .btn.small{flex:1;padding:8px 6px}
     #start:not([hidden]){grid-template-columns:minmax(0,1fr)}
     .st-main{padding:26px 20px 40px;justify-self:stretch;justify-content:flex-start}
     .st-brand{margin-bottom:28px} .st-brand > svg:first-child{height:46px} .st-brand .wordmark{height:21px}
@@ -478,7 +605,7 @@
     .st-lead{font-size:16.5px;margin-bottom:22px} .drop{padding:24px 16px} .st-alt .btn{flex:1 1 100%}
     #todo{padding:0 12px}
     .hang-open .fname{flex:1 1 60%}
-    .hang-open .floc{margin-left:auto}
+    .hang-open .floc{margin-left:auto} .hang.folded .wn-line{padding-left:0}
     .toolbar .btn{padding:8px 12px} #cablesPerHang td,.inv td:first-child{white-space:nowrap} .inv td:last-child,.inv th:last-child{min-width:200px} .opt{display:block;margin:8px 0 0}
     main{padding:16px 12px 32px}
     .hang-body,.report .r-hang-grid{grid-template-columns:1fr}
@@ -486,9 +613,6 @@
     .report{padding:20px}
     .report .r-specs{grid-template-columns:1fr 1fr}
     .labels.size-quarter,.labels.size-sixth{grid-template-columns:1fr}
-    /* phone: the tab bar scrolls sideways; fade its right edge so the other tabs are clearly there */
-    nav.tabs{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent);scrollbar-width:none}
-    nav.tabs::-webkit-scrollbar{display:none}
     /* wide tables scroll inside their own box instead of pushing the page sideways */
     .panel table:not(.boxes),.report table{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
     .report{overflow-x:auto} .report svg{max-width:100%;height:auto}
@@ -518,7 +642,7 @@
     .report table td,.report table th{padding-top:4.5px;padding-bottom:4.5px} .report h3{margin-top:18px;break-after:avoid} .report tr{break-inside:avoid}
     body{background:#fff}
     header.app,.no-print,section.tab:not(.active){display:none !important}
-    main{padding:0;max-width:none}
+    main{padding:0;max-width:none} #app{display:block;}
     .report{border:0;padding:0}
     .panel{border:0;padding:0}
     /* each sheet is one page, a little shorter than A4's printable area so browser headers/footers
@@ -568,13 +692,6 @@
 </div>
 <header class="app">
   <div class="brand"><span data-logo></span><button type="button" id="hdShow" data-gotab="import"></button><button type="button" class="btn small ghost" id="btnStage" title="See the whole PA on the stage again">Stage view</button></div>
-  <nav class="tabs" id="tabs" aria-label="Steps">
-    <button data-tab="import" class="active">Show &amp; inventory</button>
-    <button data-tab="hangs">Hangs &amp; angles</button>
-    <button data-tab="amps">Amplifiers</button>
-    <button data-tab="dolly">Labels &amp; stickers</button>
-    <button data-tab="report">Printout</button>
-  </nav>
   <div class="spacer"></div>
   <div class="head-actions">
     <button class="btn small ghost" id="btnSaveJson" title="Your show is kept in this browser as you work. Save it to a file to keep a copy or open it on another computer.">Save<span> show</span></button>
@@ -586,6 +703,17 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cellBar" class="no-print" hidden role="status"><span></span><button class="btn small" id="cellClear" type="button">Clear</button></div>
+<div id="app">
+<nav class="tabs no-print" id="tabs" aria-label="Pages">
+  <div class="tb"><button data-tab="import" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="m4 8.5 8 4.5 8-4.5M12 13v7"/></svg><span class="tl">Show &amp; inventory</span></button></div>
+  <div class="tb"><button data-tab="hangs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 3h8.4M10 7.2h8M9.4 11.6l7.8 1M7.6 15.8l7.2 2.8M4.6 19.4l5.2 1.8" stroke-width="2.7"/></svg><span class="tl">Hangs &amp; angles</span></button><button type="button" class="tw-btn" data-subtog="hangs" aria-expanded="false" aria-label="Pages in Hangs &amp; angles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+  <div class="tb"><button data-tab="amps"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="6.5" rx="1.8"/><rect x="3.5" y="13" width="17" height="6.5" rx="1.8"/><path d="M7 7.75h.01M7 16.25h.01M11 7.75h6M11 16.25h6"/></svg><span class="tl">Amplifiers</span></button><button type="button" class="tw-btn" data-subtog="amps" aria-expanded="false" aria-label="Pages in Amplifiers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+  <div class="tb"><button data-tab="dolly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 3.5H19a1.5 1.5 0 0 1 1.5 1.5v6.4L12 19.9a1.8 1.8 0 0 1-2.5 0l-5.4-5.4a1.8 1.8 0 0 1 0-2.5z"/><path d="M16.2 7.8h.01"/></svg><span class="tl">Labels &amp; stickers</span></button><button type="button" class="tw-btn" data-subtog="dolly" aria-expanded="false" aria-label="Pages in Labels &amp; stickers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+  <div class="tb"><button data-tab="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3.8h10V9"/><rect x="3.5" y="9" width="17" height="7.5" rx="2"/><path d="M7 14h10v6.2H7z"/></svg><span class="tl">Printout</span></button><button type="button" class="tw-btn" data-subtog="report" aria-expanded="false" aria-label="Pages in Printout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+  <button type="button" id="btnSide" class="btn-side" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/></svg><span class="tl">Close sidebar</span></button>
+</nav>
+<div class="col">
+<nav id="subStrip" class="subs no-print" aria-label="Pages in this tab" hidden></nav>
 <div id="todo" class="no-print" hidden><span class="todo-h">Still to do</span><span id="todoItems"></span></div>
 <div id="tapePop" class="no-print" hidden role="dialog" aria-label="Location ID">
   <div style="font-weight:700;margin-bottom:2px" id="tapeTitle">Location ID</div>
@@ -607,6 +735,7 @@
       <label class="f">Prepped by<input id="pBy" size="16"></label>
       <label class="f" style="flex:1;min-width:220px">Notes<input id="pNotes"></label>
     </div>
+    <div class="wn-line" id="nameWarn"></div>
     <p class="small muted" id="showInfo"></p>
     <div id="importMsg"></div>
   </div>
@@ -628,28 +757,26 @@
 
 <!-- =============== TAB 2: HANGS =============== -->
 <section class="tab" id="tab-hangs">
-  <div class="toolbar no-print">
+  <div class="toolbar no-print" data-sub="all">
     <button class="btn primary" id="btnAddHang">Add hang</button>
     <button class="btn" id="btnNewSec" title="Add a section to sort hangs into. Sections only change how this tab looks.">New section</button>
     <button class="btn" id="btnFold"></button>
     <span class="small" id="hiddenInfo"></span>
     <input id="hangFind" list="hangNames" placeholder="Find a hang…" aria-label="Find a hang" autocomplete="off" spellcheck="false"><datalist id="hangNames"></datalist>
   </div>
-  <p class="hint no-print" id="hangHint">Box 1 is the top box. Each angle is the splay to the box above. Amp IPs in <i>grey italics</i> are automatic: type a number to set your own. To edit several boxes at once, drag across their cells or Shift+click.</p>
-  <div class="grid-hangs" id="hangs"></div>
-  <div class="panel no-print" id="specsPanel">
-    <details id="specsBox">
-      <summary><b>Box sizes &amp; weights</b> for the drawings and centre of gravity</summary>
-      <p class="small muted">These are approximate built-in values. Check them against the current L-Acoustics spec sheets and correct them here. Models marked ? have no built-in value and use a placeholder. The centre of gravity covers the boxes only, not the fly bar, motors or cable.</p>
+  <p class="hint no-print" id="hangHint" data-sub="all one">Box 1 is the top box. Each angle is the splay to the box above. Amp IPs in <i>grey italics</i> are automatic: type a number to set your own. To edit several boxes at once, drag across their cells or Shift+click.</p>
+  <div class="grid-hangs" id="hangs" data-sub="all one"></div>
+  <div class="panel no-print" id="specsPanel" data-sub="specs">
+      <h2>Box sizes &amp; weights</h2>
+      <p class="small muted">Used for the drawings and the centre of gravity. These are approximate built-in values. Check them against the current L-Acoustics spec sheets and correct them here. Models marked ? have no built-in value and use a placeholder. The centre of gravity covers the boxes only, not the fly bar, motors or cable.</p>
       <div id="specs"></div>
-    </details>
   </div>
 </section>
 
 <!-- =============== TAB 3: REPORT =============== -->
 <section class="tab" id="tab-report">
   <div class="out-cards no-print">
-      <div class="out-card"><b>Prep sheet (PDF)</b><span class="small muted">For the warehouse and the crew chief: inventory, amps and every hang. This is the page below.</span>
+      <div class="out-card" data-sub="prep"><b>Prep sheet (PDF)</b><span class="small muted">For the warehouse and the crew chief: inventory, amps and every hang.</span>
         <div class="row inc-row"><span class="small muted">Include</span>
           <label><input type="checkbox" id="rIncDiagram" checked> Side-view diagrams</label>
           <label><input type="checkbox" id="rIncDolly" checked> Dolly plan</label>
@@ -657,7 +784,7 @@
           <label><input type="checkbox" id="rIncSubs" checked> Sub placement</label>
         </div>
         <div class="row" style="margin-top:auto"><button class="btn primary printBtn" data-print="report">Print / Save as PDF</button></div></div>
-      <div class="out-card"><b>Hang sheet (Excel)</b><span class="small muted">For the riggers: one block per hang, plus the sub placement. Opens in Excel and Google Sheets.</span>
+      <div class="out-card" data-sub="xls"><b>Hang sheet (Excel)</b><span class="small muted">For the riggers: one block per hang, plus the sub placement. Opens in Excel and Google Sheets.</span>
         <div class="row" style="align-items:flex-end">
           <label class="f">Hangs<button class="btn" id="btnSheetPick" type="button" title="Choose which hangs go on the hang sheet"><b id="sheetPickCount"></b> ▾</button></label>
           <label class="f">Size<select id="sheetSize"><option value="compact">Compact: several hangs per page</option><option value="large">Large: one hang per page, to fold</option></select></label>
@@ -672,14 +799,12 @@
     <div class="sheet-picks" id="sheetPicks"></div>
     <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn primary" type="button" id="sheetDone">Done</button></div>
   </dialog>
-  <div class="report" id="report"></div>
+  <div data-sub="prep"><div class="pv-bar no-print" id="reportPv"></div>
+  <div class="pv"><div class="report" id="report"></div></div></div>
 </section>
 
 <!-- =============== TAB 4: DOLLY LABELS =============== -->
 <section class="tab" id="tab-dolly">
-  <div class="seg no-print" role="group" aria-label="Show">
-    <button type="button" data-lab="dolly" aria-pressed="true">Dolly labels</button><button type="button" data-lab="stk" aria-pressed="false">Amp stickers</button>
-  </div>
   <div class="lab-dolly">
   <div class="panel no-print">
     <h2>Boxes per dolly</h2>
@@ -706,11 +831,12 @@
       <button class="btn primary printBtn" data-print="labels">Print labels</button>
     </div>
   </div>
-  <div class="labels size-quarter" id="labels"></div>
+  <div class="pv-bar no-print" id="labelsPv"></div>
+  <div class="pv"><div class="labels size-quarter" id="labels"></div></div>
   </div>
   <div class="lab-stk">
   <div class="panel" id="stickerPanel">
-    <p class="no-print" style="margin:0 0 14px">One strip per rack, <b id="stkRackTxt">3</b> amps each (<button type="button" class="lnk" data-gotab="amps">change on the Amplifiers tab</button>). Stick it on the rack door beside the amps.
+    <p class="no-print" style="margin:0 0 14px">One strip per rack, <b id="stkRackTxt">3</b> amps each (<button type="button" class="lnk" data-gotab="amps:need">change on the Amplifiers tab</button>). Stick it on the rack door beside the amps.
       <label class="opt"><input type="checkbox" id="stkAB" checked> Show outputs (CA-COM, NL4 A and B)</label></p>
     <div class="out-cards no-print">
       <div class="out-card"><b>Print on paper or sticker sheets</b><span class="small muted">Each full strip is 250 mm long. Print at 100% scale, not “fit to page”.</span>
@@ -756,11 +882,11 @@
 </section>
 <!-- =============== TAB 5: AMPLIFIERS =============== -->
 <section class="tab" id="tab-amps">
-  <div class="panel">
+  <div class="panel" data-sub="need">
     <h2>Amplifiers needed</h2>
     <div id="ampTotals"></div>
   </div>
-  <div class="panel">
+  <div class="panel" data-sub="list">
     <h2>Amplifier list</h2>
     <div class="row no-print">
       <label class="f">Network<input id="ampNet" value="192.168.1" style="width:120px" inputmode="decimal" title="The first three parts of every amp’s IP"></label>
@@ -781,12 +907,14 @@
     <div id="ampList"></div>
   </div>
 
-  <div class="panel">
+  <div class="panel" data-sub="need">
     <h2>Amps &amp; cables per hang</h2>
     <div id="cablesPerHang"></div>
   </div>
 </section>
 </main>
+</div>
+</div>
 <dialog id="saveDlg" class="no-print" aria-labelledby="saveTitle"><form method="dialog">
   <h3 id="saveTitle" style="margin:0 0 10px">Save show as</h3>
   <label class="f" style="display:block">File name
@@ -1300,7 +1428,7 @@ async function readShow(file){
 const atStart=()=>!state.hangs.length && !state.begun;
 function say(kind,html){
   startMsg.innerHTML=importMsg.innerHTML='';
-  if(html) (atStart()?startMsg:importMsg).innerHTML=`<div class="msg ${kind}" role="${kind==='err'?'alert':'status'}">${html}</div>`;
+  if(html) (atStart()?startMsg:importMsg).innerHTML=`<div class="msg ${kind}" role="${kind==='err'?'alert':'status'}">${html}${kind?' <button type="button" class="ign" data-ignmsg aria-label="Ignore this message">Ignore</button>':''}</div>`;
 }
 async function openFile(file){
   if(!file || openFile.busy) return; openFile.busy=true;
@@ -1337,7 +1465,7 @@ const loader={
   on:false, ready:null, enter:null, hangs:null,
   calm:()=>matchMedia('(prefers-reduced-motion:reduce)').matches,
   wait:ms=>document.hidden ? Promise.resolve() : new Promise(res=>setTimeout(res,ms)),
-  hold(v){ [start,todo,...document.querySelectorAll('header.app,main')].forEach(e=>e.inert=v); },
+  hold(v){ [start,todo,subStrip,...document.querySelectorAll('header.app,main,#tabs')].forEach(e=>e.inert=v); },
   page:(n,of)=>{ if(!loader.on) return; ldStep.textContent=`Reading page ${n} of ${of}`; ldBar.style.transform=`scaleX(${n/of})`; },
   open(name){
     if(this.on) return this.ready;
@@ -1375,15 +1503,16 @@ const loader={
     const m=document.querySelector('main'); m.tabIndex=-1;
     await this.leave(m);   // the keyboard carries on from the project
   },
-  // the bottom of the deck is the same colour and height as the top bar, so it can land as the top bar and come back down from it
-  up(){ return `translateY(${-(innerHeight-document.querySelector('header.app').getBoundingClientRect().height)}px)`; },
+  // the foot of the deck closes in to the exact shape of the top bar, so it can land as the bar and open out from it again
+  toBar(el){ const b=document.querySelector('header.app').getBoundingClientRect(), d=document.querySelector('.ld-deck'), foot=innerHeight-d.offsetTop-d.offsetHeight;
+    el.style.transform=`translateY(${b.bottom-innerHeight+foot}px)`; el.style.clipPath=`inset(${innerHeight-foot-b.height}px ${innerWidth-b.right}px ${foot}px ${b.left}px round 26px)`; },
   async leave(focus){
     const el=document.getElementById('loader');
     await new Promise(res=>this.enter=res);   // look for as long as you like
     this.enter=this.hangs=null; this.hold(false); focus.focus({preventScroll:true});
     if(this.calm()) return;
-    document.body.classList.add('revealing'); el.style.clipPath='none'; el.classList.add('lift');
-    el.style.transform=this.up(); el.style.opacity=0;
+    document.body.classList.add('revealing'); el.style.clipPath='inset(0 round 0px)'; el.classList.remove('lower'); el.classList.add('lift');
+    el.getBoundingClientRect(); this.toBar(el); el.style.opacity=0;
     await this.wait(1170);
   },
   async again(){   // "Stage view": the same picture of the show as it is now, let down from the top bar
@@ -1392,9 +1521,9 @@ const loader={
       const el=document.getElementById('loader'), y=scrollY; window.scrollTo(0,0);
       this.on=true; this.hold(true);
       ldName.textContent=state.project.name||'Untitled show'; ldStep.textContent=''; ldBar.style.opacity=0;
-      el.className='no-print lift'; el.style.cssText='transition:none;clip-path:none'; el.hidden=false; el.style.transform=this.up();
+      el.className='no-print lift'; el.style.cssText='transition:none'; el.hidden=false; this.toBar(el);
       ldRigs.classList.add('still'); ldRigs.innerHTML=loaderRigs(this.hangs=shown());
-      el.getBoundingClientRect(); el.className='no-print lower'; el.style.transition=''; el.style.transform='none';
+      el.getBoundingClientRect(); el.className='no-print lower'; el.style.transition=''; el.style.transform='none'; el.style.clipPath='inset(0 round 0px)';
       ldGo.textContent='Back to the show'; ldGo.hidden=false; ldGo.focus({preventScroll:true});
       await this.leave(btnStage);
       window.scrollTo(0,y);
@@ -1412,7 +1541,7 @@ document.addEventListener('keydown',e=>{ if(e.key==='Escape' && loader.enter) lo
 window.addEventListener('resize',()=>{ if(loader.enter){ ldRigs.classList.add('still'); ldRigs.innerHTML=loaderRigs(loader.hangs); } });   // lay the hangs out again, without replaying the fly-in
 // the hangs side by side at one scale: flown ones on their chains, ground stacks on the deck, each with its name on a tag
 function loaderRigs(hangs){
-  const W=innerWidth, H=innerHeight, deck=document.querySelector('.ld-deck').offsetHeight, floor=H-deck, small=W<760||H<520;
+  const W=innerWidth, H=innerHeight, floor=document.querySelector('.ld-deck').offsetTop, small=W<760||H<520;
   const gap=small?18:34, side=small?16:48, top=small?34:52, tagH=small?30:36, fs=small?18:23, f=v=>v.toFixed(1);
   const ctx=document.createElement('canvas').getContext('2d'); ctx.font=`700 ${fs}px "Big Shoulders Display", "Big Shoulders", sans-serif`;
   const all=hangs.filter(h=>h.boxes.length).map(h=>{
@@ -1480,7 +1609,7 @@ function stash(suffix=''){
   }
 }
 async function putAway(suffix){ return stash(suffix) || sure('This browser has no room to keep the show you have open. Save it to a file first if you might want it back.','Carry on without it'); }
-function freshState(){ const logo=state.logo; state=blankState(); if(logo) state.logo=logo; rawText=''; renderRaw(); }
+function freshState(){ const logo=state.logo; state=blankState(); if(logo) state.logo=logo; rawText=''; renderRaw(); sub.hangs='all'; }
 function openRecent(id){
   const x=recents().find(r=>r.id===id); if(!x) return;
   setRecents(recents().filter(r=>r.id!==id)); loadProject(x.data,x.name);
@@ -1730,11 +1859,11 @@ function renderAmps(){
   const models=[...new Set(shown().flatMap(h=>h.boxes.map(b=>b.model)))];
   const tot=document.getElementById('ampTotals');
   if(!models.length){ tot.innerHTML='<p class="muted">No boxes yet. Amps are counted from the amp IPs on the Hangs &amp; angles tab.</p>'; ampList.innerHTML=''; return; }
-  const unk=new Set(plan.missing.map(m=>driveOf(m).amp));   // amp models still missing some boxes
+  const unk=new Set(warnings().filter(w=>w.type==='noip'&&!isIgnored(w)).flatMap(w=>w.models).map(m=>driveOf(m).amp));   // amp models still missing some boxes
   const amps=[...new Set([...Object.keys(plan.total),...unk])]; amps.forEach(a=>{ if(plan.total[a]==null) plan.total[a]=0; });
   // racks: the same amps-per-rack as the amp stickers, so the count matches the sticker strips
   const perRack=Math.max(1,parseInt((state.stickers||{}).rack)||3), nAmps=ampAssign().list.filter(a=>a.ip!=null).length, nRacks=Math.ceil(nAmps/perRack);
-  tot.innerHTML=`<div class="figs">${amps.map(a=>`<div class="fig"><b>${plan.total[a]}${unk.has(a)?'<span class="kpi-unk" title="Some boxes have no amp IP yet"> + ?</span>':''}</b><span>${esc(a)}${plan.spares[a]?`, ${plural(plan.spares[a],'spare','spares')} included`:''}</span></div>`).join('')}${nAmps?`<div class="fig"><b>${nRacks}</b><span>${nRacks===1?'rack':'racks'} <label class="rack-per">at <input type="number" id="ampRackPer" min="1" max="12" value="${perRack}"> amps each</label>${nAmps%perRack?`, last one holds ${nAmps%perRack}`:''}</span></div>`:''}</div>`;
+  tot.innerHTML=!amps.length?'<p class="muted">No boxes have an amp.</p>':`<div class="figs">${amps.map(a=>`<div class="fig"><b>${plan.total[a]}${unk.has(a)?'<span class="kpi-unk" title="Some boxes have no amp IP yet"> + ?</span>':''}</b><span>${esc(a)}${plan.spares[a]?`, ${plural(plan.spares[a],'spare','spares')} included`:''}</span></div>`).join('')}${nAmps?`<div class="fig"><b>${nRacks}</b><span>${nRacks===1?'rack':'racks'} <label class="rack-per">at <input type="number" id="ampRackPer" min="1" max="12" value="${perRack}"> amps each</label>${nAmps%perRack?`, last one holds ${nAmps%perRack}`:''}</span></div>`:''}</div>`;
   const A=ampAssign();
   ampNet.value=ampNet(); document.querySelectorAll('.ampFirst').forEach(el=>el.value=ampFirst(el.dataset.side));
   spareModel.innerHTML=AMP_MODELS.map(m=>`<option ${m===(A.list.find(a=>!a.spare)||{amp:'LA12X'}).amp?'selected':''}>${m}</option>`).join('');
@@ -1743,18 +1872,18 @@ function renderAmps(){
   const ipTxt=ip=>`<span class="ip"><span class="muted">${esc(ampNet())}.</span><b>${ip}</b></span>`;
   const colour=(ip,cur,def,custom)=>`<span class="amp-col"><input type="color" data-ac="${ip}" value="${cur.c}" aria-label="Colour of amp ${ip}"><input data-acn="${ip}" data-defname="${esc(def)}" value="${esc(cur.name)}" aria-label="Colour name on the sticker for amp ${ip}">${custom?`<button class="btn small" data-acr="${ip}" title="Back to the cable colour (${esc(def)})">↺</button>`:''}</span>`;
   const lines=(l,f)=>l.map(x=>`<div class="ln">${f(x)}</div>`).join('');
-  ampList.innerHTML = A.list.length ? (A.short?`<div class="msg err" style="margin:0 0 12px"><b>Not enough addresses:</b> ${plural(A.short,'amp needs','amps need')} a number above 254. Lower a start number or use fewer amps.</div>`:'')+'<table class="amps"><thead><tr><th>Amp IP</th><th>Model</th><th>Sticker colour</th><th>Cable</th><th>Output</th><th>Boxes</th><th class="num">Links</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
+  const WS=warnings(), wOf=(k,a)=>WS.find(w=>w.type===k&&(!a||w.a===a||(w.a&&(a.spare?w.a.spareKey===a.spareKey:!w.a.spare&&ampKey(w.a)===ampKey(a))))), shortW=wOf('short');
+  ampList.innerHTML = A.list.length ? (shortW&&!isIgnored(shortW)?`<div class="msg err" style="margin:0 0 12px"><b>Not enough addresses:</b> ${plural(A.short,'amp needs','amps need')} a number above 254. Lower a start number or use fewer amps. ${ignBtn(shortW,'not enough addresses')}</div>`:'')+'<table class="amps"><thead><tr><th>Amp IP</th><th>Model</th><th>Sticker colour</th><th>Cable</th><th>Output</th><th>Boxes</th><th class="num">Links</th><th class="num">Load</th><th></th></tr></thead><tbody>'+
     A.list.map(a=>{
       if(a.spare){
         const ov=ampColourOverride(a.ip);
-        return `<tr class="spare-row"><td><span class="ip"><span class="muted">${esc(ampNet())}.</span><input type="number" min="1" max="254" class="ampip${a.auto?' auto':''}" data-spip="${esc(a.spareKey)}" value="${a.ip==null?'':a.ip}" aria-label="Spare amp number" title="${a.auto?'Next free number: type one to slot this spare in there':'Typed by you: clear to go back to the next free number'}"></span>${a.clash?'<div class="small" style="color:var(--red)">That number is taken</div>':''}</td>
+        return `<tr class="spare-row"><td><span class="ip"><span class="muted">${esc(ampNet())}.</span><input type="number" min="1" max="254" class="ampip${a.auto?' auto':''}" data-spip="${esc(a.spareKey)}" value="${a.ip==null?'':a.ip}" aria-label="Spare amp number" title="${a.auto?'Next free number: type one to slot this spare in there':'Typed by you: clear to go back to the next free number'}"></span>${a.clash?`<div class="small">${warnHtml(wOf('clash',a),'That number is taken')}</div>`:''}</td>
           <td>${esc(a.amp)}</td><td>${a.ip==null?'':colour(a.ip,ov||{c:'#5E6E7B',name:'Spare'},'Spare',ov)}</td><td class="muted">Spare</td><td></td><td></td><td></td><td></td>
           <td class="num"><button class="btn small quiet" data-sprm="${esc(a.spareKey)}" title="Remove this spare" aria-label="Remove this spare">×</button></td></tr>`;
       }
       const l=runs.get(a.ip)||[], ov=ampColourOverride(a.ip), first=l[0]?cableColour(l[0].cable):cableColour(1);
-      const ports=ampOutputs(a).map(o=>o.port);
-      const warn=[a.over?`Over capacity: ${a.per} max`:'', a.mixed?'Mixed models':'', ports.includes('CA-COM')&&ports.length>1?'CA-COM and NL4 mixed':''].filter(Boolean).map(w=>`<b class="sum-warn">${w}</b>`).join('<br>');
-      if(a.ip==null) return `<tr><td class="sum-warn">No IP</td><td>${esc(a.amp)}</td><td></td><td colspan="4">${[...new Set(a.boxes.map(x=>x.h.name))].map(esc).join(', ')}, ${a.models.map(esc).join(' + ')}</td><td class="num">${a.boxes.length}</td><td>${warn}</td></tr>`;
+      const warn=[warnHtml(wOf('over',a),`Over capacity: ${a.per} max`), warnHtml(wOf('mixed',a),'Mixed models'), warnHtml(wOf('ports',a),'CA-COM and NL4 mixed'), a.ip==null?warnHtml(shortW,'No number left'):''].filter(Boolean).join('<br>');
+      if(a.ip==null) return `<tr><td>No IP</td><td>${esc(a.amp)}</td><td></td><td colspan="4">${[...new Set(a.boxes.map(x=>x.h.name))].map(esc).join(', ')}, ${a.models.map(esc).join(' + ')}</td><td class="num">${a.boxes.length}</td><td>${warn}</td></tr>`;
       return `<tr><td>${ipTxt(a.ip)}</td><td>${esc(a.amp)}</td><td>${colour(a.ip,ov||first,first.name,ov)}</td><td>${lines(l,x=>`<span style="${tapeVars(x.h)}"><span class="dot"></span> ${esc(x.h.name)}-${x.cable}</span>`)}</td><td>${lines(l,x=>x.port==='CA-COM'?'CA-COM':'NL4 '+x.port)}</td><td>${lines(l,x=>`${esc([...new Set(x.pos.map(p=>x.h.boxes[p-1].model))].join(' + '))} <span class="muted">${ranges(x.pos)}</span>`)}</td><td class="num">${lines(l,x=>x.links||'–')}</td><td class="num">${a.boxes.length}${a.per?'<span class="muted"> of '+a.per+'</span>':''}</td><td>${warn}</td></tr>`;
     }).join('')+'</tbody></table>' : '<p class="muted">No boxes have an amp IP yet. Type them in the Amp IP column on the Hangs &amp; angles tab.</p>';
 }
@@ -1821,11 +1950,11 @@ const linksText = l => Object.entries(l).map(([m,n])=>`${n}× ${esc(m)}`).join('
 function renderCables(){   // amps, loom cables and links for each hang, in one table
   const el=document.getElementById('cablesPerHang'), {rows,tot}=cablePlan();
   if(!rows.length){ el.innerHTML='<p class="muted">No hangs yet.</p>'; return; }
-  const by=new Map(ampPlan().byHang.map(x=>[x.h,x])), shared=ampAssign().list.filter(a=>!a.spare && new Set(a.boxes.map(x=>x.h)).size>1).length;
+  const WS=warnings(), by=new Map(ampPlan().byHang.map(x=>[x.h,x])), shared=ampAssign().list.filter(a=>!a.spare && new Set(a.boxes.map(x=>x.h)).size>1).length;
   const links=(n,l)=>n?(Object.keys(l).length>1?linksText(l):`${n}× ${esc(Object.keys(l)[0])}`):'–';
   el.innerHTML='<table><thead><tr><th>Hang</th><th>Boxes</th><th>Amps</th><th class="num">Loom cables</th><th>Links between boxes</th></tr></thead><tbody>'+
     rows.map(r=>{ const b=by.get(r.h); return `<tr style="${tapeVars(r.h)}"><td><span class="dot"></span> <b>${esc(r.h.name)}</b></td><td>${b.items.map(i=>i.q+'× '+esc(i.m)).join(', ')}</td>
-      <td>${[...[...b.amps].map(([amp,ips])=>`${ips.size}× ${esc(amp)}`),...(r.unassigned?[`<b class="sum-warn">${plural(r.unassigned,'box needs','boxes need')} an amp IP</b>`]:[])].join(', ')}</td><td class="num">${r.loom||'–'}</td><td>${links(r.linkTotal,r.links)}</td></tr>`; }).join('')+
+      <td>${[...[...b.amps].map(([amp,ips])=>`${ips.size}× ${esc(amp)}`),...(r.unassigned?[warnHtml(WS.find(w=>w.type==='noip'&&w.h===r.h),`${plural(r.unassigned,'box needs','boxes need')} an amp IP`,`<span class="muted">${plural(r.unassigned,'box','boxes')} without an amp</span>`)]:[])].join(', ')}</td><td class="num">${r.loom||'–'}</td><td>${links(r.linkTotal,r.links)}</td></tr>`; }).join('')+
     `<tr class="tot"><td>Total</td><td></td><td></td><td class="num">${tot.loom}</td><td>${linksText(tot.links)}</td></tr></tbody></table>`+
     `<p class="small muted" style="margin:10px 0 0">One loom cable runs from each amp output to the hang, and each further box on that output needs a link: 3 boxes on one amp is 1 loom cable and 2 links. Spares not included.${shared?` ${plural(shared,'amp feeds','amps feed')} more than one hang and ${shared>1?'are':'is'} counted in each.`:''}</p>`;
 }
@@ -1894,42 +2023,84 @@ function holeList(h){   // [[label, value]]
   return pickPts(h)===2 ? [['Front pickup hole',h.hole||''],['Rear pickup hole',h.holeRear||'']] : [['Pickup hole',h.hole||'']];
 }
 const holeText = h => pickPts(h)===2 ? ((h.hole||h.holeRear) ? `Front ${h.hole||'—'} · Rear ${h.holeRear||'—'}` : '') : (h.hole||'');
-function renderAll(){ state.hangs.forEach(h=>{ fixHoles(h); rigFix(h); h.boxes.forEach(b=>{ if(b.ch!=null && !chLab(b.ch)) delete b.ch; }); }); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); renderTodo(); renderStart(); }
-// "Still to do": what needs the user, each item linking to the spot that fixes it, plus a count on each tab
-function todoList(){
-  const out=[], hs=shown(); if(!hs.length) return out;
-  const plan=ampPlan();
-  if(plan.missingN) out.push({key:'noip',tab:'hangs',go:'#hangs',text:`${plural(plan.missingN,'box has','boxes have')} no amp IP (${plan.missing.map(esc).join(', ')})`});
-  const A=ampAssign(), over=A.list.filter(a=>a.over), mixed=A.list.filter(a=>a.mixed);
-  if(over.length) out.push({key:'over',tab:'amps',go:'#ampList',text:`${plural(over.length,'amp is','amps are')} over capacity`});
-  if(mixed.length) out.push({key:'mixed',tab:'amps',go:'#ampList',text:`${plural(mixed.length,'amp drives','amps drive')} mixed box models`});
-  const noMount=hs.filter(h=>h.mount!=='flown'&&h.mount!=='ground');
-  if(noMount.length) out.push({key:'mount',tab:'hangs',hangs:noMount,text:`${plural(noMount.length,'hang has','hangs have')} no mount set (flown or ground stack)`});
-  const warn=hs.filter(h=>h.warnings);
-  if(warn.length) out.push({key:'warn',tab:'hangs',hangs:warn,dismiss:true,text:`${plural(warn.length,'hang has','hangs have')} a Soundvision mechanical warning to check`});
-  if(!state.project.name) out.push({key:'name',tab:'import',go:'#pName',text:'Give the show a name (it goes on every label and sheet)'});
-  // an item the user has dismissed stays hidden until it changes
-  const seen=state.todoSeen||{};
-  return out.filter(t=>!(t.dismiss && seen[t.key]===t.text));
+function renderAll(){ fixIgnored(); state.hangs.forEach(h=>{ fixHoles(h); rigFix(h); h.boxes.forEach(b=>{ if(b.ch!=null && !chLab(b.ch)) delete b.ch; }); }); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); renderTodo(); renderStart(); }
+// Every warning in the app comes from this one list, so "Ignore" next to it anywhere clears it everywhere.
+// An ignored warning is stored with what it said (sig): if that changes, it comes back by itself.
+function warnings(){
+  const out=[], hs=shown(), A=ampAssign(), add=(type,id,sig,x={})=>out.push(Object.assign({type,key:type+(id===''?'':':'+id),sig:String(sig)},x));
+  for(const h of hs){
+    const no=h.boxes.filter(b=>{ const e=A.byBox.get(b); return !e||e.ip==null; }), models=[...new Set(no.map(b=>b.model))];
+    if(no.length) add('noip',hid(h),no.length+' '+models.join(','),{h,n:no.length,models});
+    if(h.mount!=='flown'&&h.mount!=='ground') add('mount',hid(h),1,{h});
+    if(h.warnings) add('warn',hid(h),h.warnings,{h});
+  }
+  for(const a of A.list){
+    if(a.spare){ if(a.clash) add('clash',a.spareKey,a.ip,{a}); continue; }
+    const k=ampKey(a), ports=ampOutputs(a).map(o=>o.port);
+    if(a.over) add('over',k,a.models+' '+a.boxes.length,{a});
+    if(a.mixed) add('mixed',k,a.models,{a});
+    if(ports.includes('CA-COM')&&ports.length>1) add('ports',k,ports,{a});
+  }
+  if(A.short) add('short','',A.short,{n:A.short});
+  const off=state.hangs.filter(h=>h.hidden); if(off.length) add('hidden','',off.map(hid),{n:off.length});
+  if(hs.length && !state.project.name) add('name','',1);
+  return out;
 }
+const isIgnored = w => !!w && (state.ignored||{})[w.key]===w.sig;
+const ignBtn = (ws,what) => `<button type="button" class="ign" data-ign="${esc(JSON.stringify([].concat(ws).map(w=>[w.key,w.sig])))}" aria-label="Ignore: ${esc(what)}">Ignore</button>`;
+// one warning in place: its text with Ignore beside it, or the quiet version once ignored
+const warnHtml = (w,text,quiet='') => !w ? '' : isIgnored(w) ? quiet : `<span class="wn"><b class="sum-warn">${esc(text)}</b> ${ignBtn(w,text)}</span>`;
+// [text, where it is fixed]; the ones without a place are only shown next to the thing itself
+const WARN_KINDS={
+  noip:[l=>`${plural(l.reduce((a,w)=>a+w.n,0),'box has','boxes have')} no amp IP (${[...new Set(l.flatMap(w=>w.models))].map(esc).join(', ')})`,'hangs'],
+  over:[l=>`${plural(l.length,'amp is','amps are')} over capacity`,'amps:list','#ampList'],
+  mixed:[l=>`${plural(l.length,'amp drives','amps drive')} mixed box models`,'amps:list','#ampList'],
+  mount:[l=>`${plural(l.length,'hang has','hangs have')} no mount set (flown or ground stack)`,'hangs'],
+  warn:[l=>`${plural(l.length,'hang has','hangs have')} a Soundvision mechanical warning to check`,'hangs'],
+  name:[()=>'Give the show a name (it goes on every label and sheet)','import','#pName'],
+  ports:[l=>`${plural(l.length,'amp mixes','amps mix')} CA-COM and NL4`],
+  short:[l=>`${plural(l[0].n,'amp needs','amps need')} a number above 254`],
+  clash:[l=>`${plural(l.length,'spare uses','spares use')} a number that is taken`],
+  hidden:[l=>`${plural(l[0].n,'hidden hang isn’t','hidden hangs aren’t')} counted`]};
+const byKind = l => Object.entries(WARN_KINDS).map(([k,[text,tab,go]])=>{ const ws=l.filter(w=>w.type===k); return ws.length&&{ws,tab,go,text:text(ws),hangs:ws[0].h?ws.map(w=>w.h):null}; }).filter(Boolean);
+// "Still to do": the warnings with a place to fix them, plus a count on each tab. Ignored ones can be listed and brought back
 function renderTodo(){
-  const items=todoList(), el=document.getElementById('todo');
-  el.hidden=!items.length;
-  todoItems.innerHTML=items.map((t,i)=>`<span class="todo-it"><button type="button" class="todo-go" data-todo="${i}">${t.text} <span aria-hidden="true">→</span></button>${t.dismiss?`<button type="button" class="todo-x" data-todox="${i}" title="I’ve checked these: hide this until it changes" aria-label="Hide this">×</button>`:''}</span>`).join('');
-  renderTodo.items=items;
-  const n={}; items.forEach(t=>n[t.tab]=(n[t.tab]||0)+1);
+  const all=warnings(), items=byKind(all.filter(w=>!isIgnored(w))).filter(t=>t.tab), off=byKind(all.filter(isIgnored)), el=document.getElementById('todo');
+  el.hidden=!items.length&&!off.length; el.querySelector('.todo-h').hidden=!items.length;
+  if(!off.length) renderTodo.open=false;
+  todoItems.innerHTML=items.map((t,i)=>`<span class="todo-it"><button type="button" class="todo-go" data-todo="${i}">${t.text} <span aria-hidden="true">→</span></button></span>`).join('')+
+    (off.length?`<button type="button" class="todo-off" data-igshow aria-expanded="${!!renderTodo.open}">${off.length} ignored <span aria-hidden="true">${renderTodo.open?'▴':'▾'}</span></button>`:'')+
+    (renderTodo.open?off.map(t=>`<span class="todo-it off"><span>${t.text}</span><button type="button" class="ign" data-unign="${esc(JSON.stringify(t.ws.map(w=>w.key)))}" aria-label="Bring back: ${t.text}">Bring back</button></span>`).join(''):'');
+  nameWarn.innerHTML=warnHtml(all.find(w=>w.type==='name'),'No show name yet. It goes on every label and sheet.');
+  renderTodo.items=items; renderSubs();
+  const n={}; items.forEach(t=>{ const k=t.tab.split(':')[0]; n[k]=(n[k]||0)+1; });
   document.querySelectorAll('#tabs button[data-tab]').forEach(b=>{
     let bd=b.querySelector('.tab-badge'); const k=n[b.dataset.tab]||0;
-    if(!k){ if(bd) bd.remove(); return; }
+    if(!k){ if(bd){ bd.remove(); b.removeAttribute('aria-label'); } return; }
     if(!bd){ bd=document.createElement('span'); bd.className='tab-badge'; b.appendChild(bd); }
     bd.textContent=k; bd.title=plural(k,'thing','things')+' to do here'; b.setAttribute('aria-label',b.textContent.replace(/\d+$/,'').trim()+', '+plural(k,'thing','things')+' to do');
   });
 }
+// shows saved before Ignore: the Soundvision item hidden with × stays hidden
+function fixIgnored(){
+  if(!state.todoSeen) return; const ws=shown().filter(h=>h.warnings);
+  if(parseInt(state.todoSeen.warn)===ws.length) state.ignored=Object.assign({},state.ignored,Object.fromEntries(ws.map(h=>['warn:'+hid(h),h.warnings])));
+  delete state.todoSeen;
+}
+document.addEventListener('click',e=>{   // first in line, so the row or card around the button doesn't react as well
+  const b=e.target.closest('[data-ign],[data-unign],[data-ignmsg]'); if(!b) return; e.stopPropagation(); e.preventDefault();
+  if('ignmsg' in b.dataset){ b.closest('.msg').remove(); return; }
+  state.ignored=Object.assign({},state.ignored);
+  if(b.dataset.ign) JSON.parse(b.dataset.ign).forEach(([k,sig])=>state.ignored[k]=sig); else JSON.parse(b.dataset.unign).forEach(k=>delete state.ignored[k]);
+  save(); renderAll();
+  const f=document.querySelector('[data-igshow]')||document.querySelector('#todo button'); if(f) f.focus({preventScroll:true});
+  if(b.dataset.ign) flash('Ignored. To bring it back, open “ignored” at the top.');
+},true);
 document.addEventListener('click',e=>{
-  const x=e.target.closest('[data-todox]'); if(x){ const t=renderTodo.items[+x.dataset.todox]; state.todoSeen=Object.assign({},state.todoSeen,{[t.key]:t.text}); save(); renderTodo(); return; }
+  if(e.target.closest('[data-igshow]')){ renderTodo.open=!renderTodo.open; renderTodo(); document.querySelector('[data-igshow]').focus({preventScroll:true}); return; }
   const g=e.target.closest('[data-todo]'); if(!g) return; const t=renderTodo.items[+g.dataset.todo]; if(!t) return;
-  document.querySelector(`#tabs [data-tab=${t.tab}]`).click();
-  if(t.hangs){ t.hangs.forEach(h=>{ h.open=true; const sec=(state.sections||[]).find(x=>x.id===h.sec); if(sec) sec.closed=false; }); revealHang(t.hangs[0]); return; }
+  if(t.hangs) return revealHang(t.hangs);
+  goTo(t.tab);
   const el=document.querySelector(t.go); if(el){ el.scrollIntoView({block:'center',behavior:'smooth'}); if(el.matches('input')) setTimeout(()=>el.focus(),300);
     el.classList.add('todo-flash'); setTimeout(()=>el.classList.remove('todo-flash'),1500); }
 });
@@ -1963,7 +2134,8 @@ function renderInventory(){
     const nCard=shown().reduce((a,h)=>a+h.boxes.filter(b=>b.model===m&&b.cardioid).length,0);
     return `<tr><td><b>${esc(m)}</b>${nCard?`<div class="small muted">${nCard} set cardioid</div>`:''}</td><td class="num"><b>${q}</b></td><td class="num">${d}</td><td>${where}</td></tr>`; }).join('');
   const rigs=Object.entries(rig).map(([m,q])=>`<tr><td><b>${esc(m)}</b></td><td class="num"><b>${q}</b></td><td></td><td>${usedRig(m)}</td></tr>`).join('');
-  el.innerHTML=(hid.length?`<div class="msg warn" style="margin:0 0 12px">${plural(hid.length,'hidden hang isn’t','hidden hangs aren’t')} counted here: ${hid.map(h=>esc(h.name)).join(', ')}.</div>`:'')+
+  const hidW=warnings().find(w=>w.type==='hidden');
+  el.innerHTML=(hid.length&&!isIgnored(hidW)?`<div class="msg warn" style="margin:0 0 12px">${plural(hid.length,'hidden hang isn’t','hidden hangs aren’t')} counted here: ${hid.map(h=>esc(h.name)).join(', ')}. ${ignBtn(hidW,'hidden hangs not counted')}</div>`:'')+
     `<table class="inv"><thead><tr><th>Boxes</th><th class="num">Qty</th><th class="num">Dollies</th><th>Used in</th></tr></thead><tbody>${rows}<tr class="tot"><td>Total</td><td class="num">${nB}</td><td class="num">${nD}</td><td></td></tr></tbody>`+
     (rigs?`<thead><tr><th>Fly bars and bumpers</th><th></th><th></th><th></th></tr></thead><tbody>${rigs}</tbody>`:'')+'</table>';
 }
@@ -2181,19 +2353,19 @@ function renderSpecs(){
       <td>${(state.specs||{})[m]?`<button class="btn small" data-specreset="${esc(m)}">Reset</button>`:''}</td></tr>`;}).join('')+'</tbody></table>' : '<span class="muted">No boxes yet.</span>';
 }
 function renderHangs(){
-  renderSpecs();
-  const el=document.getElementById('hangs');
-  if(!state.hangs.length){ el.innerHTML='<div class="panel muted">No hangs yet. Add one here, or open a Soundvision report.</div>'; hangHint.hidden=specsPanel.hidden=btnFold.hidden=hangFind.hidden=true; hiddenInfo.innerHTML=''; return; }
-  hangHint.hidden=!state.hangs.some(h=>h.open&&!h.hidden); specsPanel.hidden=btnFold.hidden=hangFind.hidden=false;
+  renderSpecs(); renderSubs();
+  const el=document.getElementById('hangs'), solo=soloHang(); el.classList.toggle('solo',!!solo);
+  if(!state.hangs.length){ el.innerHTML='<div class="panel muted">No hangs yet. Add one here, or open a Soundvision report.</div>'; hangHint.hidden=btnFold.hidden=hangFind.hidden=true; hiddenInfo.innerHTML=''; return; }
+  hangHint.hidden=!state.hangs.some(h=>(h.open||h===solo)&&!h.hidden); btnFold.hidden=hangFind.hidden=false;
   btnFold.textContent=state.hangs.some(h=>h.open)?'Fold all':'Open all';
   const models=[...new Set([...state.hangs.flatMap(h=>h.boxes.map(b=>b.model)),'K1','K2','K3','KARA II','KIVA II','KS28','KS21','A15 Wide','A15 Focus','A10 Wide','A10 Focus','L2','L2D','SYVA','X15','X12','X8'])];
   const nHidden=state.hangs.filter(h=>h.hidden).length;
   hiddenInfo.innerHTML = nHidden ? `${plural(nHidden,'hang is','hangs are')} hidden and not counted. <button class="btn small" id="btnShowAll">Show all</button>` : '';
-  const AA=ampAssign(), CP=cablePlan();
+  const AA=ampAssign(), CP=cablePlan(), WS=warnings();
   ensureSections();
   hangNames.innerHTML=state.hangs.map(h=>`<option value="${esc(h.name)}">`).join('');
   el.innerHTML = `<datalist id="pfList">${PF_OPTIONS.map(o=>`<option value="${o}">`).join('')}</datalist><datalist id="modelList">${models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist><datalist id="rigList">${[...new Set([...state.hangs.flatMap(h=>[topRig(h),...h.boxes.map(b=>rigJoin(b.rig,b.rigBar))]).flatMap(t=>rigParts(t).map(p=>p[0])),...RIG_SUGGEST])].map(m=>`<option value="${esc(m)}">`).join('')}</datalist>` + hangRowsHtml(state.hangs.map((h,hi)=>{
-    if(h.hidden) return `<div class="panel hang hidden-hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
+    if(h.hidden) return `<div class="panel hang hidden-hang${h===solo?' solo-on':''}" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
       <div class="hang-head" style="margin:0">
         <b class="hidden-name">${esc(h.name)}</b>${h.group?`<span class="chip">${esc(h.group)}</span>`:''}
         <span class="chip unk">Hidden</span><span class="small muted">${h.boxes.length}× ${esc([...new Set(h.boxes.map(b=>b.model))].join(' + '))} · not counted</span>
@@ -2201,13 +2373,13 @@ function renderHangs(){
         <button class="btn small primary" data-act="show">Show</button>
         <button class="btn small danger" data-act="del">Delete</button>
       </div></div>`;
-    const warnChip=h.warnings?`<span class="chip warnchip" title="${esc(h.warnings)}">⚠ Soundvision warning</span>`:'';
-    if(!h.open) return `<div class="panel hang folded" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
+    const W=k=>WS.find(w=>w.type===k&&w.h===h), pills=[warnHtml(W('mount'),'Mount not set'),warnHtml(W('noip'),`${plural((W('noip')||{}).n||0,'box needs','boxes need')} an amp IP`)], sv=W('warn'), svOn=sv&&!isIgnored(sv);
+    const warnLine=l=>{ const t=l.filter(Boolean).join(''); return t?`<div class="wn-line">${t}</div>`:''; };
+    if(!h.open && h!==solo) return `<div class="panel hang folded" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
       <div class="hang-head">
         <button type="button" class="hang-open" data-act="open" aria-expanded="false" title="Open this hang to edit it"><span class="tw" aria-hidden="true">▸</span><span class="fname">${esc(h.name)}</span>${hangCells(h,AA,CP)}</button>
-        ${warnChip}
-      </div></div>`;
-    return `<div class="panel hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
+      </div>${warnLine([...pills,svOn?warnHtml(sv,'Soundvision warning'):''])}</div>`;
+    return `<div class="panel hang${h===solo?' solo-on':''}" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
       <div class="hang-head">
         <button type="button" class="hang-fold" data-act="fold" aria-expanded="true" aria-label="Fold ${esc(h.name)}" title="Fold this hang to one line">▾</button>
         <input class="name" data-f="name" value="${esc(h.name)}" aria-label="Hang name">
@@ -2217,7 +2389,7 @@ function renderHangs(){
         <button class="btn small danger" data-act="del">Delete</button>
       </div>
       <div class="hang-sumline">${hangSummary(h,CP)}</div>
-      ${h.warnings?`<div class="msg warn" style="margin:0 0 12px"><b>Soundvision mechanical warning:</b> ${esc(h.warnings)}</div>`:''}
+      ${warnLine(pills)}${svOn?`<div class="msg warn" style="margin:0 0 12px"><b>Soundvision mechanical warning:</b> ${esc(h.warnings)} ${ignBtn(sv,'Soundvision mechanical warning')}</div>`:''}
       <div class="tapes"><span>Location ID</span><button type="button" class="tape-btn" data-tapeopen="${hi}" title="Change the location ID"><i style="background:${tapeOf(h).c}"></i>${esc(tapeOf(h).n)} <span aria-hidden="true">▾</span></button>
         <span class="sec-pick"${state.sections.length>1?'':' hidden'}>Section <select data-f="sec" title="Which section of this tab the hang sits in (only changes this tab)">${secOptions(h)}</select></span></div>
       <div class="hf-group"><div class="hang-fields">
@@ -2269,9 +2441,9 @@ function hangCells(h,AA,CP){
   const noAmp=ips.delete(null), r=CP.rows.find(r=>r.h===h);
   return [`<i style="background:${tapeOf(h).c}"></i>${esc(tapeOf(h).n)}`,
     [...c].map(([m,n])=>`${n} ${esc(m)}`).join(' + ')||'No boxes',
-    h.mount==='flown'?'Flown':h.mount==='ground'?'Ground stack':'<b class="sum-warn">Mount not set</b>',
+    h.mount==='flown'?'Flown':h.mount==='ground'?'Ground stack':'',
     h.mount==='flown'&&h.trim!==''&&h.trim!=null?`Trim ${esc(h.trim)} m`:'',
-    noAmp?'<b class="sum-warn">Needs amp IPs</b>':ips.size?plural(ips.size,'amp','amps'):'',
+    ips.size?plural(ips.size,'amp','amps'):noAmp?'No amps':'',
     r&&r.loom?plural(r.loom,'loom cable','loom cables'):''].map((t,i)=>`<span class="fc${i?'':' floc'}">${t}</span>`).join('');
 }
 // open hang: only what isn't already in the fields below it
@@ -2577,7 +2749,7 @@ function renderReport(){
   let h=`<div class="rep-brand">${LOGO_SVG}${WORDMARK}</div><h1>${esc(p.name||'PA Prep Sheet')}</h1>
   <div class="meta">${[p.venue,p.date&&niceDate(p.date),p.by&&('Prepped by '+p.by),p.source&&p.source!=='demo'&&('From '+p.source)].filter(Boolean).map(v=>'<span>'+esc(v)+'</span>').join('')}</div>${p.notes?'<p class="muted" style="margin:0">'+esc(p.notes)+'</p>':''}`;
   if(!shown().length) return document.getElementById('report').innerHTML=h+'<p class="muted">Nothing loaded.</p>';
-  h+='<h3>Inventory</h3><table class="short"><thead><tr><th>Model</th><th class="num">Qty</th><th class="num">Dollies</th></tr></thead><tbody>';
+  h+='<div data-part="sum"><h3>Inventory</h3><table class="short"><thead><tr><th>Model</th><th class="num">Qty</th><th class="num">Dollies</th></tr></thead><tbody>';
   for(const [m,q] of Object.entries(boxes)) h+=`<tr><td>${esc(m)}</td><td class="num"><b>${q}</b></td><td class="num">${shown().reduce((a,x)=>a+dolliesFor(x).filter(d=>d.model===m).length,0)}</td></tr>`;
   for(const [m,q] of Object.entries(rig)) h+=`<tr><td>${esc(m)} <span class="muted small">(rigging)</span></td><td class="num"><b>${q}</b></td><td></td></tr>`;
   h+='</tbody></table>';
@@ -2589,22 +2761,23 @@ function renderReport(){
   }
   { const pl=ampPlan(); if(Object.keys(pl.total).length||pl.missing.length){
     h+='<h3>Amplifiers</h3><table class="short"><thead><tr><th>Amplifier</th><th class="num">Qty</th></tr></thead><tbody>'+Object.entries(pl.total).map(([a,q])=>`<tr><td>${esc(a)}${pl.spares[a]?` <span class="muted small">(incl. ${pl.spares[a]} spare)</span>`:''}</td><td class="num"><b>${q}${pl.missing.some(m=>driveOf(m).amp===a)?' + ?':''}</b></td></tr>`).join('')+'</tbody></table>'+
-      (pl.missingN?`<p class="small" style="color:var(--red)">Not finished: ${plural(pl.missingN,'box has','boxes have')} no amp IP yet (${pl.missing.map(esc).join(', ')}).</p>`:'')+
+      byKind(warnings().filter(w=>w.type==='noip'&&!isIgnored(w))).map(t=>`<p class="small" style="color:var(--red)">Not finished: ${t.text.replace(' (',' yet (')}.</p>`).join('')+
       ''; } }
-  if(o.subs!==false) h+=subSpacingHtml();
+  const subsHtml=o.subs!==false?subSpacingHtml():'';
+  h+='</div>'+(subsHtml?`<div data-part="subs">${subsHtml}</div>`:'')+'<div data-part="sum">';
   h+='<h3>Hang summary</h3><table><thead><tr><th>Hang</th><th>Mount</th><th>Boxes</th><th>Fly bar</th><th>Direction</th><th>Hole</th><th>Panflex</th><th class="num">Site</th><th class="num">Trim</th><th class="num">Loom</th><th class="num">Links</th></tr></thead><tbody>';
   const CPr=cablePlan();
   for(const x of shown()){
     const mix=Object.entries(x.boxes.reduce((a,b)=>(a[b.model]=(a[b.model]||0)+1,a),{})).map(([m,q])=>q+'× '+m).join(', ');
     h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(topRig(x))||'—'}${midRigs(x).map(r=>`<br><span class="small">${esc(r.txt)} above box ${r.i+1}</span>`).join('')}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(holeText(x))||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes,x))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td>${(()=>{ const r=CPr.rows.find(r=>r.h===x); return r?`<td class="num">${r.loom}</td><td class="num" title="${esc(Object.entries(r.links).map(([m,n])=>n+'× '+m).join(', '))}">${r.linkTotal}</td>`:'<td></td><td></td>'; })()}</tr>`;
   }
-  h+='</tbody></table>';
+  h+='</tbody></table></div>';
   for(const x of shown()){
     const ds=dolliesFor(x);
     const dollyOf={}; ds.forEach((d,i)=>d.boxes.forEach(b=>dollyOf[b.pos]=i+1));
     let cum=num(x.site)||0;   // site of each box = array site minus the splay above it
     const hasPF=x.boxes.some(b=>b.panflex), hasNote=x.boxes.some(b=>b.note), AAr=ampAssign();
-    h+=`<div class="r-hang" style="${tapeVars(x)}"><h2>${esc(x.name)} ${mountChip(x.mount)}<span class="chip"><span class="dot"></span>Location ID: ${tapeOf(x).n}</span></h2>
+    h+=`<div class="r-hang" data-part="${hid(x)}" style="${tapeVars(x)}"><h2>${esc(x.name)} ${mountChip(x.mount)}<span class="chip"><span class="dot"></span>Location ID: ${tapeOf(x).n}</span></h2>
       <div class="r-specs">
         <div><b>${x.mount==='ground'?'Base':'Fly bar'}</b>${esc(topRig(x))||'—'}</div>${midRigs(x).map(r=>`<div><b>Bumper above box ${r.i+1}</b>${esc(r.txt)}</div>`).join('')}<div><b>Direction</b>${esc(x.orientation)||'—'}</div>
         ${holeList(x).map(([l,v])=>`<div><b>${l}</b>${esc(v)||'—'}</div>`).join('')}<div><b>Site angle / Trim</b>${fmtA(x.site)} / ${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</div>
@@ -2619,6 +2792,7 @@ function renderReport(){
       ${o.diagram?`<div>${hangSVG(x,180)}</div>`:''}</div></div>`;
   }
   document.getElementById('report').innerHTML=h;
+  renderPv('report',[['sum','Summary'],...(subsHtml?[['subs','Sub placement']]:[]),...shown().map(x=>[hid(x),x.name])],'Whole sheet');
 }
 
 function renderDolly(){
@@ -2646,7 +2820,7 @@ function renderDolly(){
         return `<tr class="${link?'link':''} ${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}${b.pos>1&&rigJoin(b.rig,b.rigBar)?'<b>'+esc(rigJoin(b.rig,b.rigBar))+'</b> above · ':''}${link?'↑ box '+(b.pos-1)+', dolly above':b.pos===1?(h.mount==='ground'?(h.bumper?'to base':'top box'):'to fly bar'):'to box '+(b.pos-1)}</td>${dPF?`<td class="pf">${b.panflex?(b.panflex.includes('|')?'PF<br>'+b.panflex.split('|').map(x=>esc(pfText(h,x.trim(),1))).join('<br>'):'PF '+esc(pfText(h,b.panflex,1))):'—'}</td>`:''}<td class="ang">${fmtA(b.angle)}</td></tr>`;
       }).join('');
       const mountTxt=(h.mount==='flown'?'Flown':h.mount==='ground'?'Ground stack':'Not set')+(h.hf?', '+esc(h.hf):'');
-      labs.push(`<div class="label size-${d.labelSize}" style="${tapeVars(h)}">
+      labs.push(`<div class="label size-${d.labelSize}" data-part="${hid(h)}" style="${tapeVars(h)}">
         <div class="l-band"><div><div class="l-hang">${esc(h.name)}</div>${h.group?`<div class="l-group">${esc(h.group)}</div>`:''}</div><div class="l-dolly">Dolly ${i+1} of ${ds.length}</div></div>
         <div class="l-body">
         <div class="l-facts">
@@ -2668,6 +2842,7 @@ function renderDolly(){
   const per={full:1,half:2,quarter:4,sixth:6}[d.labelSize]||4;
   for(let k=0;k<labs.length;k+=per) out+=`<div class="lpage">${labs.slice(k,k+per).join('')}</div>`;
   L.innerHTML=out || '<div class="panel muted">No dollies yet.</div>';
+  renderPv('labels',shown().filter(h=>h.boxes.length&&(!d.filter||h.id===d.filter)).map(h=>[hid(h),h.name]),'All labels');
 }
 const perDollyEl=document.getElementById('perDolly');
 
@@ -2682,16 +2857,96 @@ function renderRaw(){
 // =====================================================================
 //  EVENTS
 // =====================================================================
-function setLabView(v){ state.labView=v; document.getElementById('tab-dolly').classList.toggle('show-stk',v==='stk');
-  document.querySelectorAll('#tab-dolly .seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lab===v))); }
-document.querySelector('#tab-dolly .seg').addEventListener('click',e=>{ const b=e.target.closest('[data-lab]'); if(!b) return; setLabView(b.dataset.lab); save(); });
-setLabView(state.labView==='stk'?'stk':'dolly');
-function showTab(t){
-  document.querySelectorAll('#tabs button').forEach(b=>{ const on=b.dataset.tab===t; b.classList.toggle('active',on); if(on){ b.setAttribute('aria-current','page'); b.scrollIntoView({block:'nearest',inline:'nearest'}); } else b.removeAttribute('aria-current'); });
-  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
-  window.scrollTo(0,0);
+// Tabs are down the left side; a tab with more than one page lists its pages (sub) under it.
+// On narrow screens the tabs run across the top and the pages sit in a strip below them.
+let tab='import';
+const sub={hangs:'all',amps:'need',report:'prep'}, pv={report:'sum',labels:''};
+const SUBS={amps:[['need','Amps needed'],['list','Amplifier list']],dolly:[['dolly','Dolly labels'],['stk','Amp stickers']],report:[['prep','Prep sheet'],['xls','Hang spreadsheet']]};
+function soloHang(){ return state.hangs.find(h=>h.id&&h.id===sub.hangs)||null; }
+function subNow(t){ return t==='dolly' ? (state.labView==='stk'?'stk':'dolly') : t==='hangs' ? (sub.hangs==='specs'||soloHang()?sub.hangs:'all') : sub[t]; }
+// how the person likes the sidebar: kept in this browser, not in the show. subs[t] is set once they open or close a tab's list with its arrow;
+// until then the open tab shows its list and the others don't
+const ui=(()=>{ try{ return Object.assign({rail:false,subs:{}},JSON.parse(localStorage.getItem('hangtag.ui'))); }catch(e){ return {rail:false,subs:{}}; } })();
+const saveUi=()=>{ try{ localStorage.setItem('hangtag.ui',JSON.stringify(ui)); }catch(e){} };
+const subsOpen=t=>ui.subs[t]??t===tab;
+function subsHtml(t){
+  const cur=t===tab?subNow(t):null, item=(k,html,cls='')=>`<button type="button" data-subgo="${t}:${esc(k)}" class="${cls}"${k===cur?' aria-current="page"':''}>${html}</button>`;
+  if(t==='hangs' && state.hangs.length){
+    ensureSections();
+    const todo=new Set((renderTodo.items||[]).flatMap(t=>t.hangs||[]));
+    return item('all','All hangs')+state.sections.map(x=>{ const l=secIdx(x.id).map(i=>state.hangs[i]); return (state.sections.length>1&&l.length?`<span class="sub-h">${esc(x.name)}</span>`:'')+
+      l.map(g=>item(hid(g),`<i style="background:${tapeOf(g).c}"></i><span>${esc(g.name)}</span>${g.hidden?'<em>hidden</em>':todo.has(g)?'<b class="sub-todo" title="Something to do here"><span class="sr">Something to do here</span></b>':''}`,g.hidden?'off':'')).join(''); }).join('')+item('specs','Box sizes &amp; weights','sub-last');
+  }
+  return SUBS[t] ? SUBS[t].map(([k,n])=>item(k,n)).join('') : '';
 }
-document.getElementById('tabs').addEventListener('click',e=>{ const b=e.target.closest('button[data-tab]'); if(b){ showTab(b.dataset.tab); renderAll(); } });
+function renderSubs(){
+  const put=(el,h)=>{ if(el._h===h) return; el._h=h; const y=el.scrollTop, x=el.scrollLeft; el.innerHTML=h; el.scrollTop=y; el.scrollLeft=x; };
+  document.querySelectorAll('#tabs .tb').forEach(row=>{
+    const btn=row.firstElementChild, t=btn.dataset.tab, tog=row.querySelector('.tw-btn'), h=subsHtml(t), open=!!h&&subsOpen(t);
+    let box=row.nextElementSibling; if(!box.matches('.subs')) box=null;
+    if(open){ if(!box){ box=document.createElement('div'); box.className='subs'; row.after(box); } put(box,h); } else if(box) box.remove();
+    if(tog){ tog.hidden=!h; tog.setAttribute('aria-expanded',String(open)); }
+    // the highlight sits on the page in the list, or on the tab itself when its list is closed
+    if(t===tab && (!open||ui.rail)) btn.setAttribute('aria-current','page'); else btn.removeAttribute('aria-current');
+  });
+  const h=subsHtml(tab), cur=subNow(tab); put(subStrip,h); subStrip.hidden=!h;
+  const cls=tab==='hangs'&&soloHang()?'one':cur;
+  document.querySelectorAll('#tab-'+tab+' [data-sub]').forEach(e=>e.classList.toggle('sub-off',!e.dataset.sub.split(' ').includes(cls)));
+  document.getElementById('tab-dolly').classList.toggle('show-stk',subNow('dolly')==='stk');
+}
+function setRail(on){
+  ui.rail=on; document.getElementById('app').classList.toggle('rail',on);
+  btnSide.setAttribute('aria-expanded',String(!on)); btnSide.lastElementChild.textContent=btnSide.title=on?'Open sidebar':'Close sidebar';
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>{ if(on) b.title=b.querySelector('.tl').textContent; else b.removeAttribute('title'); });
+  renderSubs();
+}
+btnSide.onclick=()=>{ document.getElementById('app').classList.add('slide'); setRail(!ui.rail); saveUi(); };
+document.getElementById('tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-subtog]'); if(!b) return; const t=b.dataset.subtog;
+  ui.subs[t]=!subsOpen(t); saveUi(); renderSubs();
+  const box=b.parentElement.nextElementSibling; if(box.matches('.subs')) box.classList.add('opening'); });
+function setLabView(v){ state.labView=v; renderSubs(); }
+function showTab(t){
+  tab=t;
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>{ const on=b.dataset.tab===t; b.classList.toggle('active',on); if(on) b.scrollIntoView({block:'nearest',inline:'nearest'}); });
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
+  renderSubs(); window.scrollTo(0,0);
+}
+// "amps" opens a tab, "amps:list" one of its pages, "hangs:<id>" one hang
+// slide the highlight from the old entry to the new one (only within the same list)
+function glide(from){
+  const to=document.querySelector('#tabs [aria-current]'); if(!from||!to||to.parentElement.className!==from.list||!to.offsetParent||matchMedia('(prefers-reduced-motion:reduce)').matches) return;
+  const r=to.getBoundingClientRect(), dy=from.y-r.top; if(!dy||from.tab!==tab||Math.abs(dy)>innerHeight) return;
+  to.animate([{transform:`translateY(${dy}px)`},{transform:'none'}],{duration:380,easing:'cubic-bezier(.3,1.25,.5,1)',pseudoElement:'::before'});
+}
+function goTo(where){
+  const c=document.querySelector('#tabs [aria-current]'), from=c&&c.offsetParent?{y:c.getBoundingClientRect().top,list:c.parentElement.className,tab}:null;
+  const [t,k]=where.split(':');
+  if(k){ if(t==='dolly'){ state.labView=k; save(); } else sub[t]=k; }
+  if(t==='hangs'){ clearSel(); }
+  showTab(t); renderAll();
+  document.querySelectorAll('.subs [aria-current]').forEach(b=>b.scrollIntoView({block:'nearest',inline:'nearest'}));
+  if(t==='hangs') window.scrollTo(0,0);
+  glide(from);
+}
+document.getElementById('app').addEventListener('click',e=>{
+  const g=e.target.closest('[data-subgo]'); if(g){ goTo(g.dataset.subgo); const n=document.querySelector(`#${g.closest('#subStrip')?'subStrip':'tabs'} [data-subgo="${g.dataset.subgo}"]`); if(n) n.focus({preventScroll:true}); return; }
+  const b=e.target.closest('#tabs [data-tab]'); if(b) goTo(b.dataset.tab==='hangs'&&(tab==='hangs'||sub.hangs==='specs') ? 'hangs:all' : b.dataset.tab);
+});
+// long previews show one part at a time on screen; printing always takes everything
+function renderPv(kind,parts,allName){
+  const bar=document.getElementById(kind+'Pv'), box=document.getElementById(kind);
+  bar.hidden=parts.length<2;
+  if(parts.length && pv[kind]!=='*' && !parts.some(p=>p[0]===pv[kind])) pv[kind]=parts[0][0];
+  const i=parts.findIndex(p=>p[0]===pv[kind]);
+  bar.innerHTML=`<label>Preview <select data-pv="${kind}">${parts.map(([k,n])=>`<option value="${esc(k)}" ${k===pv[kind]?'selected':''}>${esc(n)}</option>`).join('')}<option value="*" ${pv[kind]==='*'?'selected':''}>${allName}</option></select></label>
+    <button type="button" class="btn small" data-pvgo="${kind}" data-to="${i>0?esc(parts[i-1][0]):''}" ${i>0?'':'disabled'} aria-label="Previous part">‹</button><button type="button" class="btn small" data-pvgo="${kind}" data-to="${i>=0&&i<parts.length-1?esc(parts[i+1][0]):''}" ${i>=0&&i<parts.length-1?'':'disabled'} aria-label="Next part">›</button>
+    <span class="small muted">${i>=0?`${i+1} of ${parts.length}. Printing includes all of them.`:''}</span>`;
+  box.querySelectorAll('[data-part]').forEach(e=>e.classList.toggle('on',pv[kind]==='*'||e.dataset.part===pv[kind]));
+}
+const redrawPv=k=>k==='report'?renderReport():renderDolly();
+document.addEventListener('change',e=>{ const k=e.target.dataset.pv; if(!k) return; pv[k]=e.target.value; redrawPv(k); document.querySelector(`[data-pv=${k}]`).focus(); });
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-pvgo]'); if(!b) return; const next=b.nextElementSibling&&b.nextElementSibling.matches('[data-pvgo]')?0:1;
+  pv[b.dataset.pvgo]=b.dataset.to; redrawPv(b.dataset.pvgo); const q=document.querySelectorAll(`[data-pvgo=${b.dataset.pvgo}]`); (q[next].disabled?q[1-next]:q[next]).focus(); });
 document.querySelectorAll('[data-logo]').forEach(el=>el.innerHTML=LOGO_SVG+WORDMARK);
 const chooseFile=()=>svFile.click();
 btnOpen.onclick=drop.onclick=chooseFile;
@@ -2709,6 +2964,7 @@ rawSearch.oninput=renderRaw;
 ['name','venue','date','by','notes'].forEach(k=>{   // the name also shows in the header
   const el=document.getElementById('p'+k[0].toUpperCase()+k.slice(1));
   el.oninput=()=>{state.project[k]=el.value; save(); if(k==='name') renderHeadName();};
+  if(k==='name') el.onchange=()=>renderTodo();   // once you leave the field, so nothing jumps while you type
 });
 
 btnDemo.onclick=()=>{ freshState(); state.begun=true; state.hangs=demoHangs(); state.project.name='Demo Show'; state.project.source='demo'; save(); renderAll(); showTab('import'); };
@@ -2732,7 +2988,7 @@ logoOp.oninput=()=>{ if(!state.logo) return; state.logo.opacity=+logoOp.value; l
 btnLogoDel.onclick=async()=>{ if(!await sure('Remove the company logo from the amp stickers?','Remove logo')) return; delete state.logo; save(); renderAll(); };
 btnClear.onclick=async()=>{ if(!await putAway()) return; freshState(); say(); save(); renderAll(); showTab('import'); };
 document.addEventListener('click',e=>{ if(e.target.id==='btnShowAll'){ state.hangs.forEach(h=>delete h.hidden); save(); renderAll(); } });
-btnNewHang.onclick=btnAddHang.onclick=()=>{ state.begun=true; const h=newHang('Hang '+(state.hangs.length+1)); h.open=true; h.boxes.push({model:'K2',angle:0,panflex:'',note:''}); state.hangs.push(h); save(); renderAll(); document.querySelector('#tabs [data-tab=hangs]').click(); };
+btnNewHang.onclick=btnAddHang.onclick=()=>{ state.begun=true; const h=newHang('Hang '+(state.hangs.length+1)); h.boxes.push({model:'K2',angle:0,panflex:'',note:''}); state.hangs.push(h); save(); renderAll(); goTo('hangs:'+h.id); };
 
 // Hang editor (delegated)
 const hangsEl=document.getElementById('hangs');
@@ -2760,21 +3016,15 @@ hangsEl.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.classList
 btnNewSec.onclick=()=>{ ensureSections(); const x={id:uid(),name:'New section'}; state.sections.push(x); save(); renderHangs();
   const n=document.querySelector(`.hsec-head[data-sec="${x.id}"] .hsec-name`); if(n){ n.scrollIntoView({block:'center'}); n.select(); } };
 btnFold.onclick=()=>{ const open=!state.hangs.some(h=>h.open); (state.sections||[]).forEach(x=>x.closed=false); state.hangs.forEach(h=>{ if(open) h.open=true; else delete h.open; }); save(); renderHangs(); };
-// open one hang (and its section), scroll to it and flash it
-function revealHang(h){
-  if(!h) return; h.open=true; const sec=(state.sections||[]).find(x=>x.id===h.sec); if(sec) sec.closed=false;
-  save(); renderHangs();
-  const c=document.querySelector(`#hangs [data-h="${state.hangs.indexOf(h)}"]`);
-  if(c){ c.scrollIntoView({block:'start',behavior:'smooth'}); c.classList.add('just-moved'); setTimeout(()=>c.classList.remove('just-moved'),1200); }
-}
+// open one hang on its own page. With a list, the one after the hang you're on, so pressing again walks through them
+function revealHang(list){ const l=[].concat(list), h=l[(l.indexOf(soloHang())+1)%l.length]; if(h) goTo('hangs:'+hid(h)); }
 hangFind.addEventListener('change',()=>{ const q=hangFind.value.trim().toLowerCase(); if(!q) return;
   const h=state.hangs.find(x=>x.name.toLowerCase()===q)||state.hangs.find(x=>x.name.toLowerCase().includes(q));
   if(h){ revealHang(h); hangFind.value=''; } else flash('No hang called “'+hangFind.value.trim()+'”.'); });
 hangFind.addEventListener('keydown',e=>{ if(e.key==='Enter') hangFind.dispatchEvent(new Event('change')); });
-document.addEventListener('click',e=>{ const g=e.target.closest('[data-gotab]'); if(!g) return; e.preventDefault(); const t=document.querySelector(`#tabs [data-tab="${g.dataset.gotab}"]`); if(t){ t.click(); window.scrollTo(0,0); } });
+document.addEventListener('click',e=>{ const g=e.target.closest('[data-gotab]'); if(!g) return; e.preventDefault(); goTo(g.dataset.gotab); });
 document.addEventListener('click',e=>{ if(!e.target.closest('[data-showwarn]')) return;
-  const ws=state.hangs.filter(h=>h.warnings); ws.forEach(h=>{ h.open=true; const sec=(state.sections||[]).find(x=>x.id===h.sec); if(sec) sec.closed=false; });
-  document.querySelector('#tabs [data-tab=hangs]').click(); revealHang(ws[0]); });
+  revealHang(state.hangs.filter(h=>h.warnings)); });
 hangsEl.addEventListener('change',e=>{
   const card=e.target.closest('[data-h]'); if(!card) return;
   const h=state.hangs[+card.dataset.h];
@@ -2930,7 +3180,7 @@ hangsEl.addEventListener('click',e=>{
   else if(a==='fold') delete h.open;
   else if(a==='hide') h.hidden=true;
   else if(a==='show') delete h.hidden;
-  else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; state.hangs.splice(i+1,0,c); }
+  else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; state.hangs.splice(i+1,0,c); if(soloHang()) sub.hangs=c.id; }
   else if(a==='addbox'){ const last=h.boxes[h.boxes.length-1]; h.boxes.push({model:last?last.model:'K2',angle:last?last.angle:0,panflex:last?(last.panflex||''):'',note:''}); }
   else if(a==='addrig'){
     const free=h.boxes.map((b,k)=>k).filter(k=>k>0 && h.boxes[k].rig==null); if(!free.length){ flash('Every gap between boxes already has a bumper.'); return; }
@@ -3350,7 +3600,7 @@ function loadProject(o,name){
   const keepLogo=state.logo; state=Object.assign(blankState(),s); state.begun=true;
   if(!state.logo && keepLogo) state.logo=keepLogo;   // a show saved without a logo keeps your company logo
   if(!state.project.name && name) state.project.name=name.replace(/\.json$/i,'');
-  rawText=''; renderRaw(); setLabView(state.labView==='stk'?'stk':'dolly'); save(); renderAll(); showTab('import');
+  rawText=''; renderRaw(); sub.hangs='all'; save(); renderAll(); showTab('import');
   flash('Opened '+(state.project.name||'the show')+'.');
 }
 
@@ -3617,7 +3867,7 @@ function demoHangs(){
   return [L,R,OL,OR,SL,SR,FF];
 }
 
-renderAll();
+renderAll(); setRail(ui.rail);
 </script>
 <dialog id="sureDlg" class="no-print" aria-labelledby="sureTitle">
   <h3 id="sureTitle" style="margin:0 0 6px">Are you sure?</h3>
