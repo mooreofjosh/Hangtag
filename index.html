@@ -305,6 +305,7 @@
   .out-card{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:8px;padding:18px 20px;background:#fff}
   .out-card > b{font-size:18px;line-height:1.2}
   .out-card .row{margin:0}
+  #sheetPv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:22px;align-items:start} #sheetPv > p{grid-column:1/-1;margin:0} #sheetPv figure{margin:0;max-width:760px} #sheetPv svg{display:block;width:100%;height:auto;background:#fff;border-radius:3px;box-shadow:0 0 0 1px rgba(22,35,46,.12),0 6px 18px rgba(22,35,46,.14)} #sheetPv figcaption{margin-top:8px;font-size:14px;color:var(--steel)}
   .inc-row{gap:6px 18px;align-items:center}
   .btn.ghost-l{border-color:transparent;background:none;text-decoration:underline;color:var(--steel)}
   .setfold{border-top:1px solid var(--line-soft);padding:10px 0}
@@ -829,13 +830,14 @@
           <label><input type="checkbox" id="rIncSubs" checked> Sub placement</label>
         </div>
         <div class="row" style="margin-top:auto"><button class="btn primary printBtn" data-print="report">Print / Save as PDF</button></div></div>
-      <div class="out-card" data-sub="xls"><b>Hang sheet (Excel)</b><span class="small muted">For the riggers: one block per hang, plus the sub placement. Opens in Excel and Google Sheets.</span>
+      <div class="out-card" data-sub="xls"><b>Hang sheet</b><span class="small muted">For the riggers: one block per hang, plus the sub placement. Print the PDF, because its pages are already set. Use Excel to edit.</span>
         <div class="row" style="align-items:flex-end">
           <label class="f">Hangs<button class="btn" id="btnSheetPick" type="button" title="Choose which hangs go on the hang sheet"><b id="sheetPickCount"></b> ▾</button></label>
           <label class="f">Size<select id="sheetSize"><option value="compact">Compact: several hangs per page</option><option value="large">Large: one hang per page, to fold</option></select></label>
           <label class="f">Hangs across<input type="number" id="csvAcross" min="1" max="12" value="1" style="width:70px"></label>
+          <label class="f">Paper<select id="sheetPaper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
         </div>
-        <div class="row" style="align-items:center;margin-top:auto"><button class="btn primary" id="btnXlsx" title="Hang sheet with outlines and colours: opens in Google Sheets and Excel">Export Excel</button>
+        <div class="row" style="align-items:center;margin-top:auto"><button class="btn primary" id="btnSheetPdf" title="Ready to print: no hang is split across pages">Export PDF</button><button class="btn" id="btnXlsx" title="Hang sheet with outlines and colours: opens in Google Sheets and Excel">Export Excel</button>
           <button class="btn small ghost-l" id="btnCsv" title="Same sheet as plain text, without outlines or colours">or plain CSV</button></div></div>
   </div>
   <dialog id="sheetPop" class="no-print" aria-label="Hangs on the hang sheet">
@@ -844,6 +846,7 @@
     <div class="sheet-picks" id="sheetPicks"></div>
     <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn primary" type="button" id="sheetDone">Done</button></div>
   </dialog>
+  <div id="sheetPv" class="no-print" data-sub="xls" aria-label="Pages of the hang sheet PDF"></div>
   <div data-sub="prep"><div class="pv-bar no-print" id="reportPv"></div>
   <div class="pv"><div class="report" id="report"></div></div></div>
 </section>
@@ -2944,7 +2947,7 @@ function buildSubGrid(){
 const sheetHangs = () => shown().filter(h=>!(state.sheetOff||[]).includes(h.id));
 function renderSheetPicks(){
   const el=document.getElementById('sheetPicks'); if(!el) return;
-  sheetSize.value=(state.report&&state.report.sheetSize)||'compact';
+  sheetSize.value=(state.report&&state.report.sheetSize)||'compact'; sheetPaper.value=sheetPaperNow(); renderSheetPv();
   const hs=shown(), off=state.sheetOff||[];
   el.innerHTML=hs.map(h=>`<label style="${tapeVars(h)}"><input type="checkbox" data-sheet="${h.id}" ${off.includes(h.id)?'':'checked'}><span class="dot"></span>${esc(h.name)}</label>`).join('') || '<span class="small muted">Load a show first.</span>';
   sheetPickCount.textContent = hs.length ? (sheetHangs().length===hs.length ? 'all '+hs.length : `${sheetHangs().length} of ${hs.length}`) : '—';
@@ -3068,7 +3071,7 @@ function renderRaw(){
 // On narrow screens the tabs run across the top and the pages sit in a strip below them.
 let tab='import';
 const sub={hangs:'all',amps:'rack',report:'prep'}, pv={report:'sum',labels:''};
-const SUBS={amps:[['rack','Load the rack'],['need','Amps needed'],['list','Amplifier list']],dolly:[['dolly','Dolly labels'],['stk','Amp stickers']],report:[['prep','Prep sheet'],['xls','Hang spreadsheet']]};
+const SUBS={amps:[['rack','Load the rack'],['need','Amps needed'],['list','Amplifier list']],dolly:[['dolly','Dolly labels'],['stk','Amp stickers']],report:[['prep','Prep sheet'],['xls','Hang sheet']]};
 function soloHang(){ return state.hangs.find(h=>h.id&&h.id===sub.hangs)||null; }
 function subNow(t){ return t==='dolly' ? (state.labView==='stk'?'stk':'dolly') : t==='hangs' ? (sub.hangs==='specs'||soloHang()?sub.hangs:'all') : sub[t]; }
 // how the person likes the sidebar: kept in this browser, not in the show. subs[t] is set once they open or close a tab's list with its arrow;
@@ -3951,12 +3954,88 @@ function zipStore(files){   // files: [{name, data:Uint8Array}] stored without c
 }
 const xesc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const colName=c=>{ let s=''; c++; while(c){ const m=(c-1)%26; s=String.fromCharCode(65+m)+s; c=Math.floor((c-1)/26); } return s; };
+// ---------- Hang sheet as a PDF ----------
+// The same cells as the Excel sheet, laid out on real pages: a hang is never split, and one too long for a page is shrunk to fit it.
+// sheetPages() gives each page as a list of shapes; the preview draws them as SVG and buildPdf() writes the same ones to the file.
+const PAPERS={a4:[595.28,841.89],letter:[612,792]}, sheetPaperNow=()=>PAPERS[(state.report||{}).paper]?state.report.paper:'a4';
+// widths of Helvetica/Arial for the characters a PDF's built-in fonts have (32–255), "278x3" = three in a row
+const PDF_W=['278x2 355 556x2 889 667 191 333x2 389 584 278 333 278x2 556x10 278x2 584x3 556 1015 667x2 722x2 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667x2 611 278x3 469 556 333 556x2 500 556x2 278 556x2 222x2 500 222 833 556x4 333 500 278 556 500 722 500x3 334 260 334 584 278 556 278 222 556 333 1000 556x2 333 1000 667 333 1000 278 611 278x2 222x2 333x2 350 556 1000 333 1000 500 333 944 278 500 667 278 333 556x4 260 556 333 737 370 556 584 333 737 552 400 549 333x3 576 537 333x3 365 556 834x3 611 667x6 1000 722 667x4 278x4 722x2 778x5 584 778 722x4 667x2 611 556x6 889 500 556x4 278x4 556x7 549 611 556x4 500 556 500','278 333 474 556x2 889 722 238 333x2 389 584 278 333 278x2 556x10 333x2 584x3 611 975 722x4 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667x2 611 333 278 333 584 556 333 556 611 556 611 556 333 611x2 278x2 556 278 889 611x4 389 556 333 611 556 778 556x2 500 389 280 389 584 278 556 278x2 556 500 1000 556x2 333 1000 667 333 1000 278 611 278x4 500x2 350 556 1000 333 1000 556 333 944 278 500 667 278 333 556x4 280 556 333 737 370 556 584 333 737 552 400 549 333x3 576 556 333x3 365 556 834x3 611 722x6 1000 722 667x4 278x4 722x2 778x5 584 778 722x4 667x2 611 556x6 889 556x5 278x4 611x7 549 611x5 556 611 556'].map(t=>t.split(' ').flatMap(x=>{ const [w,n]=x.split('x'); return Array(+n||1).fill(+w); }));
+const PDF_HI=new Map([...'€‚ƒ„…†‡ˆ‰Š‹Œ'].map((c,i)=>[c,[128,130,131,132,133,134,135,136,137,138,139,140][i]]).concat([['Ž',142],...[...'‘’“”•–—˜™š›œ'].map((c,i)=>[c,145+i]),['ž',158],['Ÿ',159]]));
+const pdfCode=c=>{ const n=c.codePointAt(0); return (n>=32&&n<127)||(n>=160&&n<256)?n:PDF_HI.get(c)||0; };
+function pdfText(v){   // letters the built-in fonts don't have lose their accent, or become "?"
+  let lost=false; const t=[...String(v).normalize('NFC')].map(c=>{ if(pdfCode(c)) return c; const b=({'ł':'l','Ł':'L','đ':'d','Đ':'D','ı':'i','′':"'",'″':'"','≈':'~','−':'-'})[c]||[...c.normalize('NFD')][0]; if(/\s/.test(c)) return ' '; if(pdfCode(b)) return b; lost=true; return '?'; }).join('');
+  return {t,lost}; }
+const pdfWidth=(t,size,bold)=>[...t].reduce((w,c)=>w+PDF_W[bold?1:0][pdfCode(c)-32],0)*size/1000;
+// rows r0..r1 of a grid drawn at scale s with the top left corner at x0,y0 (points, y down)
+function gridOps(g,r0,r1,x0,y0,s){
+  const ops=[], X=[x0], Y={}; g.widths.forEach(w=>X.push(X[X.length-1]+gridColW(w)*s)); let y=y0; for(let r=r0;r<=r1+1;r++){ Y[r]=y; y+=gridRowH(g,r)*s; }
+  const joined=new Map(g.merges.map(([a,b,,d])=>[a+','+b,d])), at=(r,c)=>g.cells[r+','+c], lines=[], texts=[], inside=new Map();   // inside: a cell in a joined run → the run's first and last column
+  g.merges.forEach(([a,b,,d])=>{ for(let k=b;k<=d;k++) inside.set(a+','+k,[b,d]); });
+  for(let r=r0;r<=r1;r++) for(let c=0;c<g.nCols;c++){
+    const x=at(r,c); if(!x) continue; const st=x.st, l=X[c], rr=X[c+1], t=Y[r], b=Y[r+1];
+    const J=inside.get(r+','+c)||[c,c];
+    if(st.fill&&c===J[0]) ops.push({k:'rect',x:l,y:t,w:X[J[1]+1]-l,h:b-t,c:st.fill});
+    [[st.bt,l,t,rr,t],[st.bb,l,b,rr,b],[c===J[0]&&st.bl,l,t,l,b],[c===J[1]&&st.br,rr,t,rr,b]].forEach(([v,a,p,q,z])=>{ if(v) lines.push({k:'line',x1:a,y1:p,x2:q,y2:z,w:(v==='thin'?.5:1.3)*Math.min(1.3,s),dash:/Dash/.test(v)}); });
+    if(x.v==='') continue;
+    let c0=c, c1=joined.get(r+','+c)??c; const free=k=>k>=0&&k<g.nCols&&!(at(r,k)&&at(r,k).v!=='');
+    if(c1===c){ if(!st.align) while(free(c1+1)) c1++; else if(st.align==='right') while(free(c0-1)) c0--; }   // like a spreadsheet, long text runs on over empty cells
+    const tri=(String(x.v).match(/[▲▼]/)||[])[0], {t:txt,lost}=pdfText(String(x.v).replace(/[▲▼]/g,'').trim()), pad=2*s, room=X[c1+1]-X[c0]-2*pad;
+    let size=(st.size||(st.small?9:10))*s; const w0=pdfWidth(txt,size,st.bold); if(w0>room&&room>0) size*=room/w0;
+    const w=pdfWidth(txt,size,st.bold), tx=st.align==='center'?(X[c0]+X[c1+1]-w)/2:st.align==='right'?X[c1+1]-pad-w:X[c0]+pad, ty=(t+b)/2+size*.36, col=st.color||'#000000';
+    texts.push({k:'text',x:tx,y:ty,s:size,t:txt,b:!!st.bold,c:col,w,lost});
+    if(tri){ const h=size*.7, cx=tri==='▲'?tx+w+size*.75:tx-size*.75, up=tri==='▲'; texts.push({k:'tri',p:[[cx-h*.6,up?ty:ty-h],[cx+h*.6,up?ty:ty-h],[cx,up?ty-h:ty]],c:col}); }
+  }
+  return [...ops,...lines,...texts];
+}
+const gridColW=w=>(w*7+5)*.75, gridRowH=(g,r)=>(g.rowHt&&g.rowHt[r])||15;   // the sizes Excel uses, in points
+function sheetPages(){
+  const g=buildGrid(), large=(state.report||{}).sheetSize==='large', P=PAPERS[sheetPaperNow()], M=34, HEAD=26, FOOT=18, GAP=16;   // 12 mm margins: more than any office printer needs
+  const gw=g.widths.reduce((t,w)=>t+gridColW(w),0), [W,H]=large||gw>P[0]-2*M?[P[1],P[0]]:P, hOf=([a,b])=>{ let t=0; for(let r=a;r<b;r++) t+=gridRowH(g,r); return t; }, room=H-2*M-HEAD-FOOT, fitW=(W-2*M)/gw, pages=[];
+  const pack=s=>{ const out=[]; let used=1e9; g.bands.forEach(b=>{ const h=hOf(b)*s; if(used+GAP*s+h>room){ out.push([]); used=h; } else used+=GAP*s+h; out[out.length-1].push(b); }); return out; };
+  if(large) g.bands.forEach(b=>{ const s=Math.min(fitW,room/hOf(b)); pages.push({W,H,list:[b],s}); });
+  else { let s=Math.min(1,fitW); const n=pack(s).length; while(s+.02<=Math.min(1.35,fitW)&&pack(s+.02).length===n) s+=.02;   // as big as it goes without needing another page
+    pack(s).forEach(list=>pages.push({W,H,list,s:Math.min(s,room/hOf(list[0]))})); }
+  pages.forEach(p=>{ let y=M+HEAD; const s=p.s;
+    let x=(W-gw*s)/2; if(large&&g.widths.length===7){ const f=g.widths.slice(0,3).reduce((t,w)=>t+gridColW(w),0)+gridColW(g.widths[3])/2; x=Math.max(M*.6,Math.min(W-M*.6-gw*s,W/2-f*s)); }   // the fold column sits on the middle of the page
+    p.ops=p.list.flatMap(b=>{ const o=gridOps(g,b[0],b[1]-1,x,y,s); y+=(hOf(b)+GAP)*s; return o; }); p.name='Hang sheet'; });
+  const sg=buildSubGrid(); if(sg){ const [w,h]=[P[1],P[0]], sw=sg.widths.reduce((t,v)=>t+gridColW(v),0); let sh=0; for(let r=2;r<sg.nRows;r++) sh+=gridRowH(sg,r);
+    const s=Math.min(1.35,(w-2*M)/sw,(h-2*M-HEAD-FOOT)/sh); pages.push({W:w,H:h,name:'Sub placement (ground)',ops:gridOps(sg,2,sg.nRows-1,(w-sw*s)/2,M+HEAD,s)}); }
+  const pr=state.project;
+  pages.forEach((p,i)=>{ const put=(v,x,y,size,b,c,right,max)=>{ const {t,lost}=pdfText(v); if(!t) return; const w0=pdfWidth(t,size,b), z=w0>max?size*max/w0:size, w=pdfWidth(t,z,b); p.ops.push({k:'text',x:right?x-w:x,y,s:z,t,b,c,w,lost}); };
+    put(pr.name||'HANGTAG',M,M+12,14,true,'#000000',false,(p.W-2*M)*.58); put([pr.venue,pr.date].filter(Boolean).join(' · '),p.W-M,M+12,10,false,'#33414D',true,(p.W-2*M)*.38);
+    put(p.name,M,p.H-M+2,9,false,'#5E6E7B',false,300); put(`Page ${i+1} of ${pages.length}`,p.W-M,p.H-M+2,9,false,'#5E6E7B',true,200); });
+  return pages;
+}
+function pageSvg(p,i,n){ const f=v=>(+v).toFixed(2);
+  return `<svg viewBox="0 0 ${p.W} ${p.H}" role="img" aria-label="Page ${i+1} of ${n}, ${esc(p.name)}">`+p.ops.map(o=>o.k==='rect'?`<rect x="${f(o.x)}" y="${f(o.y)}" width="${f(o.w)}" height="${f(o.h)}" fill="${esc(o.c)}"/>`
+    :o.k==='line'?`<path d="M${f(o.x1)} ${f(o.y1)}L${f(o.x2)} ${f(o.y2)}" stroke="#000" stroke-width="${f(o.w)}"${o.dash?' stroke-dasharray="5 3"':' stroke-linecap="square"'}/>`
+    :o.k==='tri'?`<path d="M${o.p.map(q=>q.map(f).join(' ')).join('L')}Z" fill="${esc(o.c)}"/>`
+    :`<text x="${f(o.x)}" y="${f(o.y)}" font-family="Helvetica,Arial,sans-serif" font-size="${f(o.s)}"${o.b?' font-weight="700"':''} fill="${esc(o.c)}" textLength="${f(o.w)}">${esc(o.t)}</text>`).join('')+'</svg>'; }
+function renderSheetPv(){
+  if(tab!=='report'||sub.report!=='xls') return;
+  if(!sheetHangs().length){ sheetPv.innerHTML='<p class="muted">No hangs on the sheet yet.</p>'; return; }
+  const l=sheetPages(); sheetPv.innerHTML=`<p class="small muted">${plural(l.length,'page','pages')} of ${sheetPaperNow()==='letter'?'US Letter':'A4'}, just as the PDF prints.${Math.min(...l.flatMap(p=>p.ops.filter(o=>o.k==='text').map(o=>o.s)))<6?' <b>Some text is very small.</b> Set Hangs across to a lower number to make it bigger.':''}</p>`+l.map((p,i)=>`<figure>${pageSvg(p,i,l.length)}<figcaption>Page ${i+1}</figcaption></figure>`).join('');
+}
+function buildPdf(pages){
+  const f=v=>String(Math.round(v*100)/100), rgb=h=>[1,3,5].map(i=>f(parseInt(h.slice(i,i+2),16)/255)).join(' ');
+  const str=t=>'('+[...t].map(c=>{ const n=pdfCode(c); return n>126||c==='('||c===')'||c==='\\'?'\\'+n.toString(8).padStart(3,'0'):c; }).join('')+')';
+  const objs=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_,i)=>`${6+2*i} 0 R`).join(' ')}]>>`,
+    ...['Helvetica','Helvetica-Bold'].map(n=>`<</Type/Font/Subtype/Type1/BaseFont/${n}/Encoding/WinAnsiEncoding>>`), `<</Title${str(pdfText((state.project.name||'HANGTAG')+' hang sheet').t)}/Producer(HANGTAG)>>`];
+  pages.forEach((p,i)=>{ const Y=y=>f(p.H-y), c=p.ops.map(o=>o.k==='rect'?`${rgb(o.c)} rg ${f(o.x)} ${Y(o.y+o.h)} ${f(o.w)} ${f(o.h)} re f`
+      :o.k==='line'?`0 G ${f(o.w)} w ${o.dash?'0 J [5 3] 0 d':'2 J [] 0 d'} ${f(o.x1)} ${Y(o.y1)} m ${f(o.x2)} ${Y(o.y2)} l S`
+      :o.k==='tri'?`${rgb(o.c)} rg ${o.p.map((q,k)=>`${f(q[0])} ${Y(q[1])} ${k?'l':'m'}`).join(' ')} f`
+      :`BT ${rgb(o.c)} rg /F${o.b?2:1} ${f(o.s)} Tf ${f(o.x)} ${Y(o.y)} Td ${str(o.t)} Tj ET`).join('\n');
+    objs.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${f(p.W)} ${f(p.H)}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${7+2*i} 0 R>>`,`<</Length ${c.length}>>\nstream\n${c}\nendstream`); });
+  let out='%PDF-1.4\n'; const at=objs.map((o,i)=>{ const p=out.length; out+=`${i+1} 0 obj\n${o}\nendobj\n`; return p; }), x=out.length;
+  out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n${at.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${objs.length+1}/Root 1 0 R/Info 5 0 R>>\nstartxref\n${x}\n%%EOF\n`;
+  return new TextEncoder().encode(out);   // everything above is plain ASCII, so the offsets are bytes
+}
 // sheet sizes: compact fits several hangs on a portrait A4 page; large is one hang per landscape page, for folding
 const SHEET_SIZES={compact:{font:0,row:15,width:1,orient:'portrait',pageH:742}, large:{font:3,row:21,width:1.85,orient:'landscape',pageH:496}};
 function buildXlsx(){
   const g=buildGrid(), Z=SHEET_SIZES[(state.report&&state.report.sheetSize)||'compact']||SHEET_SIZES.compact;
   // page breaks only between hangs: start a new page when the next hang would not fit (and after every hang when large)
-  const perPage=Math.floor(Z.pageH/Z.row), breaks=[]; let used=0;
+  const perPage=Math.floor((Z.pageH-(sheetPaperNow()==='letter'&&Z.orient==='portrait'?50:0))/Z.row), breaks=[]; let used=0;
   g.bands.forEach(([a,b],i)=>{ const n=b-a+1; if(i && (used+n>perPage || Z===SHEET_SIZES.large)){ breaks.push(a-1); used=0; } used+=n; });
   const fonts=[`<font><sz val="${10+Z.font}"/><name val="Arial"/></font>`], fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],
         borders=['<border><left/><right/><top/><bottom/><diagonal/></border>'], xfs=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
@@ -3987,7 +4066,7 @@ function buildXlsx(){
     }
     const widths=g.widths.map(w=>Math.round(w*widthF*10)/10);
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsXml}</sheetData>${g.merges.length?`<mergeCells count="${g.merges.length}">${g.merges.map(([r1,c1,r2,c2])=>`<mergeCell ref="${colName(c1)}${r1+1}:${colName(c2)}${r2+1}"/>`).join('')}</mergeCells>`:''}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="${orient}" fitToWidth="1" fitToHeight="0"/>${breaks.length?`<rowBreaks count="${breaks.length}" manualBreakCount="${breaks.length}">${breaks.map(r=>`<brk id="${r+1}" max="16383" man="1"/>`).join('')}</rowBreaks>`:''}</worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsXml}</sheetData>${g.merges.length?`<mergeCells count="${g.merges.length}">${g.merges.map(([r1,c1,r2,c2])=>`<mergeCell ref="${colName(c1)}${r1+1}:${colName(c2)}${r2+1}"/>`).join('')}</mergeCells>`:''}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="${sheetPaperNow()==='letter'?1:9}" orientation="${orient}" fitToWidth="1" fitToHeight="0"/>${breaks.length?`<rowBreaks count="${breaks.length}" manualBreakCount="${breaks.length}">${breaks.map(r=>`<brk id="${r+1}" max="16383" man="1"/>`).join('')}</rowBreaks>`:''}</worksheet>`;
   };
   const sheets=[{name:'Hang sheet', xml:sheetXml(g,Z.orient,breaks,Z.row,Z.width)}];
   const sg=buildSubGrid(); if(sg) sheets.push({name:'Sub placement', xml:sheetXml(sg,'landscape',[],Z.row,1)});
@@ -4008,7 +4087,9 @@ document.getElementById('sheetPicks').addEventListener('change',e=>{
   const off=new Set(state.sheetOff||[]); if(e.target.checked) off.delete(id); else off.add(id);
   state.sheetOff=[...off]; save(); renderSheetPicks();
 });
-sheetSize.onchange=()=>{ state.report=Object.assign({},state.report,{sheetSize:sheetSize.value}); save(); };
+sheetSize.onchange=()=>{ state.report=Object.assign({},state.report,{sheetSize:sheetSize.value}); save(); renderSheetPv(); };
+sheetPaper.onchange=()=>{ state.report=Object.assign({},state.report,{paper:sheetPaper.value}); save(); renderSheetPv(); };
+csvAcross.addEventListener('input',()=>renderSheetPv());
 btnSheetPick.onclick=()=>{ renderSheetPicks(); sheetPop.showModal(); };
 sheetDone.onclick=sheetClose.onclick=()=>sheetPop.close();
 sheetPop.addEventListener('click',e=>{ if(e.target===sheetPop){ const r=sheetPop.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) sheetPop.close(); } });   // click outside closes
@@ -4020,6 +4101,12 @@ document.getElementById('btnCsv').onclick=()=>{
   if(!shown().length){ flash('Load a show first.'); return; }
   if(!sheetHangs().length){ flash('Tick at least one hang for the hang sheet.'); return; }
   offerFile(fileBase()+' - hang sheet.csv', '﻿'+buildCsv());
+};
+document.getElementById('btnSheetPdf').onclick=()=>{
+  if(!shown().length){ flash('Load a show first.'); return; }
+  if(!sheetHangs().length){ flash('Tick at least one hang for the hang sheet.'); return; }
+  const pages=sheetPages(), lost=pages.some(p=>p.ops.some(o=>o.lost));
+  offerFile(fileBase()+' - hang sheet.pdf',buildPdf(pages)).then(ok=>{ if(ok&&lost) flash('Saved, but some letters in the names can’t be shown in the PDF and print as “?”.'); });
 };
 document.getElementById('btnXlsx').onclick=()=>{
   if(!shown().length){ flash('Load a show first.'); return; }
