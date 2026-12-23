@@ -88,7 +88,7 @@
   }
   @media (prefers-reduced-motion:no-preference){ .subs.opening{animation:sub-in .24s ease-out} } @media (prefers-reduced-motion:reduce){ #app.slide,.tw-btn svg{transition:none !important} }
   /* Load the rack: the boxes and the rack scroll on their own, so what you hold and where it goes are both in view */
-  #rackPanel{container-type:inline-size} .rk-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center} .rk-bar > .btn{margin-left:auto}
+  #rackPanel{container-type:inline-size} .rk-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center} .rk-bar > .rk-copy{margin-left:auto} .rk-bar .rk-spare{cursor:grab} #rackBar .rk-spare[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}
   section.tab > #importMsg:not(:empty){margin-bottom:14px}
   .rk-sides{display:flex;gap:3px;padding:4px;border-radius:18px;background:rgba(22,35,46,.08)}
   .rk-sides button{border:0;background:none;border-radius:14px;padding:5px 16px;min-height:46px;font:500 14px/1.25 var(--body);color:var(--steel);cursor:pointer;text-align:left} .rk-sides b{display:block;font-size:16px;color:var(--ink)} .rk-sides span{white-space:nowrap}
@@ -105,7 +105,7 @@
   .rk-boxes [aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--ink)}
   .rk-amps{background:#16232E;color:#fff;padding:0 14px 14px;scrollbar-color:#5D7488 transparent}
   .rk-rack{display:flex;flex-direction:column;gap:7px;margin-bottom:12px} .rk-rack h3{position:sticky;top:0;z-index:1;margin:0;padding:14px 2px 7px;background:#16232E;color:#fff;font:600 16px/1.2 var(--body)}
-  .rk-slot{display:flex;border-radius:10px;background:#2B3E4E;min-height:64px} .rk-slot.full{background:#3A5165} .rk-slot.over{background:#97291D}
+  .rk-slot{display:flex;border-radius:10px;background:#2B3E4E;min-height:64px} .rk-slot.full{background:#3A5165} .rk-slot.spare{background:repeating-linear-gradient(135deg,#33475A 0 12px,#3D5469 12px 24px)} .rk-slot.over{background:#97291D}
   .rk-amp{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;color:#fff;border-radius:10px;padding:8px 14px;font:500 15px/1.3 var(--body);text-align:left;cursor:pointer} .rk-amp:hover{background:rgba(255,255,255,.08)}
   .rk-no{flex:none;width:62px;font:900 32px/1 var(--display);color:var(--signal)} .rk-what{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;font-weight:600;overflow-wrap:anywhere} .rk-what > span > i{font-style:normal;font-weight:500;color:#B9C5CE} .rk-n{flex:none;text-align:right;font-size:14px;color:#E1E7EB}
   .rk-load{display:flex;gap:3px} .rk-load i{flex:1;max-width:44px;height:9px;border-radius:3px;background:#16232E} .rk-load .on{background:var(--signal)}
@@ -113,7 +113,7 @@
   .rk-amps.ready .rk-slot:not(.full){box-shadow:inset 0 0 0 1.5px var(--signal-deep)} .rk-amps .rk-slot.drag{box-shadow:inset 0 0 0 3px var(--signal);background:#4A657C}
   .rk-amps button:focus-visible{outline:3px solid var(--signal);outline-offset:-3px}
   .rk-tag{position:fixed;left:-900px;top:0;padding:8px 14px;border-radius:10px;background:var(--signal);color:var(--ink);font:700 16px var(--body);white-space:nowrap}
-  @container (max-width:640px){ .rk-cols{grid-template-columns:minmax(0,1fr);height:auto} .rk-hangs{max-height:38dvh} .rk-amps{height:46dvh} .rk-bar > .btn{margin-left:0} .rk-sides{width:100%} .rk-sides button{flex:1;padding:5px 10px} .rk-sides span{white-space:normal} }
+  @container (max-width:640px){ .rk-cols{grid-template-columns:minmax(0,1fr);height:auto} .rk-hangs{max-height:38dvh} .rk-amps{height:46dvh} .rk-bar > .rk-copy{margin-left:0} .rk-sides{width:100%} .rk-sides button{flex:1;padding:5px 10px} .rk-sides span{white-space:normal} }
   @media screen{ .sub-off{display:none !important} .pv [data-part]:not(.on){display:none} }
   .pv-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:0 0 12px} .pv-bar[hidden]{display:none}
   .pv-bar label{font-weight:600;display:flex;align-items:center;gap:10px} .pv-bar select{height:40px;max-width:260px} .pv-bar .btn{font-size:20px;line-height:1;min-width:40px;height:40px;padding:0}
@@ -1500,7 +1500,7 @@ async function openFile(file){
     state.begun=true; rawText=x.text; renderRaw();
     state.project.source = mode==='add' && state.project.source ? state.project.source+' + '+file.name : file.name;
     if(!state.project.name) state.project.name=x.name;
-    rk.side='L'; rk.held.clear(); rk.last=null;
+    rk.side='L'; rkNone();
     save(); goTo('amps:rack');   // a report just read opens on Load the rack: giving the boxes amps is the first job
     if(x.notes.length) say('warn',x.notes.join(' '));
     await loader.play(x.hangs);
@@ -1939,8 +1939,9 @@ function renderAmps(){
 }
 // ---------- Load the rack: pick up boxes on the left, put them on an amp on the right ----------
 // 99 amps a side (left 1–99, right 101–199); 201–254 is for anything in the centre, and spares.
-const RACK_SIDES={L:{n:'Left',from:1,to:99},R:{n:'Right',from:101,to:199},C:{n:'Centre and spares',from:201,to:254}};
-const rk={side:'L',grab:0,held:new Set(),last:null};   // grab 0 = as many as fill one amp; held = "hangId|box index"
+const RACK_SIDES={L:{n:'Left',from:1,to:99},R:{n:'Right',from:101,to:199},C:{n:'Centre',from:201,to:254}};
+const rk={side:'L',grab:0,held:new Set(),last:null,spare:null,spareModel:null};   // grab 0 = as many as fill one amp; held = "hangId|box index"
+const rkNone=()=>{ rk.held.clear(); rk.last=rk.spare=null; };
 const rkBox=k=>{ const [id,i]=k.split('|'), h=shown().find(x=>x.id===id); return h&&h.boxes[+i]?{h,b:h.boxes[+i],i:+i,k}:null; };
 const rkHeld=()=>[...rk.held].map(rkBox).filter(Boolean);
 const rkNames=l=>{ const by=new Map(); l.forEach(x=>{ if(!by.has(x.h)) by.set(x.h,[]); by.get(x.h).push(x.i+1); }); return [...by].map(([h,p])=>h.name+' '+ranges(p)).join(' + '); };
@@ -1951,21 +1952,36 @@ function rkTake(h,i){
   return out;
 }
 function rkPick(k,shift){
-  const x=rkBox(k); if(!x) return;
+  const x=rkBox(k); if(!x) return; rk.spare=null;
   const a=rk.last&&rkBox(rk.last);
   if(shift&&a&&a.h===x.h){ for(let i=Math.min(a.i,x.i);i<=Math.max(a.i,x.i);i++) rk.held.add(hid(x.h)+'|'+i); return; }
-  if(rk.held.has(k)){ rk.held.clear(); rk.last=null; return; }
+  if(rk.held.has(k)){ rkNone(); return; }
   rk.held=new Set(octOf(x.b.ampIp)==null?rkTake(x.h,x.i):[k]); rk.last=k;
 }
 function rkPut(ip){
   const l=rkHeld(); if(!l.length) return;
   const loose=l.every(x=>octOf(x.b.ampIp)==null), end=l.reduce((a,x)=>x.i>a.i?x:a);
+  if(ip!=null) rkUseSpare(ip);
   l.forEach(x=>{ if(ip==null) delete x.b.ampIp; else x.b.ampIp=String(ip); });
-  rk.held.clear(); rk.last=null;
+  rkNone();
   // keep going down the same hang, so a whole hang is one click per amp
   if(loose&&ip!=null){ const n=end.h.boxes.findIndex((b,i)=>i>end.i&&octOf(b.ampIp)==null); if(n>=0){ rk.held=new Set(rkTake(end.h,n)); rk.last=hid(end.h)+'|'+n; } }
   save(); renderAll();
 }
+// Spares are the same ones as in the amplifier list. One without a typed number sits on the next free number from 201 and moves by itself.
+const rkSpareAt=ip=>ampAssign().list.find(a=>a.spare&&a.ip===ip);
+function rkUseSpare(ip){ const a=rkSpareAt(ip); if(a&&!a.auto){ dropSpare(a.spareKey); return true; } }   // boxes going onto a spare make it a working amp
+function rkAddSpare(m,ip){ const st=spareStore(), n=+st.spares[m]||0; st.spares[m]=n+1; st.spareIps[m+'|'+n]=String(ip); }
+function rkSpareModel(){ if(rk.spareModel) return rk.spareModel; const n={}; shown().forEach(h=>h.boxes.forEach(b=>{ const m=driveOf(b.model).amp; n[m]=(n[m]||0)+1; })); return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||'LA12X'; }
+function rkPutSpare(ip){
+  const {model,from}=rk.spare;
+  if(ampAssign().list.some(a=>!a.spare&&a.ip===ip)){ flash(`Amp ${ip} has boxes on it. Put the spare on an empty amp.`); return; }
+  const old=from!=null&&rkSpareAt(from); if(old) dropSpare(old.spareKey);
+  rkUseSpare(ip); rkAddSpare(model,ip); rkNone(); save(); renderAll();
+}
+const rkDrop=ip=>rk.spare?rkPutSpare(ip):rkPut(ip);
+// spares on the left that the right side doesn't have yet; an amp that already runs boxes there is left alone
+function rkSpareTodo(){ const l=ampAssign().list, at=new Map(l.map(a=>[a.ip,a])); return l.filter(a=>a.spare&&a.ip!=null&&a.ip<=99).filter(a=>{ const b=at.get(a.ip+100); return !b||(b.spare&&b.amp!==a.amp); }); }
 // left/right pairs that can be copied: the left hang has at least one amp from 1 to 99
 const rkLeftIp=b=>{ const n=octOf(b.ampIp); return n!=null&&n<=99?n:null; };
 // Soundvision names a mirrored hang "KS28 1_YZ Sym": it pairs with "KS28 1", and where they stand says which is left
@@ -1988,15 +2004,16 @@ function rkPlan(p){
     set.push({b,from:a,want:n==null?null:String(n+100),now:octOf(b.ampIp)==null?null:String(octOf(b.ampIp))}); });
   return {set,odd};
 }
-async function rkCopy(pairs){
+async function rkCopy(pairs,spares){
   const plans=pairs.map(p=>Object.assign(rkPlan(p),p)), lost=plans.filter(p=>p.set.some(x=>x.now!=null&&x.now!==x.want));
   if(lost.length&&!await sure(`${lost.map(p=>p.r.name).join(', ')} already ${lost.length===1?'has':'have'} different amps. Replace them with a copy of the left side?`,'Replace')) return;
   plans.forEach(p=>p.set.forEach(({b,from,want})=>{
     if(want==null){ delete b.ampIp; return; }
-    b.ampIp=want; if(from.out&&!b.out) b.out=from.out; if(from.ch&&!b.ch) b.ch=from.ch; }));
+    rkUseSpare(+want); b.ampIp=want; if(from.out&&!b.out) b.out=from.out; if(from.ch&&!b.ch) b.ch=from.ch; }));
+  const sp=spares?rkSpareTodo():[]; sp.forEach(a=>{ rkUseSpare(a.ip+100); rkAddSpare(a.amp,a.ip+100); });
   save(); renderAll();
   const odd=plans.filter(p=>p.odd).map(p=>p.r.name);
-  flash(`Copied ${pairs.length===1?pairs[0].l.name+' to '+pairs[0].r.name:plural(pairs.length,'hang','hangs')+' to the right side'}.`+(odd.length?` Check ${odd.join(', ')}: not the same boxes or amps as the left.`:''));
+  flash(`Copied ${pairs.length===1&&!sp.length?pairs[0].l.name+' to '+pairs[0].r.name:[pairs.length&&plural(pairs.length,'hang','hangs'),sp.length&&plural(sp.length,'spare','spares')].filter(Boolean).join(' and ')+' to the right side'}.`+(odd.length?` Check ${odd.join(', ')}: not the same boxes or amps as the left.`:''));
 }
 function renderRack(){
   if(tab!=='amps'||sub.amps!=='rack') return;
@@ -2006,12 +2023,13 @@ function renderRack(){
   rackPanel.classList.toggle('empty',!hs.length);
   if(!hs.length){ rackBar.innerHTML='<p class="muted">No boxes yet. Load a report or add a hang first.</p>'; rackHangs.innerHTML=rackAmps.innerHTML=''; return; }
   const used=s=>A.list.filter(a=>!a.spare&&a.ip!=null&&(s==='L'?a.ip<=100:s==='R'?a.ip>100&&a.ip<200:a.ip>=200)).length;
-  const held=rkHeld(), pairs=rkPairs(), todo=pairs.filter(p=>rkPlan(p).set.some(x=>x.now!==x.want));
+  const held=rkHeld(), pairs=rkPairs(), todo=pairs.filter(p=>rkPlan(p).set.some(x=>x.now!==x.want)), copy=todo.length+rkSpareTodo().length, some=pairs.length||A.list.some(a=>a.spare&&a.ip<=99);
   const left=hs.reduce((n,h)=>n+h.boxes.filter(b=>octOf(b.ampIp)==null).length,0), on=held.some(x=>octOf(x.b.ampIp)!=null);
   rackBar.innerHTML=`<div class="rk-bar"><div class="rk-sides" role="group" aria-label="Side of the stage">${Object.entries(RACK_SIDES).map(([k,x])=>`<button type="button" data-rk="side:${k}" aria-pressed="${k===rk.side}"><b>${x.n}</b><span>${x.from}–${x.to}${used(k)?`, ${used(k)} used`:''}</span></button>`).join('')}</div>
     <label class="rk-grab">Pick up <select data-rk="grab"><option value="0">a full amp</option>${[1,2,3,4,5,6,8,10,12].map(n=>`<option value="${n}"${n===rk.grab?' selected':''}>${plural(n,'box','boxes')}</option>`).join('')}</select></label>
-    <button type="button" class="btn${todo.length?' primary':''}" data-rk="copy" ${todo.length?'':'disabled'} title="Right amps are the left number plus 100">${pairs.length&&!todo.length?'Right matches left':'Copy left to right'}</button></div>
-    <div class="rk-hold${held.length?' on':''}"><span aria-live="polite">${held.length?`Holding <b>${esc(rkNames(held))}</b>. Click an amp, or drag onto it.`:left?`${plural(left,'box has','boxes have')} no amp yet. Click a box to pick it up with the ones below it.`:'Every box is on an amp.'}</span>${on?'<button type="button" class="btn small" data-rk="off">Take off amp</button>':''}${held.length?'<button type="button" class="btn small" data-rk="drop">Put back</button>':''}</div>`;
+    <button type="button" class="btn rk-spare" data-rk="spare" draggable="true" aria-pressed="${!!rk.spare}" title="Pick up a spare amp, then click an empty amp">Spare</button>
+    <button type="button" class="btn rk-copy${copy?' primary':''}" data-rk="copy" ${copy?'':'disabled'} title="Right amps are the left number plus 100">${some&&!copy?'Right matches left':'Copy left to right'}</button></div>
+    <div class="rk-hold${held.length||rk.spare?' on':''}"><span aria-live="polite">${rk.spare?`Holding <b>a spare</b>. Click an empty amp, or drag onto it.`:held.length?`Holding <b>${esc(rkNames(held))}</b>. Click an amp, or drag onto it.`:left?`${plural(left,'box has','boxes have')} no amp yet. Click a box to pick it up with the ones below it.`:'Every box is on an amp.'}</span>${on?'<button type="button" class="btn small" data-rk="off">Take off amp</button>':''}${rk.spare?`<select data-rk="spmodel" aria-label="Model of the spare amp">${AMP_MODELS.map(m=>`<option${m===rk.spare.model?' selected':''}>${m}</option>`).join('')}</select>`:''}${held.length||rk.spare?'<button type="button" class="btn small" data-rk="drop">Put back</button>':''}</div>`;
   const all=rkAllPairs(), sideOf=new Map(hs.map(h=>[h,rkSideOf(h,all)])), mine=hs.filter(h=>sideOf.get(h)===rk.side||(rk.side!=='C'&&sideOf.get(h)==='C')), pairOf=new Map(todo.map(p=>[p.l,p]));
   rackHangs.innerHTML=mine.length?mine.map(h=>`<div class="rk-hang" style="${tapeVars(h)}"><div class="rk-hh"><b>${esc(h.name)}</b><span>${esc([...new Set(h.boxes.map(b=>b.model))].join(' + '))}</span>${pairOf.has(h)?`<button type="button" class="btn small" data-rk="pair:${hid(h)}">Copy to ${esc(pairOf.get(h).r.name)}</button>`:''}</div>
     <div class="rk-boxes">${h.boxes.map((b,i)=>{ const k=hid(h)+'|'+i, ip=octOf(b.ampIp); return `<button type="button" draggable="true" data-rk="box:${k}" class="${ip==null?'':'done'}" aria-pressed="${rk.held.has(k)}" aria-label="${esc(h.name)} box ${i+1}, ${esc(b.model)}, ${ip==null?'no amp':'amp '+ip}"><b>${i+1}</b>${ip==null?'':`<span>.${ip}</span>`}</button>`; }).join('')}</div></div>`).join('')
@@ -2019,9 +2037,9 @@ function renderRack(){
   const per=Math.max(1,parseInt((state.stickers||{}).rack)||3), ips=[]; for(let i=S.from;i<=S.to;i++) ips.push(i);
   if(rk.side==='L'&&at.has(100)) ips.push(100); if(rk.side==='C'&&at.has(200)) ips.unshift(200);
   let h=''; for(let i=0;i<ips.length;i+=per) h+=`<div class="rk-rack"><h3>${rk.side==='C'?'Centre':S.n} rack ${i/per+1}</h3>`+ips.slice(i,i+per).map(ip=>{
-    const a=at.get(ip), n=a&&!a.spare?a.boxes.length:0, max=n&&a.models.length===1?a.per:null, what=n?rkNames(a.boxes.map(x=>({h:x.h,i:x.pos-1}))):a?'Spare '+a.amp:'';
-    return `<div class="rk-slot${n?' full':''}${n&&a.over?' over':''}"><button type="button" class="rk-amp" data-rk="amp:${ip}" data-ip="${ip}" aria-label="Amp ${ip}, ${esc(what||'empty')}"><b class="rk-no">.${ip}</b><span class="rk-what"><span>${esc(what)||'<i>Empty</i>'}</span>${max?`<span class="rk-load" aria-hidden="true">${Array.from({length:Math.max(max,n)},(_,k)=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`:''}</span>${n?`<span class="rk-n">${esc(a.amp)}<br>${a.over?'Too many: ':''}${max?`${n} of ${max}`:plural(n,'box','boxes')}</span>`:''}</button>${n?`<button type="button" class="rk-x" data-rk="clear:${ip}" aria-label="Take everything off amp ${ip}" title="Take everything off this amp">×</button>`:''}</div>`; }).join('')+'</div>';
-  rackAmps.innerHTML=h; rackAmps.classList.toggle('ready',!!held.length);
+    const a=at.get(ip), n=a&&!a.spare?a.boxes.length:0, max=n&&a.models.length===1?a.per:null, what=n?rkNames(a.boxes.map(x=>({h:x.h,i:x.pos-1}))):a?'Spare':'', sp=!!a&&a.spare;
+    return `<div class="rk-slot${n?' full':''}${sp?' full spare':''}${n&&a.over?' over':''}"><button type="button" class="rk-amp" data-rk="amp:${ip}" data-ip="${ip}" aria-label="Amp ${ip}, ${esc(what||'empty')}"><b class="rk-no">.${ip}</b><span class="rk-what"><span>${esc(what)||'<i>Empty</i>'}</span>${max?`<span class="rk-load" aria-hidden="true">${Array.from({length:Math.max(max,n)},(_,k)=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`:''}</span>${n?`<span class="rk-n">${esc(a.amp)}<br>${a.over?'Too many: ':''}${max?`${n} of ${max}`:plural(n,'box','boxes')}</span>`:sp?`<span class="rk-n">${esc(a.amp)}</span>`:''}</button>${n||sp?`<button type="button" class="rk-x" data-rk="clear:${ip}" aria-label="Take everything off amp ${ip}" title="Take everything off this amp">×</button>`:''}</div>`; }).join('')+'</div>';
+  rackAmps.innerHTML=h; rackAmps.classList.toggle('ready',!!(held.length||rk.spare));
   if(fk){ const e=[...rackPanel.querySelectorAll('[data-rk]')].find(e=>e.dataset.rk===fk); if(e) e.focus({preventScroll:true}); }
 }
 rackPanel.addEventListener('click',e=>{
@@ -2029,30 +2047,32 @@ rackPanel.addEventListener('click',e=>{
   if(act==='side'){ rk.side=v; renderRack(); rackHangs.scrollTop=rackAmps.scrollTop=0; }
   else if(act==='box'){ rkPick(v,e.shiftKey); renderRack(); const x=rkBox(v), ip=x&&octOf(x.b.ampIp), s=ip!=null&&rackAmps.querySelector(`[data-ip="${ip}"]`); if(s) s.scrollIntoView({block:'nearest'}); }
   else if(act==='amp'){
-    if(rk.held.size) return rkPut(+v);
-    const a=ampAssign().list.find(a=>a.ip===+v&&!a.spare); if(!a){ flash('Pick up some boxes first, then click an amp.'); return; }
+    if(rk.held.size||rk.spare) return rkDrop(+v);
+    const a=ampAssign().list.find(a=>a.ip===+v); if(!a){ flash('Pick up some boxes or a spare first, then click an amp.'); return; }
+    if(a.spare){ rk.spare={model:a.amp,from:a.ip}; renderRack(); return; }
     rk.held=new Set(a.boxes.map(x=>hid(x.h)+'|'+(x.pos-1))); rk.last=null; renderRack();
   }
-  else if(act==='clear'){ shown().forEach(h=>h.boxes.forEach(b=>{ if(octOf(b.ampIp)===+v) delete b.ampIp; })); save(); renderAll(); }
+  else if(act==='spare'){ const on=rk.spare; rkNone(); if(!on) rk.spare={model:rkSpareModel(),from:null}; renderRack(); }
+  else if(act==='clear'){ const sp=rkSpareAt(+v); if(sp) dropSpare(sp.spareKey); shown().forEach(h=>h.boxes.forEach(b=>{ if(octOf(b.ampIp)===+v) delete b.ampIp; })); save(); renderAll(); }
   else if(act==='off') rkPut(null);
-  else if(act==='drop'){ rk.held.clear(); rk.last=null; renderRack(); }
-  else if(act==='copy') rkCopy(rkPairs().filter(p=>rkPlan(p).set.some(x=>x.now!==x.want)));
+  else if(act==='drop'){ rkNone(); renderRack(); }
+  else if(act==='copy') rkCopy(rkPairs().filter(p=>rkPlan(p).set.some(x=>x.now!==x.want)),true);
   else if(act==='pair') rkCopy(rkPairs().filter(p=>hid(p.l)===v));
 });
-rackPanel.addEventListener('change',e=>{ if(e.target.dataset.rk==='grab'){ rk.grab=+e.target.value; rk.held.clear(); rk.last=null; renderRack(); } });
-rackPanel.addEventListener('keydown',e=>{ if(e.key==='Escape'&&rk.held.size){ rk.held.clear(); rk.last=null; renderRack(); } });
+rackPanel.addEventListener('change',e=>{ if(e.target.dataset.rk==='spmodel'&&rk.spare){ rk.spareModel=rk.spare.model=e.target.value; return; } if(e.target.dataset.rk==='grab'){ rk.grab=+e.target.value; rkNone(); renderRack(); } });
+rackPanel.addEventListener('keydown',e=>{ if(e.key==='Escape'&&(rk.held.size||rk.spare)){ rkNone(); renderRack(); } });
 // dragging: the boxes are only marked while the drag runs, because redrawing the page would cancel it
 rackPanel.addEventListener('dragstart',e=>{
-  const b=e.target.closest&&e.target.closest('[data-rk^="box:"]'); if(!b) return;
-  const k=b.dataset.rk.slice(4); if(!rk.held.has(k)) { rk.held.clear(); rkPick(k); }
+  const b=e.target.closest&&e.target.closest('[data-rk^="box:"],[data-rk=spare]'); if(!b) return;
+  const k=b.dataset.rk.slice(4); if(b.dataset.rk==='spare'){ const m=rk.spare?rk.spare.model:rkSpareModel(); rkNone(); rk.spare={model:m,from:null}; } else if(!rk.held.has(k)) { rk.held.clear(); rkPick(k); }
   rackHangs.querySelectorAll('[data-rk^="box:"]').forEach(x=>x.setAttribute('aria-pressed',String(rk.held.has(x.dataset.rk.slice(4))))); rackAmps.classList.add('ready');
-  const tag=document.createElement('div'); tag.className='rk-tag'; tag.textContent=rkNames(rkHeld()); document.body.append(tag); setTimeout(()=>tag.remove());
+  const tag=document.createElement('div'); tag.className='rk-tag'; tag.textContent=rk.spare?'Spare '+rk.spare.model:rkNames(rkHeld()); document.body.append(tag); setTimeout(()=>tag.remove());
   e.dataTransfer.setData('text/plain',tag.textContent); e.dataTransfer.effectAllowed='move'; e.dataTransfer.setDragImage(tag,12,18);
 });
 const rkOver=el=>{ rackAmps.querySelectorAll('.drag').forEach(x=>{ if(x!==el) x.classList.remove('drag'); }); if(el) el.classList.add('drag'); };
-rackAmps.addEventListener('dragover',e=>{ if(!rk.held.size) return; const a=e.target.closest('.rk-slot'); rkOver(a); if(a) e.preventDefault(); });
+rackAmps.addEventListener('dragover',e=>{ if(!rk.held.size&&!rk.spare) return; const a=e.target.closest('.rk-slot'); rkOver(a); if(a) e.preventDefault(); });
 rackAmps.addEventListener('dragleave',e=>{ if(!rackAmps.contains(e.relatedTarget)) rkOver(null); });
-rackAmps.addEventListener('drop',e=>{ const a=e.target.closest('.rk-slot'); if(!a||!rk.held.size) return; e.preventDefault(); rkPut(+a.firstElementChild.dataset.ip); });
+rackAmps.addEventListener('drop',e=>{ const a=e.target.closest('.rk-slot'); if(!a||!(rk.held.size||rk.spare)) return; e.preventDefault(); rkDrop(+a.firstElementChild.dataset.ip); });
 rackPanel.addEventListener('dragend',()=>renderRack());
 // Cable colours by cable number in a stack's loom: resistor colour code (1 brown … 9 white, 10 black, 11 brown again…)
 const CABLE_DEFAULT={1:['Brown','#7B4A2A'],2:['Red','#D32F2F'],3:['Orange','#F57C00'],4:['Yellow','#FBC02D'],5:['Green','#2E7D32'],
@@ -3579,6 +3599,11 @@ document.getElementById('ampList').addEventListener('change',e=>{
   state.ampColours[ip]={c:col, n:name||'Custom'};
   save(); setTimeout(renderAll,0);
 });
+function dropSpare(key){   // the spares after it move up one, keeping their numbers
+  const st=spareStore(), [m,iS]=key.split('|'), i=+iS, n=+st.spares[m]||0;
+  for(let j=i;j<n-1;j++){ const nx=st.spareIps[m+'|'+(j+1)]; if(nx!=null) st.spareIps[m+'|'+j]=nx; else delete st.spareIps[m+'|'+j]; }
+  delete st.spareIps[m+'|'+(n-1)]; st.spares[m]=Math.max(0,n-1); if(!st.spares[m]) delete st.spares[m];
+}
 function spareStore(){ state.amps=state.amps||{drive:{},perHang:false,spares:{}}; state.amps.spares=state.amps.spares||{}; state.amps.spareIps=state.amps.spareIps||{}; return state.amps; }
 document.getElementById('btnAddSpare').addEventListener('click',()=>{
   const st=spareStore(), m=spareModel.value; st.spares[m]=(+st.spares[m]||0)+1; save(); renderAll(); flash(`Spare ${m} added.`);
@@ -3592,10 +3617,8 @@ document.getElementById('ampList').addEventListener('change',e=>{
 document.getElementById('ampList').addEventListener('click',e=>{
   const key=e.target.dataset.sprm; if(key==null) return;
   sure(`Remove this spare ${key.split('|')[0]} amp?`,'Remove spare').then(ok=>{ if(!ok) return;
-  const st=spareStore(), [m,iS]=key.split('|'), i=+iS, n=+st.spares[m]||0;
-  for(let j=i;j<n-1;j++){ const nx=st.spareIps[m+'|'+(j+1)]; if(nx!=null) st.spareIps[m+'|'+j]=nx; else delete st.spareIps[m+'|'+j]; }
-  delete st.spareIps[m+'|'+(n-1)]; st.spares[m]=Math.max(0,n-1); if(!st.spares[m]) delete st.spares[m];
-  save(); renderAll(); flash(`Spare ${m} removed.`); });
+  dropSpare(key);
+  save(); renderAll(); flash(`Spare ${key.split("|")[0]} removed.`); });
 });
 document.getElementById('ampList').addEventListener('click',e=>{
   const ip=e.target.dataset.acr; if(ip==null) return;
