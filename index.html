@@ -87,6 +87,33 @@
     .rail #subStrip:not([hidden]){padding:16px 28px 2px}
   }
   @media (prefers-reduced-motion:no-preference){ .subs.opening{animation:sub-in .24s ease-out} } @media (prefers-reduced-motion:reduce){ #app.slide,.tw-btn svg{transition:none !important} }
+  /* Load the rack: the boxes and the rack scroll on their own, so what you hold and where it goes are both in view */
+  #rackPanel{container-type:inline-size} .rk-bar{display:flex;flex-wrap:wrap;gap:12px;align-items:center} .rk-bar > .rk-copy{margin-left:auto} .rk-bar .rk-spare{cursor:grab} #rackBar .rk-spare[aria-pressed=true]{background:var(--ink);color:#fff;box-shadow:none}
+  section.tab > #importMsg:not(:empty){margin-bottom:14px}
+  .rk-sides{display:flex;gap:3px;padding:4px;border-radius:18px;background:rgba(22,35,46,.08)}
+  .rk-sides button{border:0;background:none;border-radius:14px;padding:5px 16px;min-height:46px;font:500 14px/1.25 var(--body);color:var(--steel);cursor:pointer;text-align:left} .rk-sides b{display:block;font-size:16px;color:var(--ink)} .rk-sides span{white-space:nowrap}
+  .rk-sides [aria-pressed=true]{background:#fff;box-shadow:0 1px 4px rgba(22,35,46,.2);color:var(--ink)}
+  .rk-grab{display:flex;align-items:center;gap:8px;font-weight:600} .rk-grab select{height:42px}
+  .rk-hold{display:flex;align-items:center;gap:8px;min-height:48px;margin:12px 0;padding:6px 8px 6px 16px;border-radius:16px;background:rgba(255,255,255,.6);box-sizing:border-box} .rk-hold span{flex:1} .rk-hold .btn{flex:none} .rk-hold.on{background:var(--signal-tint);box-shadow:inset 0 0 0 1.5px var(--signal-deep)}
+  .rk-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:16px;height:clamp(400px,calc(100dvh - 340px),1000px)} #rackPanel.empty .rk-cols{display:none}
+  .rk-hangs,.rk-amps{overflow-y:auto;overscroll-behavior:contain;border-radius:18px;scrollbar-width:thin;min-height:0}
+  .rk-hangs{background:rgba(255,255,255,.7);padding:16px;display:flex;flex-direction:column;gap:20px} .rk-hang{flex:none}
+  .rk-hh{display:flex;align-items:center;gap:10px;min-height:36px;margin-bottom:8px} .rk-hh > b{font:800 26px/1 var(--display)} .rk-hh > span{flex:1;color:var(--steel);font-size:15px}
+  .rk-boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:7px}
+  .rk-boxes button{height:50px;border:0;border-radius:10px;padding:0;background:var(--tape);color:var(--tape-ink);box-shadow:inset 0 0 0 1px rgba(22,35,46,.18);font:700 17px/1.1 var(--body);cursor:grab;display:flex;flex-direction:column;align-items:center;justify-content:center} .rk-boxes span{font-size:14px;font-weight:600}
+  .rk-boxes .done{background:#E3E8EB;color:#465561} .rk-boxes .done b{font-weight:600} .rk-boxes .done span{color:var(--ink);font-weight:700}
+  .rk-boxes [aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--ink)}
+  .rk-amps{background:#16232E;color:#fff;padding:0 14px 14px;scrollbar-color:#5D7488 transparent}
+  .rk-rack{display:flex;flex-direction:column;gap:7px;margin-bottom:12px} .rk-rack h3{position:sticky;top:0;z-index:1;margin:0;padding:14px 2px 7px;background:#16232E;color:#fff;font:600 16px/1.2 var(--body)}
+  .rk-slot{display:flex;border-radius:10px;background:#2B3E4E;min-height:64px} .rk-slot.full{background:#3A5165} .rk-slot.spare{background:repeating-linear-gradient(135deg,#33475A 0 12px,#3D5469 12px 24px)} .rk-slot.over{background:#97291D}
+  .rk-amp{flex:1;min-width:0;display:flex;align-items:center;gap:12px;border:0;background:none;color:#fff;border-radius:10px;padding:8px 14px;font:500 15px/1.3 var(--body);text-align:left;cursor:pointer} .rk-amp:hover{background:rgba(255,255,255,.08)}
+  .rk-no{flex:none;width:62px;font:900 32px/1 var(--display);color:var(--signal)} .rk-what{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px;font-weight:600;overflow-wrap:anywhere} .rk-what > span > i{font-style:normal;font-weight:500;color:#B9C5CE} .rk-n{flex:none;text-align:right;font-size:14px;color:#E1E7EB}
+  .rk-load{display:flex;gap:3px} .rk-load i{flex:1;max-width:44px;height:9px;border-radius:3px;background:#16232E} .rk-load .on{background:var(--signal)}
+  .rk-x{flex:none;width:44px;border:0;border-radius:10px;background:none;color:#fff;font:500 22px var(--body);cursor:pointer} .rk-x:hover{background:rgba(255,255,255,.14)}
+  .rk-amps.ready .rk-slot:not(.full){box-shadow:inset 0 0 0 1.5px var(--signal-deep)} .rk-amps .rk-slot.drag{box-shadow:inset 0 0 0 3px var(--signal);background:#4A657C}
+  .rk-amps button:focus-visible{outline:3px solid var(--signal);outline-offset:-3px}
+  .rk-tag{position:fixed;left:-900px;top:0;padding:8px 14px;border-radius:10px;background:var(--signal);color:var(--ink);font:700 16px var(--body);white-space:nowrap}
+  @container (max-width:640px){ .rk-cols{grid-template-columns:minmax(0,1fr);height:auto} .rk-hangs{max-height:38dvh} .rk-amps{height:46dvh} .rk-bar > .rk-copy{margin-left:0} .rk-sides{width:100%} .rk-sides button{flex:1;padding:5px 10px} .rk-sides span{white-space:normal} }
   @media screen{ .sub-off{display:none !important} .pv [data-part]:not(.on){display:none} }
   .pv-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:0 0 12px} .pv-bar[hidden]{display:none}
   .pv-bar label{font-weight:600;display:flex;align-items:center;gap:10px} .pv-bar select{height:40px;max-width:260px} .pv-bar .btn{font-size:20px;line-height:1;min-width:40px;height:40px;padding:0}
@@ -278,6 +305,7 @@
   .out-card{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:8px;padding:18px 20px;background:#fff}
   .out-card > b{font-size:18px;line-height:1.2}
   .out-card .row{margin:0}
+  #sheetPv{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:22px;align-items:start} #sheetPv > p{grid-column:1/-1;margin:0} #sheetPv figure{margin:0;max-width:760px} #sheetPv svg{display:block;width:100%;height:auto;background:#fff;border-radius:3px;box-shadow:0 0 0 1px rgba(22,35,46,.12),0 6px 18px rgba(22,35,46,.14)} #sheetPv figcaption{margin-top:8px;font-size:14px;color:var(--steel)}
   .inc-row{gap:6px 18px;align-items:center}
   .btn.ghost-l{border-color:transparent;background:none;text-decoration:underline;color:var(--steel)}
   .setfold{border-top:1px solid var(--line-soft);padding:10px 0}
@@ -368,7 +396,7 @@
   .boxes td input.pf{min-width:130px} .boxes td input.pf.multi{min-width:220px}
   .boxes td input.ampip{min-width:60px;font-weight:600;font-variant-numeric:tabular-nums}
   .boxes td input.ampip.auto,.amps input.ampip.auto{color:var(--steel);font-style:italic;font-weight:500}
-  .boxes td select.boxout{min-width:96px} .boxes td select.boxch{min-width:56px}
+  .boxes td select.boxout{min-width:96px} .boxes td input.boxch{min-width:56px;text-align:center}
   .hang-draw svg{max-height:560px}
   input[type=number]{appearance:textfield;-moz-appearance:textfield} .boxes input::-webkit-inner-spin-button{display:none}
   .amp-col{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
@@ -602,7 +630,15 @@
   @media screen{
     :where(.tight) :is(#ampList,#cablesPerHang,#inventory){overflow-x:auto}
     :where(.tight) .hang-open{display:flex;flex-wrap:wrap;gap:2px 16px} :where(.tight) .hang-open .fname{flex:1 1 40%} :where(.tight) .hang-open .fc:empty{display:none}
-    :where(.tight) .hang-body{grid-template-columns:minmax(0,1fr)} :where(.tight) .hang-body > div:first-child{overflow-x:auto} :where(.tight) .hang-draw svg{max-height:420px}
+    /* less room: a closer-set box table keeps the drawing beside it. .stack: no room even for that, so the drawing goes below */
+    :where(.tight) .hang-body{--tb:480px;grid-template-columns:minmax(0,1fr) clamp(136px,100% - var(--tb) - 14px,260px);gap:14px} :where(.tight) .hang-body:has(.pf.multi){--tb:515px} :where(.tight) .hang-body > div:first-child{overflow-x:auto}
+    :where(.tight) .boxes td{padding:1px 0} :where(.tight) .boxes th{padding-left:7px;padding-right:2px} :where(.tight) .boxes :is(td,th):first-child{padding-left:7px}
+    :where(.tight) .boxes td :is(input,select){padding-left:7px;padding-right:3px}
+    :where(.tight) .boxes td input[data-bf=model]{min-width:82px} :where(.tight) .boxes th:nth-child(3){white-space:nowrap} :where(.tight) .boxes td input.ang{min-width:48px} :where(.tight) .boxes td input.pf{min-width:76px} :where(.tight) .boxes td input.pf.multi{min-width:118px}
+    :where(.tight) .boxes td input.ampip{min-width:52px} :where(.tight) .boxes td select.boxout{min-width:78px} :where(.tight) .boxes td input.boxch{min-width:44px}
+    :where(.snug) main{padding-left:14px;padding-right:14px} #app:where(.snug) .hang-body{gap:8px} #app:where(.snug) #hangs .hang{padding-left:27px;padding-right:14px}
+    .snug .hang-draw .t-ang{font-size:var(--fs)} .snug .hang-draw text[font-size="10"]{font-size:14px}   /* a small drawing, so bigger numbers on it */
+    :where(.stack) .hang-body{grid-template-columns:minmax(0,1fr)} :where(.stack) .hang-draw svg{max-height:420px} .cramped .hang-body:has(.pf.multi){grid-template-columns:minmax(0,1fr)}
   }
   @media screen and (max-width:760px){
     header.app{padding:0 14px}
@@ -774,7 +810,7 @@
     <span class="small" id="hiddenInfo"></span>
     <input id="hangFind" list="hangNames" placeholder="Find a hang…" aria-label="Find a hang" autocomplete="off" spellcheck="false"><datalist id="hangNames"></datalist>
   </div>
-  <p class="hint no-print" id="hangHint" data-sub="all one">Box 1 is the top box. Each angle is the splay to the box above. Amp IPs in <i>grey italics</i> are automatic: type a number to set your own. To edit several boxes at once, drag across their cells or Shift+click.</p>
+  <p class="hint no-print" id="hangHint" data-sub="all one">Box 1 is the top box. Each angle is the splay to the box above. Boxes start with no amp: type the last part of its IP under Amp IP. To edit several boxes at once, drag across their cells or Shift+click.</p>
   <div class="grid-hangs" id="hangs" data-sub="all one"></div>
   <div class="panel no-print" id="specsPanel" data-sub="specs">
       <h2>Box sizes &amp; weights</h2>
@@ -794,13 +830,14 @@
           <label><input type="checkbox" id="rIncSubs" checked> Sub placement</label>
         </div>
         <div class="row" style="margin-top:auto"><button class="btn primary printBtn" data-print="report">Print / Save as PDF</button></div></div>
-      <div class="out-card" data-sub="xls"><b>Hang sheet (Excel)</b><span class="small muted">For the riggers: one block per hang, plus the sub placement. Opens in Excel and Google Sheets.</span>
+      <div class="out-card" data-sub="xls"><b>Hang sheet</b><span class="small muted">For the riggers: one block per hang, plus the sub placement. Print the PDF, because its pages are already set. Use Excel to edit.</span>
         <div class="row" style="align-items:flex-end">
           <label class="f">Hangs<button class="btn" id="btnSheetPick" type="button" title="Choose which hangs go on the hang sheet"><b id="sheetPickCount"></b> ▾</button></label>
           <label class="f">Size<select id="sheetSize"><option value="compact">Compact: several hangs per page</option><option value="large">Large: one hang per page, to fold</option></select></label>
           <label class="f">Hangs across<input type="number" id="csvAcross" min="1" max="12" value="1" style="width:70px"></label>
+          <label class="f">Paper<select id="sheetPaper"><option value="a4">A4</option><option value="letter">US Letter</option></select></label>
         </div>
-        <div class="row" style="align-items:center;margin-top:auto"><button class="btn primary" id="btnXlsx" title="Hang sheet with outlines and colours: opens in Google Sheets and Excel">Export Excel</button>
+        <div class="row" style="align-items:center;margin-top:auto"><button class="btn primary" id="btnSheetPdf" title="Ready to print: no hang is split across pages">Export PDF</button><button class="btn" id="btnXlsx" title="Hang sheet with outlines and colours: opens in Google Sheets and Excel">Export Excel</button>
           <button class="btn small ghost-l" id="btnCsv" title="Same sheet as plain text, without outlines or colours">or plain CSV</button></div></div>
   </div>
   <dialog id="sheetPop" class="no-print" aria-label="Hangs on the hang sheet">
@@ -809,6 +846,7 @@
     <div class="sheet-picks" id="sheetPicks"></div>
     <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn primary" type="button" id="sheetDone">Done</button></div>
   </dialog>
+  <div id="sheetPv" class="no-print" data-sub="xls" aria-label="Pages of the hang sheet PDF"></div>
   <div data-sub="prep"><div class="pv-bar no-print" id="reportPv"></div>
   <div class="pv"><div class="report" id="report"></div></div></div>
 </section>
@@ -892,6 +930,11 @@
 </section>
 <!-- =============== TAB 5: AMPLIFIERS =============== -->
 <section class="tab" id="tab-amps">
+  <div class="panel no-print" data-sub="rack" id="rackPanel">
+    <h2>Load the rack</h2>
+    <div id="rackBar"></div>
+    <div class="rk-cols"><div id="rackHangs" class="rk-hangs" role="group" aria-label="Boxes"></div><div id="rackAmps" class="rk-amps" role="group" aria-label="Amps"></div></div>
+  </div>
   <div class="panel" data-sub="need">
     <h2>Amplifiers needed</h2>
     <div id="ampTotals"></div>
@@ -900,20 +943,12 @@
     <h2>Amplifier list</h2>
     <div class="row no-print">
       <label class="f">Network<input id="ampNet" value="192.168.1" style="width:120px" inputmode="decimal" title="The first three parts of every amp’s IP"></label>
-      <label class="f">Left starts at<input class="ampFirst" data-side="L" type="number" min="1" max="254" value="1"></label>
-      <label class="f">Right starts at<input class="ampFirst" data-side="R" type="number" min="1" max="254" value="101"></label>
-      <label class="f">Centre &amp; spares<input class="ampFirst" data-side="C" type="number" min="1" max="254" value="201" style="width:110px"></label>
-      <button class="btn" id="btnAmpReset">Reset all to automatic</button>
+      <button class="btn" id="btnAmpReset">Clear all amp IPs</button>
       <span class="spacer"></span>
       <label class="f">Spare amp<select id="spareModel"></select></label>
       <button class="btn" id="btnAddSpare">Add spare</button>
     </div>
-    <div class="row no-print amp-opts">
-      <label><input type="checkbox" id="ampPerHang"> Give every hang its own amps, even small fills</label>
-      <details><summary>How amps are numbered</summary>
-        <p class="small muted">A hang’s side comes from its name: L, LL, Left or SL is left, R, RR, Right or SR is right, anything else is centre. Amps fill up to L-Acoustics drive capacity, and left and right never share. Unless you tick the box above, hangs smaller than one amp share with other small hangs of the same model.</p>
-        <p class="small muted">To move a box to another amp, change its amp IP on the Hangs &amp; angles tab. Numbers you type stay put and the rest fill in around them. A spare takes the next free number: type a different one in the list to slot it in there.</p></details>
-    </div>
+    <p class="small muted no-print" style="margin:12px 0">Boxes on the same number share an amp. Load them on the Load the rack page, or type the numbers in the Amp IP column on the Hangs &amp; angles tab.</p>
     <div id="ampList"></div>
   </div>
 
@@ -940,7 +975,7 @@
 <dialog id="modeDlg" class="no-print" aria-labelledby="modeTitle">
   <h3 id="modeTitle"></h3>
   <button type="button" class="mode" data-mode="new"><b>Start a new show with it</b><span id="modeNew"></span></button>
-  <button type="button" class="mode" data-mode="update"><b>Update this show</b><span>Swaps the hangs for the ones in the file. Show details, amp settings and dolly settings stay.</span></button>
+  <button type="button" class="mode" data-mode="update"><b>Update this show</b><span>Swaps the hangs for the ones in the file. Show details, amps and dolly settings stay.</span></button>
   <button type="button" class="mode" data-mode="add"><b>Add its hangs to this show</b><span>Keeps every hang you have now.</span></button>
   <div class="dlg-foot"><button class="btn" type="button" id="modeCancel">Cancel</button></div>
 </dialog>
@@ -996,13 +1031,14 @@ const blankState = () => ({
   dolly:{perModel:{},labelSize:'quarter',groundOrder:'top',filter:''},
   specs:{},
   report:{diagram:true,dolly:true,cumul:true,subs:true},
-  amps:{drive:{},perHang:false,spares:{},net:'192.168.1'}
+  amps:{drive:{},perHang:false,spares:{},net:'192.168.1',manual:true}
 });
+const fromSaved=s=>Object.assign(blankState(),{amps:{drive:{},perHang:false,spares:{}}},s);   // a show from before amps were typed in has no amps.manual: see fixAmps
 let state = load() || blankState();
 let rawText = '';
 
 function save(){ try{localStorage.setItem('paprep.v1',JSON.stringify(state));}catch(e){} }
-function load(){ try{const s=JSON.parse(localStorage.getItem('paprep.v1')); if(s&&s.hangs) return Object.assign(blankState(),s);}catch(e){} return null; }
+function load(){ try{const s=JSON.parse(localStorage.getItem('paprep.v1')); if(s&&s.hangs) return fromSaved(s);}catch(e){} return null; }
 // hidden hangs stay in the show but are left out of inventory, amps, printout and labels
 const shown=()=>state.hangs.filter(h=>!h.hidden);
 // rigging in a stack: the fly bar (or base) at the top, with an optional bar, and bumpers/adapters part-way down
@@ -1441,7 +1477,7 @@ async function readShow(file){
 // messages about a file go on the page you're looking at
 const atStart=()=>!state.hangs.length && !state.begun;
 function say(kind,html){
-  startMsg.innerHTML=importMsg.innerHTML='';
+  startMsg.innerHTML=importMsg.innerHTML=''; document.querySelector('section.tab.active').prepend(importMsg);
   if(html) (atStart()?startMsg:importMsg).innerHTML=`<div class="msg ${kind}" role="${kind==='err'?'alert':'status'}">${html}${kind?' <button type="button" class="ign" data-ignmsg aria-label="Ignore this message">Ignore</button>':''}</div>`;
 }
 async function openFile(file){
@@ -1463,11 +1499,12 @@ async function openFile(file){
     if(mode==='update' && state.hangs.length && !await putAway(' (before update)')) return;
     await loader.open(file.name);
     if(mode==='new') freshState();
-    if(mode==='add') state.hangs.push(...x.hangs); else { state.hangs=x.hangs; pruneSections(); if(x.date) state.project.date=x.date; }
+    if(mode==='add') state.hangs.push(...x.hangs); else { if(mode==='update') keepAmps(state.hangs,x.hangs); state.hangs=x.hangs; pruneSections(); if(x.date) state.project.date=x.date; }
     state.begun=true; rawText=x.text; renderRaw();
     state.project.source = mode==='add' && state.project.source ? state.project.source+' + '+file.name : file.name;
     if(!state.project.name) state.project.name=x.name;
-    save(); renderAll(); showTab('import');
+    rk.side='L'; rkNone();
+    save(); goTo('amps:rack');   // a report just read opens on Load the rack: giving the boxes amps is the first job
     if(x.notes.length) say('warn',x.notes.join(' '));
     await loader.play(x.hangs);
   } finally { loader.done(); openFile.busy=false; }
@@ -1790,11 +1827,11 @@ function driveOf(model){
   const per=(o.per>0 && o.amp===amp)? o.per : (o.per>0 && !o.amp ? o.per : def);
   return {amp, per: per||null, fromLA: !!def && per===def};
 }
-// ---------- Amp IP per box: automatic from drive capacity, overridable per box ----------
+// ---------- Amp IP per box: typed on the Hangs & angles tab; a box without one has no amp ----------
 // Boxes carry only the last part of the amp's IP (e.g. 105); the first three parts are set once for the show.
 const ampNet=()=>{ const a=state.amps||{}; if(/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(a.net||'')) return a.net;
   const m=String(a.baseIp||'').match(/^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/); return m?m[1]:'192.168.1'; };
-// amps are numbered by side: left stacks from 1, right stacks from 101, centre and everything else from 201 (each can be changed)
+// shows from before amps were typed in numbered them by side; spares still take the next free number from the last of these
 const AMP_FIRST={L:1,R:101,C:201};
 const ampFirst=(side='C')=>{ const f=parseInt(((state.amps||{}).firstBy||{})[side]); return f>=1&&f<=254?f:AMP_FIRST[side]; };
 const ampSide=h=>{ const k=sideKey(h); return k?k.side:'C'; };
@@ -1802,10 +1839,8 @@ const octOf=v=>{ const t=String(v==null?'':v).trim(); if(!t) return null; const 
 const fullIp=n=>ampNet()+'.'+n;
 // Returns: byBox (Map box → {ip, amp, label, auto}), list of amps [{ip, amp, label, models, boxes:[{h,b,pos}], per, auto}]
 function ampAssign(hangsArg){
-  const perHang=!!(state.amps&&state.amps.perHang);
   const byBox=new Map(), amps=new Map();   // ip → amp entry
   const hangs=hangsArg||shown();
-  // boxes you typed an IP for are kept as they are
   for(const h of hangs) h.boxes.forEach((b,i)=>{ if(b.ampIp){
     const ip=octOf(b.ampIp), d=driveOf(b.model); if(ip==null) return;
     if(!amps.has(ip)) amps.set(ip,{ip,amp:d.amp,label:'',models:new Set(),boxes:[],per:d.per,auto:false});
@@ -1821,29 +1856,9 @@ function ampAssign(hangsArg){
     if(typed!=null && !amps.has(typed)){ e.ip=typed; e.auto=false; amps.set(typed,e); }
     else { e.clash = typed!=null; spareList.push(e); }
   }
-  // the rest are filled in order, following the drive capacity:
-  // a hang that fills at least one amp gets its own amps for all its boxes (left and right never share);
-  // hangs smaller than one amp share amps with other small hangs of the same model, without being split
-  const shared={}, typeCount={}, next={L:ampFirst('L'),R:ampFirst('R'),C:ampFirst('C')}; let short=0;
-  const freeIp=(sd='C')=>{ while(amps.has(next[sd])) next[sd]++; return next[sd]<=254 ? next[sd]++ : null; };
-  const newAmp=(d,model,sd)=>{ const ip=freeIp(sd); if(ip==null) short++; const a={ip,amp:d.amp,label:'',models:new Set([model]),boxes:[],per:d.per,auto:true}; amps.set(ip==null?'none'+short:ip,a); return a; };
-  const put=(a,x)=>{ a.boxes.push(x); byBox.set(x.b,{ip:a.ip,amp:a.amp,auto:true}); };
-  for(const h of hangs){
-    const groups=new Map(), sd=ampSide(h);
-    h.boxes.forEach((b,i)=>{ if(b.ampIp) return; const k=norm(b.model); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push({h,b,pos:i+1}); });
-    // a hang with its own amps for any of its models keeps all its boxes on its own amps (e.g. KARA II under K2)
-    const own = perHang || [...groups.values()].some(list=>{ const d=driveOf(list[0].b.model); return d.per && list.length>=d.per; });
-    for(const [k,list] of groups){
-      const d=driveOf(list[0].b.model); if(!d.per) continue;
-      if(own){
-        let a=null; list.forEach(x=>{ if(!a || a.boxes.length>=d.per) a=newAmp(d,x.b.model,sd); put(a,x); });
-      } else {
-        const sk=k+'|'+sd; let a=shared[sk]; if(!a || a.boxes.length+list.length>d.per) a=shared[sk]=newAmp(d,list[0].b.model,sd);
-        list.forEach(x=>put(a,x));
-      }
-    }
-  }
-  spareList.forEach(e=>{ e.ip=freeIp('C'); if(e.ip==null) short++; amps.set(e.ip==null?'nonesp'+e.spareKey:e.ip,e); });
+  const typeCount={}; let short=0, next=ampFirst('C');
+  const freeIp=()=>{ while(amps.has(next)) next++; return next<=254 ? next++ : null; };
+  spareList.forEach(e=>{ e.ip=freeIp(); if(e.ip==null) short++; amps.set(e.ip==null?'nonesp'+e.spareKey:e.ip,e); });
   const list=[...amps.values()].sort((a,b)=>(a.ip==null?999:a.ip)-(b.ip==null?999:b.ip));
   list.forEach(a=>{ if(a.spare){ a.label=a.amp+' spare '+a.spareNo; a.models=[]; a.over=false; a.mixed=false; return; }
     typeCount[a.amp]=(typeCount[a.amp]||0)+1; a.label=a.amp+' '+typeCount[a.amp]; a.models=[...a.models];
@@ -1851,9 +1866,34 @@ function ampAssign(hangsArg){
   list.forEach(a=>a.boxes.forEach(x=>{ const e=byBox.get(x.b); if(e) e.label=a.label; }));
   return {byBox,list,short};
 }
+// Shows saved while HANGTAG still filled in amps: keep those numbers as if typed, so they match what was printed. (The demo show gets its amps this way too.)
+function oldAmpFill(hangs){
+  const perHang=!!(state.amps&&state.amps.perHang), used=new Set(), shared={}, next={L:ampFirst('L'),R:ampFirst('R'),C:ampFirst('C')};
+  hangs.forEach(h=>h.boxes.forEach(b=>{ const n=octOf(b.ampIp); if(n!=null) used.add(n); }));
+  Object.values((state.amps&&state.amps.spareIps)||{}).forEach(v=>{ const n=octOf(v); if(n!=null) used.add(n); });
+  const newAmp=sd=>{ while(used.has(next[sd])) next[sd]++; const ip=next[sd]<=254?next[sd]++:null; if(ip!=null) used.add(ip); return {ip,n:0}; };
+  const put=(a,b)=>{ a.n++; if(a.ip!=null) b.ampIp=String(a.ip); };
+  for(const h of hangs){
+    const groups=new Map(), sd=ampSide(h);
+    h.boxes.forEach(b=>{ if(b.ampIp) return; const k=norm(b.model); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(b); });
+    const own=perHang || [...groups.values()].some(l=>{ const d=driveOf(l[0].model); return d.per && l.length>=d.per; });
+    for(const [k,l] of groups){
+      const d=driveOf(l[0].model); if(!d.per) continue;
+      if(own){ let a=null; l.forEach(b=>{ if(!a || a.n>=d.per) a=newAmp(sd); put(a,b); }); }
+      else { const sk=k+'|'+sd; let a=shared[sk]; if(!a || a.n+l.length>d.per) a=shared[sk]=newAmp(sd); l.forEach(b=>put(a,b)); }
+    }
+  }
+}
+function fixAmps(){ if(!state.amps||state.amps.manual) return; oldAmpFill(shown()); state.amps.manual=true; save(); }
+// "Update this show": hangs with the same name keep the amp, output and channel of each box that is still the same model
+function keepAmps(from,to){
+  const left=[...from];
+  to.forEach(h=>{ const i=left.findIndex(o=>o.name===h.name); if(i<0) return; const [o]=left.splice(i,1);
+    h.boxes.forEach((b,k)=>{ const x=o.boxes[k]; if(x&&x.model===b.model) ['ampIp','out','ch'].forEach(f=>{ if(x[f]!=null&&b[f]==null) b[f]=x[f]; }); }); });
+}
 // Amplifier counts come from the amp IPs on the Hangs & angles tab: every different IP is one amp
 function ampPlan(){
-  const perHang=!!(state.amps&&state.amps.perHang), A=ampAssign();
+  const A=ampAssign();
   const byHang=[], missing=new Map(); let missingN=0;
   for(const h of shown()){
     const per={}, amps=new Map(); let noIp=0;
@@ -1865,11 +1905,10 @@ function ampPlan(){
   const spares=(state.amps&&state.amps.spares)||{};
   const used={}; A.list.filter(a=>!a.spare && a.ip!=null).forEach(a=>used[a.amp]=(used[a.amp]||0)+1);
   const total={}; for(const a of new Set([...Object.keys(used),...Object.keys(spares).filter(k=>spares[k]>0)])) total[a]=(used[a]||0)+(spares[a]||0);
-  return {total,byHang,missing:[...missing.keys()],missingN,perHang,spares};
+  return {total,byHang,missing:[...missing.keys()],missingN,spares};
 }
 function renderAmps(){
   const plan=ampPlan();
-  ampPerHang.checked=plan.perHang;
   const models=[...new Set(shown().flatMap(h=>h.boxes.map(b=>b.model)))];
   const tot=document.getElementById('ampTotals');
   if(!models.length){ tot.innerHTML='<p class="muted">No boxes yet. Amps are counted from the amp IPs on the Hangs &amp; angles tab.</p>'; ampList.innerHTML=''; return; }
@@ -1877,9 +1916,9 @@ function renderAmps(){
   const amps=[...new Set([...Object.keys(plan.total),...unk])]; amps.forEach(a=>{ if(plan.total[a]==null) plan.total[a]=0; });
   // racks: the same amps-per-rack as the amp stickers, so the count matches the sticker strips
   const perRack=Math.max(1,parseInt((state.stickers||{}).rack)||3), nAmps=ampAssign().list.filter(a=>a.ip!=null).length, nRacks=Math.ceil(nAmps/perRack);
-  tot.innerHTML=!amps.length?'<p class="muted">No boxes have an amp.</p>':`<div class="figs">${amps.map(a=>`<div class="fig"><b>${plan.total[a]}${unk.has(a)?'<span class="kpi-unk" title="Some boxes have no amp IP yet"> + ?</span>':''}</b><span>${esc(a)}${plan.spares[a]?`, ${plural(plan.spares[a],'spare','spares')} included`:''}</span></div>`).join('')}${nAmps?`<div class="fig"><b>${nRacks}</b><span>${nRacks===1?'rack':'racks'} <label class="rack-per">at <input type="number" id="ampRackPer" min="1" max="12" value="${perRack}"> amps each</label>${nAmps%perRack?`, last one holds ${nAmps%perRack}`:''}</span></div>`:''}</div>`;
+  tot.innerHTML=!Object.values(plan.total).some(n=>n)?'<p class="muted">No boxes have an amp yet. Load boxes on the Load the rack page, or type the numbers in the Amp IP column on the Hangs &amp; angles tab, and amps are counted here.</p>':`<div class="figs">${amps.map(a=>`<div class="fig"><b>${plan.total[a]}${unk.has(a)?'<span class="kpi-unk" title="Some boxes have no amp IP yet"> + ?</span>':''}</b><span>${esc(a)}${plan.spares[a]?`, ${plural(plan.spares[a],'spare','spares')} included`:''}</span></div>`).join('')}${nAmps?`<div class="fig"><b>${nRacks}</b><span>${nRacks===1?'rack':'racks'} <label class="rack-per">at <input type="number" id="ampRackPer" min="1" max="12" value="${perRack}"> amps each</label>${nAmps%perRack?`, last one holds ${nAmps%perRack}`:''}</span></div>`:''}</div>`;
   const A=ampAssign();
-  ampNet.value=ampNet(); document.querySelectorAll('.ampFirst').forEach(el=>el.value=ampFirst(el.dataset.side));
+  ampNet.value=ampNet();
   spareModel.innerHTML=AMP_MODELS.map(m=>`<option ${m===(A.list.find(a=>!a.spare)||{amp:'LA12X'}).amp?'selected':''}>${m}</option>`).join('');
   // one line per cable leaving the amp: which cable, which output, which boxes, how many links
   const runs=new Map(); cablePlan().rows.forEach(r=>r.amps.forEach(x=>{ if(!runs.has(x.a.ip)) runs.set(x.a.ip,[]); runs.get(x.a.ip).push(Object.assign({h:r.h},x)); }));
@@ -1899,8 +1938,145 @@ function renderAmps(){
       const warn=markHtml(['over','mixed','ports'].map(k=>wOf(k,a)));
       if(a.ip==null) return `<tr data-row="${esc(ampRowKey(a))}"><td>No IP</td><td>${esc(a.amp)}</td><td></td><td colspan="4">${[...new Set(a.boxes.map(x=>x.h.name))].map(esc).join(', ')}, ${a.models.map(esc).join(' + ')}</td><td class="num">${a.boxes.length}</td><td>${warn}</td></tr>`;
       return `<tr data-row="${esc(ampRowKey(a))}"><td>${ipTxt(a.ip)}</td><td>${esc(a.amp)}</td><td>${colour(a.ip,ov||first,first.name,ov)}</td><td>${lines(l,x=>`<span style="${tapeVars(x.h)}"><span class="dot"></span> ${esc(x.h.name)}-${x.cable}</span>`)}</td><td>${lines(l,x=>x.port==='CA-COM'?'CA-COM':'NL4 '+x.port)}</td><td>${lines(l,x=>`${esc([...new Set(x.pos.map(p=>x.h.boxes[p-1].model))].join(' + '))} <span class="muted">${ranges(x.pos)}</span>`)}</td><td class="num">${lines(l,x=>x.links||'–')}</td><td class="num">${a.boxes.length}${a.per?'<span class="muted"> of '+a.per+'</span>':''}</td><td>${warn}</td></tr>`;
-    }).join('')+'</tbody></table>' : '<p class="muted">No boxes have an amp IP yet. Type them in the Amp IP column on the Hangs &amp; angles tab.</p>';
+    }).join('')+'</tbody></table>' : '<p class="muted">No amps yet.</p>';
 }
+// ---------- Load the rack: pick up boxes on the left, put them on an amp on the right ----------
+// 99 amps a side (left 1–99, right 101–199); 201–254 is for anything in the centre, and spares.
+const RACK_SIDES={L:{n:'Left',from:1,to:99},R:{n:'Right',from:101,to:199},C:{n:'Centre',from:201,to:254}};
+const rk={side:'L',grab:0,held:new Set(),last:null,spare:null,spareModel:null};   // grab 0 = as many as fill one amp; held = "hangId|box index"
+const rkNone=()=>{ rk.held.clear(); rk.last=rk.spare=null; };
+const rkBox=k=>{ const [id,i]=k.split('|'), h=shown().find(x=>x.id===id); return h&&h.boxes[+i]?{h,b:h.boxes[+i],i:+i,k}:null; };
+const rkHeld=()=>[...rk.held].map(rkBox).filter(Boolean);
+const rkNames=l=>{ const by=new Map(); l.forEach(x=>{ if(!by.has(x.h)) by.set(x.h,[]); by.get(x.h).push(x.i+1); }); return [...by].map(([h,p])=>h.name+' '+ranges(p)).join(' + '); };
+// the next loose boxes of a hang from box i down, stopping at the first one that has an amp or is another model
+function rkTake(h,i){
+  const m=h.boxes[i].model, n=rk.grab||driveOf(m).per||1, out=[];
+  for(let k=i;k<h.boxes.length&&out.length<n&&octOf(h.boxes[k].ampIp)==null&&h.boxes[k].model===m;k++) out.push(hid(h)+'|'+k);
+  return out;
+}
+function rkPick(k,shift){
+  const x=rkBox(k); if(!x) return; rk.spare=null;
+  const a=rk.last&&rkBox(rk.last);
+  if(shift&&a&&a.h===x.h){ for(let i=Math.min(a.i,x.i);i<=Math.max(a.i,x.i);i++) rk.held.add(hid(x.h)+'|'+i); return; }
+  if(rk.held.has(k)){ rkNone(); return; }
+  rk.held=new Set(octOf(x.b.ampIp)==null?rkTake(x.h,x.i):[k]); rk.last=k;
+}
+function rkPut(ip){
+  const l=rkHeld(); if(!l.length) return;
+  const loose=l.every(x=>octOf(x.b.ampIp)==null), end=l.reduce((a,x)=>x.i>a.i?x:a);
+  if(ip!=null) rkUseSpare(ip);
+  l.forEach(x=>{ if(ip==null) delete x.b.ampIp; else x.b.ampIp=String(ip); });
+  rkNone();
+  // keep going down the same hang, so a whole hang is one click per amp
+  if(loose&&ip!=null){ const n=end.h.boxes.findIndex((b,i)=>i>end.i&&octOf(b.ampIp)==null); if(n>=0){ rk.held=new Set(rkTake(end.h,n)); rk.last=hid(end.h)+'|'+n; } }
+  save(); renderAll();
+}
+// Spares are the same ones as in the amplifier list. One without a typed number sits on the next free number from 201 and moves by itself.
+const rkSpareAt=ip=>ampAssign().list.find(a=>a.spare&&a.ip===ip);
+function rkUseSpare(ip){ const a=rkSpareAt(ip); if(a&&!a.auto){ dropSpare(a.spareKey); return true; } }   // boxes going onto a spare make it a working amp
+function rkAddSpare(m,ip){ const st=spareStore(), n=+st.spares[m]||0; st.spares[m]=n+1; st.spareIps[m+'|'+n]=String(ip); }
+function rkSpareModel(){ if(rk.spareModel) return rk.spareModel; const n={}; shown().forEach(h=>h.boxes.forEach(b=>{ const m=driveOf(b.model).amp; n[m]=(n[m]||0)+1; })); return Object.keys(n).sort((a,b)=>n[b]-n[a])[0]||'LA12X'; }
+function rkPutSpare(ip){
+  const {model,from}=rk.spare;
+  if(ampAssign().list.some(a=>!a.spare&&a.ip===ip)){ flash(`Amp ${ip} has boxes on it. Put the spare on an empty amp.`); return; }
+  const old=from!=null&&rkSpareAt(from); if(old) dropSpare(old.spareKey);
+  rkUseSpare(ip); rkAddSpare(model,ip); rkNone(); save(); renderAll();
+}
+const rkDrop=ip=>rk.spare?rkPutSpare(ip):rkPut(ip);
+// spares on the left that the right side doesn't have yet; an amp that already runs boxes there is left alone
+function rkSpareTodo(){ const l=ampAssign().list, at=new Map(l.map(a=>[a.ip,a])); return l.filter(a=>a.spare&&a.ip!=null&&a.ip<=99).filter(a=>{ const b=at.get(a.ip+100); return !b||(b.spare&&b.amp!==a.amp); }); }
+// left/right pairs that can be copied: the left hang has at least one amp from 1 to 99
+const rkLeftIp=b=>{ const n=octOf(b.ampIp); return n!=null&&n<=99?n:null; };
+// Soundvision names a mirrored hang "KS28 1_YZ Sym": it pairs with "KS28 1", and where they stand says which is left
+const SYM=/[_ ]*YZ[_ ]*Sym$/i, rkX=h=>{ const x=h.posX==null||h.posX===''?NaN:+h.posX; return Math.abs(x)>=0.05?x:0; };
+function rkAllPairs(){
+  const hs=shown(), out=hangRows(hs).filter(r=>r.length===2).map(([a,b])=>({l:hs[a],r:hs[b]})), used=new Set(out.flatMap(p=>[p.l,p.r]));
+  hs.filter(h=>SYM.test(h.name)&&!used.has(h)).forEach(h=>{ const nm=h.name.replace(SYM,''), g=hs.find(g=>g!==h&&!used.has(g)&&g.name===nm&&g.mount===h.mount&&(g.group||'')===(h.group||'')); if(!g) return;
+    used.add(h); used.add(g); const gl=ampSide(g), left=gl==='C'?rkX(g)>=rkX(h):gl==='L'; out.push(left?{l:g,r:h}:{l:h,r:g}); });
+  return out;
+}
+// which side a hang is on: its pair, else L or R in its name, else where it stands
+const rkSideOf=(h,ps)=>{ const p=ps.find(p=>p.l===h||p.r===h); if(p) return p.l===h?'L':'R'; const n=ampSide(h); return n!=='C'?n:rkX(h)>0?'L':rkX(h)<0?'R':'C'; };
+const rkPairs=()=>rkAllPairs().filter(p=>p.l.boxes.some(b=>rkLeftIp(b)!=null));
+// what the copy would set on the right: a box with no amp on the left has none on the right; a box of another model, or on a shared amp over 99, is left as it is
+function rkPlan(p){
+  const set=[]; let odd=p.l.boxes.length!==p.r.boxes.length;
+  p.r.boxes.forEach((b,i)=>{ const a=p.l.boxes[i]; if(!a) return;
+    const n=rkLeftIp(a), typed=octOf(a.ampIp);
+    if(a.model!==b.model||(typed!=null&&n==null)){ odd=true; return; }
+    set.push({b,from:a,want:n==null?null:String(n+100),now:octOf(b.ampIp)==null?null:String(octOf(b.ampIp))}); });
+  return {set,odd};
+}
+async function rkCopy(pairs,spares){
+  const plans=pairs.map(p=>Object.assign(rkPlan(p),p)), lost=plans.filter(p=>p.set.some(x=>x.now!=null&&x.now!==x.want));
+  if(lost.length&&!await sure(`${lost.map(p=>p.r.name).join(', ')} already ${lost.length===1?'has':'have'} different amps. Replace them with a copy of the left side?`,'Replace')) return;
+  plans.forEach(p=>p.set.forEach(({b,from,want})=>{
+    if(want==null){ delete b.ampIp; return; }
+    rkUseSpare(+want); b.ampIp=want; if(from.out&&!b.out) b.out=from.out; if(from.ch&&!b.ch) b.ch=from.ch; }));
+  const sp=spares?rkSpareTodo():[]; sp.forEach(a=>{ rkUseSpare(a.ip+100); rkAddSpare(a.amp,a.ip+100); });
+  save(); renderAll();
+  const odd=plans.filter(p=>p.odd).map(p=>p.r.name);
+  flash(`Copied ${pairs.length===1&&!sp.length?pairs[0].l.name+' to '+pairs[0].r.name:[pairs.length&&plural(pairs.length,'hang','hangs'),sp.length&&plural(sp.length,'spare','spares')].filter(Boolean).join(' and ')+' to the right side'}.`+(odd.length?` Check ${odd.join(', ')}: not the same boxes or amps as the left.`:''));
+}
+function renderRack(){
+  if(tab!=='amps'||sub.amps!=='rack') return;
+  const f=document.activeElement, fk=f&&rackPanel.contains(f)&&f.dataset.rk;
+  rk.held.forEach(k=>{ if(!rkBox(k)) rk.held.delete(k); });
+  const hs=shown().filter(h=>h.boxes.length), A=ampAssign(), at=new Map(A.list.filter(a=>a.ip!=null).map(a=>[a.ip,a])), S=RACK_SIDES[rk.side];
+  rackPanel.classList.toggle('empty',!hs.length);
+  if(!hs.length){ rackBar.innerHTML='<p class="muted">No boxes yet. Load a report or add a hang first.</p>'; rackHangs.innerHTML=rackAmps.innerHTML=''; return; }
+  const used=s=>A.list.filter(a=>!a.spare&&a.ip!=null&&(s==='L'?a.ip<=100:s==='R'?a.ip>100&&a.ip<200:a.ip>=200)).length;
+  const held=rkHeld(), pairs=rkPairs(), todo=pairs.filter(p=>rkPlan(p).set.some(x=>x.now!==x.want)), copy=todo.length+rkSpareTodo().length, some=pairs.length||A.list.some(a=>a.spare&&a.ip<=99);
+  const left=hs.reduce((n,h)=>n+h.boxes.filter(b=>octOf(b.ampIp)==null).length,0), on=held.some(x=>octOf(x.b.ampIp)!=null);
+  rackBar.innerHTML=`<div class="rk-bar"><div class="rk-sides" role="group" aria-label="Side of the stage">${Object.entries(RACK_SIDES).map(([k,x])=>`<button type="button" data-rk="side:${k}" aria-pressed="${k===rk.side}"><b>${x.n}</b><span>${x.from}–${x.to}${used(k)?`, ${used(k)} used`:''}</span></button>`).join('')}</div>
+    <label class="rk-grab">Pick up <select data-rk="grab"><option value="0">a full amp</option>${[1,2,3,4,5,6,8,10,12].map(n=>`<option value="${n}"${n===rk.grab?' selected':''}>${plural(n,'box','boxes')}</option>`).join('')}</select></label>
+    <button type="button" class="btn rk-spare" data-rk="spare" draggable="true" aria-pressed="${!!rk.spare}" title="Pick up a spare amp, then click an empty amp">Spare</button>
+    <button type="button" class="btn rk-copy${copy?' primary':''}" data-rk="copy" ${copy?'':'disabled'} title="Right amps are the left number plus 100">${some&&!copy?'Right matches left':'Copy left to right'}</button></div>
+    <div class="rk-hold${held.length||rk.spare?' on':''}"><span aria-live="polite">${rk.spare?`Holding <b>a spare</b>. Click an empty amp, or drag onto it.`:held.length?`Holding <b>${esc(rkNames(held))}</b>. Click an amp, or drag onto it.`:left?`${plural(left,'box has','boxes have')} no amp yet. Click a box to pick it up with the ones below it.`:'Every box is on an amp.'}</span>${on?'<button type="button" class="btn small" data-rk="off">Take off amp</button>':''}${rk.spare?`<select data-rk="spmodel" aria-label="Model of the spare amp">${AMP_MODELS.map(m=>`<option${m===rk.spare.model?' selected':''}>${m}</option>`).join('')}</select>`:''}${held.length||rk.spare?'<button type="button" class="btn small" data-rk="drop">Put back</button>':''}</div>`;
+  const all=rkAllPairs(), sideOf=new Map(hs.map(h=>[h,rkSideOf(h,all)])), mine=hs.filter(h=>sideOf.get(h)===rk.side||(rk.side!=='C'&&sideOf.get(h)==='C')), pairOf=new Map(todo.map(p=>[p.l,p]));
+  rackHangs.innerHTML=mine.length?mine.map(h=>`<div class="rk-hang" style="${tapeVars(h)}"><div class="rk-hh"><b>${esc(h.name)}</b><span>${esc([...new Set(h.boxes.map(b=>b.model))].join(' + '))}</span>${pairOf.has(h)?`<button type="button" class="btn small" data-rk="pair:${hid(h)}">Copy to ${esc(pairOf.get(h).r.name)}</button>`:''}</div>
+    <div class="rk-boxes">${h.boxes.map((b,i)=>{ const k=hid(h)+'|'+i, ip=octOf(b.ampIp); return `<button type="button" draggable="true" data-rk="box:${k}" class="${ip==null?'':'done'}" aria-pressed="${rk.held.has(k)}" aria-label="${esc(h.name)} box ${i+1}, ${esc(b.model)}, ${ip==null?'no amp':'amp '+ip}"><b>${i+1}</b>${ip==null?'':`<span>.${ip}</span>`}</button>`; }).join('')}</div></div>`).join('')
+    :`<p class="muted">${rk.side==='C'?'No centre hangs in this show.':`No hangs on the ${S.n.toLowerCase()} in this show.`}</p>`;
+  const per=Math.max(1,parseInt((state.stickers||{}).rack)||3), ips=[]; for(let i=S.from;i<=S.to;i++) ips.push(i);
+  if(rk.side==='L'&&at.has(100)) ips.push(100); if(rk.side==='C'&&at.has(200)) ips.unshift(200);
+  let h=''; for(let i=0;i<ips.length;i+=per) h+=`<div class="rk-rack"><h3>${rk.side==='C'?'Centre':S.n} rack ${i/per+1}</h3>`+ips.slice(i,i+per).map(ip=>{
+    const a=at.get(ip), n=a&&!a.spare?a.boxes.length:0, max=n&&a.models.length===1?a.per:null, what=n?rkNames(a.boxes.map(x=>({h:x.h,i:x.pos-1}))):a?'Spare':'', sp=!!a&&a.spare;
+    return `<div class="rk-slot${n?' full':''}${sp?' full spare':''}${n&&a.over?' over':''}"><button type="button" class="rk-amp" data-rk="amp:${ip}" data-ip="${ip}" aria-label="Amp ${ip}, ${esc(what||'empty')}"><b class="rk-no">.${ip}</b><span class="rk-what"><span>${esc(what)||'<i>Empty</i>'}</span>${max?`<span class="rk-load" aria-hidden="true">${Array.from({length:Math.max(max,n)},(_,k)=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`:''}</span>${n?`<span class="rk-n">${esc(a.amp)}<br>${a.over?'Too many: ':''}${max?`${n} of ${max}`:plural(n,'box','boxes')}</span>`:sp?`<span class="rk-n">${esc(a.amp)}</span>`:''}</button>${n||sp?`<button type="button" class="rk-x" data-rk="clear:${ip}" aria-label="Take everything off amp ${ip}" title="Take everything off this amp">×</button>`:''}</div>`; }).join('')+'</div>';
+  rackAmps.innerHTML=h; rackAmps.classList.toggle('ready',!!(held.length||rk.spare));
+  if(fk){ const e=[...rackPanel.querySelectorAll('[data-rk]')].find(e=>e.dataset.rk===fk); if(e) e.focus({preventScroll:true}); }
+}
+rackPanel.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-rk]'); if(!b) return; const i=b.dataset.rk.indexOf(':'), act=i<0?b.dataset.rk:b.dataset.rk.slice(0,i), v=i<0?'':b.dataset.rk.slice(i+1);
+  if(act==='side'){ rk.side=v; renderRack(); rackHangs.scrollTop=rackAmps.scrollTop=0; }
+  else if(act==='box'){ rkPick(v,e.shiftKey); renderRack(); const x=rkBox(v), ip=x&&octOf(x.b.ampIp), s=ip!=null&&rackAmps.querySelector(`[data-ip="${ip}"]`); if(s) s.scrollIntoView({block:'nearest'}); }
+  else if(act==='amp'){
+    if(rk.held.size||rk.spare) return rkDrop(+v);
+    const a=ampAssign().list.find(a=>a.ip===+v); if(!a){ flash('Pick up some boxes or a spare first, then click an amp.'); return; }
+    if(a.spare){ rk.spare={model:a.amp,from:a.ip}; renderRack(); return; }
+    rk.held=new Set(a.boxes.map(x=>hid(x.h)+'|'+(x.pos-1))); rk.last=null; renderRack();
+  }
+  else if(act==='spare'){ const on=rk.spare; rkNone(); if(!on) rk.spare={model:rkSpareModel(),from:null}; renderRack(); }
+  else if(act==='clear'){ const sp=rkSpareAt(+v); if(sp) dropSpare(sp.spareKey); shown().forEach(h=>h.boxes.forEach(b=>{ if(octOf(b.ampIp)===+v) delete b.ampIp; })); save(); renderAll(); }
+  else if(act==='off') rkPut(null);
+  else if(act==='drop'){ rkNone(); renderRack(); }
+  else if(act==='copy') rkCopy(rkPairs().filter(p=>rkPlan(p).set.some(x=>x.now!==x.want)),true);
+  else if(act==='pair') rkCopy(rkPairs().filter(p=>hid(p.l)===v));
+});
+rackPanel.addEventListener('change',e=>{ if(e.target.dataset.rk==='spmodel'&&rk.spare){ rk.spareModel=rk.spare.model=e.target.value; return; } if(e.target.dataset.rk==='grab'){ rk.grab=+e.target.value; rkNone(); renderRack(); } });
+rackPanel.addEventListener('keydown',e=>{ if(e.key==='Escape'&&(rk.held.size||rk.spare)){ rkNone(); renderRack(); } });
+// dragging: the boxes are only marked while the drag runs, because redrawing the page would cancel it
+rackPanel.addEventListener('dragstart',e=>{
+  const b=e.target.closest&&e.target.closest('[data-rk^="box:"],[data-rk=spare]'); if(!b) return;
+  const k=b.dataset.rk.slice(4); if(b.dataset.rk==='spare'){ const m=rk.spare?rk.spare.model:rkSpareModel(); rkNone(); rk.spare={model:m,from:null}; } else if(!rk.held.has(k)) { rk.held.clear(); rkPick(k); }
+  rackHangs.querySelectorAll('[data-rk^="box:"]').forEach(x=>x.setAttribute('aria-pressed',String(rk.held.has(x.dataset.rk.slice(4))))); rackAmps.classList.add('ready');
+  const tag=document.createElement('div'); tag.className='rk-tag'; tag.textContent=rk.spare?'Spare '+rk.spare.model:rkNames(rkHeld()); document.body.append(tag); setTimeout(()=>tag.remove());
+  e.dataTransfer.setData('text/plain',tag.textContent); e.dataTransfer.effectAllowed='move'; e.dataTransfer.setDragImage(tag,12,18);
+});
+const rkOver=el=>{ rackAmps.querySelectorAll('.drag').forEach(x=>{ if(x!==el) x.classList.remove('drag'); }); if(el) el.classList.add('drag'); };
+rackAmps.addEventListener('dragover',e=>{ if(!rk.held.size&&!rk.spare) return; const a=e.target.closest('.rk-slot'); rkOver(a); if(a) e.preventDefault(); });
+rackAmps.addEventListener('dragleave',e=>{ if(!rackAmps.contains(e.relatedTarget)) rkOver(null); });
+rackAmps.addEventListener('drop',e=>{ const a=e.target.closest('.rk-slot'); if(!a||!(rk.held.size||rk.spare)) return; e.preventDefault(); rkDrop(+a.firstElementChild.dataset.ip); });
+rackPanel.addEventListener('dragend',()=>renderRack());
 // Cable colours by cable number in a stack's loom: resistor colour code (1 brown … 9 white, 10 black, 11 brown again…)
 const CABLE_DEFAULT={1:['Brown','#7B4A2A'],2:['Red','#D32F2F'],3:['Orange','#F57C00'],4:['Yellow','#FBC02D'],5:['Green','#2E7D32'],
   6:['Blue','#1565C0'],7:['Violet','#7B1FA2'],8:['Grey','#8A8A8A'],9:['White','#FFFFFF'],0:['Black','#111111']};
@@ -1989,7 +2165,7 @@ function renderStickers(){
   state.stickers=state.stickers||{rack:3,size:'m',ab:true};
   const o=state.stickers; stkRackTxt.textContent=o.rack; stkSize.value=o.size; stkAB.checked=o.ab!==false;
   const list=stickerOrder(ampAssign().list.filter(a=>a.ip!=null));
-  if(!list.length){ el.innerHTML='<p class="muted">No amps yet. Type amp IPs on the Hangs &amp; angles tab.</p>'; return; }
+  if(!list.length){ el.innerHTML='<p class="muted">No amps yet. Load the rack on the Amplifiers tab first.</p>'; return; }
   const cable=ampCables(list);
   renderCableColours();
   const per=Math.max(1,parseInt(o.rack)||3), strips=[];
@@ -2037,13 +2213,15 @@ function holeList(h){   // [[label, value]]
   return pickPts(h)===2 ? [['Front pickup hole',h.hole||''],['Rear pickup hole',h.holeRear||'']] : [['Pickup hole',h.hole||'']];
 }
 const holeText = h => pickPts(h)===2 ? ((h.hole||h.holeRear) ? `Front ${h.hole||'—'} · Rear ${h.holeRear||'—'}` : '') : (h.hole||'');
-function renderAll(){ fixIgnored(); state.hangs.forEach(h=>{ fixHoles(h); rigFix(h); h.boxes.forEach(b=>{ if(b.ch!=null && !chLab(b.ch)) delete b.ch; }); }); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); renderWarn(); renderStart(); }
+function renderAll(){ fixAmps(); fixIgnored(); state.hangs.forEach(h=>{ fixHoles(h); rigFix(h); h.boxes.forEach(b=>{ if(b.ch!=null && !chLab(b.ch)) delete b.ch; }); }); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderRack(); renderStickers(); renderCables(); renderWarn(); renderStart(); }
 // Every warning in the app comes from this one list, so "Ignore" next to it anywhere clears it everywhere.
 // An ignored warning is stored with what it said (sig): if that changes, it comes back by itself.
 function warnings(){
   const out=[], hs=shown(), A=ampAssign(), add=(type,id,sig,x={})=>out.push(Object.assign({type,key:type+(id===''?'':':'+id),sig:String(sig)},x));
+  const none=![...A.byBox.values()].some(e=>e.ip!=null), all=hs.flatMap(h=>h.boxes);   // before the first amp goes in, one warning for the whole show; after that one per hang
+  if(none&&all.length) add('noip','',all.length,{n:all.length,models:[...new Set(all.map(b=>b.model))]});
   for(const h of hs){
-    const no=h.boxes.filter(b=>{ const e=A.byBox.get(b); return !e||e.ip==null; }), models=[...new Set(no.map(b=>b.model))];
+    const no=none?[]:h.boxes.filter(b=>{ const e=A.byBox.get(b); return !e||e.ip==null; }), models=[...new Set(no.map(b=>b.model))];
     if(no.length) add('noip',hid(h),no.length+' '+models.join(','),{h,n:no.length,models});
     if(h.mount!=='flown'&&h.mount!=='ground') add('mount',hid(h),1,{h});
     if(h.warnings) add('warn',hid(h),h.warnings,{h});
@@ -2069,13 +2247,13 @@ const ampRowKey = a => a.spare ? 'spare:'+a.spareKey : ampKey(a);
 // what each kind says, in the order they're listed: [what it's about, the warning, where to fix it, what to point at there]
 const hangPage = w => 'hangs:'+hid(w.h), ampRow = w => [...document.querySelectorAll('#ampList [data-row]')].filter(e=>e.dataset.row===ampRowKey(w.a));
 const WARN_KINDS={
-  short:w=>['Not enough addresses',`${plural(w.n,'amp needs','amps need')} a number above 254. Lower a start number or use fewer amps.`,'amps:list'],
+  short:w=>['Not enough addresses',`${plural(w.n,'spare needs','spares need')} a number above 254. Type a free number for ${w.n>1?'them':'it'}.`,'amps:list'],
   over:w=>[ampName(w.a),`Over capacity: ${w.a.per} max`,'amps:list',()=>ampRow(w)],
   mixed:w=>[ampName(w.a),`Mixed models: ${w.a.models.map(esc).join(' + ')}`,'amps:list',()=>ampRow(w)],
   ports:w=>[ampName(w.a),'CA-COM and NL4 mixed','amps:list',()=>ampRow(w)],
   clash:w=>[`Spare ${esc(w.a.amp)}`,`${w.a.ip==null?'Its number':'Number '+w.a.ip} is taken`,'amps:list',()=>ampRow(w)],
   mount:w=>[esc(w.h.name),'Mount not set',hangPage(w),()=>document.querySelectorAll('.hang.solo-on [data-f=mount]')],
-  noip:w=>[esc(w.h.name),`${plural(w.n,'box needs','boxes need')} an amp IP`,hangPage(w),()=>{ const by=ampAssign().byBox, no=w.h.boxes.map(b=>{ const e=by.get(b); return !e||e.ip==null; }); return [...document.querySelectorAll('.hang.solo-on [data-bf=ampIp]')].filter((e,i)=>no[i]); }],
+  noip:w=>!w.h?['No amps yet',`${plural(w.n,'box needs','boxes need')} an amp IP. Load them into the rack, or type them on each hang.`,'amps:rack']:[esc(w.h.name),`${plural(w.n,'box needs','boxes need')} an amp IP`,hangPage(w),()=>{ const by=ampAssign().byBox, no=w.h.boxes.map(b=>{ const e=by.get(b); return !e||e.ip==null; }); return [...document.querySelectorAll('.hang.solo-on [data-bf=ampIp]')].filter((e,i)=>no[i]); }],
   warn:w=>[esc(w.h.name),`Soundvision mechanical warning: ${esc(w.h.warnings)}`,hangPage(w)],
   hidden:w=>[plural(w.n,'hidden hang','hidden hangs'),`Not counted: ${state.hangs.filter(h=>h.hidden).map(h=>esc(h.name)).join(', ')}`,'hangs:all',()=>document.querySelectorAll('.hidden-hang')],
   name:()=>['No show name','It goes on every label and sheet.','import',()=>[pName]]};
@@ -2114,7 +2292,7 @@ warnOver.addEventListener('change',()=>{ setWarn.over=false; warnPane.classList.
 document.addEventListener('pointerdown',e=>{ if(warnOver.matches && setWarn.over && !e.target.closest('#warnPane')) setWarn(false); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && warnOver.matches && setWarn.over){ setWarn(false); btnWarn.focus(); } });
 // how much room the page has between the two sides decides its layout, not the window
-function fitCol(){ const a=document.getElementById('app'), w=a.querySelector('.col').clientWidth; if(!w) return; a.classList.toggle('tight',w<=984); a.classList.toggle('wide',w>=1444); }
+function fitCol(){ const a=document.getElementById('app'), w=a.querySelector('.col').clientWidth; if(!w) return; a.classList.toggle('tight',w<=984); a.classList.toggle('snug',w<760); a.classList.toggle('cramped',w<700); a.classList.toggle('stack',w<650); a.classList.toggle('wide',w>=1444); }
 new ResizeObserver(fitCol).observe(document.querySelector('#app .col'));
 // shows saved before Ignore: the Soundvision item hidden with × stays hidden
 function fixIgnored(){
@@ -2363,7 +2541,7 @@ function hangSVG(h, w=170){
   g.polys.forEach((q,i)=>{
     const a=T(q.p[0]), b=T(q.p[1]); const bh=Math.hypot(b[0]-a[0],b[1]-a[1]);
     const L=lookOf(q.model), sag=L.fam==='l2'?(L.curve||0)*bh:0;
-    s+=`<text x="${f((a[0]+b[0])/2+5+sag)}" y="${f((a[1]+b[1])/2+4)}" font-size="${Math.max(7,Math.min(12,bh*.6)).toFixed(1)}" fill="#B93A2E" font-weight="600" font-family="sans-serif">${fmtA(h.boxes[i].angle)}</text>`;
+    s+=`<text x="${f((a[0]+b[0])/2+5+sag)}" y="${f((a[1]+b[1])/2+4)}" font-size="${Math.max(7,Math.min(12,bh*.6)).toFixed(1)}" class="t-ang" style="--fs:${Math.max(7,Math.min(17,bh*.85)).toFixed(1)}px" fill="#B93A2E" font-weight="600" font-family="sans-serif">${fmtA(h.boxes[i].angle)}</text>`;
   });
   if(ground) s+=`<line x1="${f(minX+tx-10)}" y1="${f(maxY+ty+3)}" x2="${f(maxX+tx+40)}" y2="${f(maxY+ty+3)}" stroke="#8A9AA6" stroke-width="3"/>`;
   // centre of gravity: plumb line + CoG symbol
@@ -2452,9 +2630,9 @@ function renderHangs(){
             <td><input list="modelList" data-bf="model" value="${esc(b.model)}" aria-label="Box ${bi+1} model"></td>
             <td><input class="ang" type="number" step="0.25" data-bf="angle" value="${b.angle==null?'':b.angle}" title="${bi===0?'Box 1: angle to bumper (usually 0)':'Splay to box above'}"></td>
             <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" aria-label="Box ${bi+1} Panflex" value="${esc(pfText(h,b.panflex||'',1))}" title="${pfParts(b.panflex)&&pfParts(b.panflex)[0]!==pfParts(b.panflex)[1]?'Soundvision: '+esc(b.panflex)+' · Outer = fin away from centre stage, Inner = fin toward centre':''}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
-            <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip${b.ampIp?'':' auto'}" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="${driveOf(b.model).per?'—':'type IP'}" title="${a&&a.ip!=null?esc(a.amp)+' · '+esc(fullIp(a.ip))+(a.auto?' · automatic: type to change':' · typed by you: clear to go back to automatic'):'No drive capacity is built in for this model: type the amp IP'}">`; })()}</td>
+            <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="—" title="${a&&a.ip!=null?esc(a.amp)+' · '+esc(fullIp(a.ip))+'. Clear it to take this box off the amp':'No amp yet: type the last part of its IP, e.g. 12'}">`; })()}</td>
             <td><select class="boxout" data-bf="out" aria-label="Box ${bi+1} amp output">${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}" ${boxOut(b)===k?'selected':''}>${v}</option>`).join('')}</select></td>
-            <td><select class="boxch" data-bf="ch" aria-label="Box ${bi+1} amp channel"><option value="">–</option>${['1','2','3','4'].map(c=>`<option value="${c}" ${String(b.ch||'')===c?'selected':''}>${c}</option>`).join('')}</select></td>
+            <td><input class="boxch" data-bf="ch" inputmode="numeric" autocomplete="off" value="${chLab(b.ch)}" placeholder="–" aria-label="Box ${bi+1} amp channel" title="1 to 4. Enter goes down to the next box"></td>
             <td><button class="btn small quiet" data-bact="del" aria-label="Remove box ${bi+1}">×</button></td></tr>`).join('')}
           </tbody></table>
           <div class="row" style="margin-top:8px">
@@ -2769,7 +2947,7 @@ function buildSubGrid(){
 const sheetHangs = () => shown().filter(h=>!(state.sheetOff||[]).includes(h.id));
 function renderSheetPicks(){
   const el=document.getElementById('sheetPicks'); if(!el) return;
-  sheetSize.value=(state.report&&state.report.sheetSize)||'compact';
+  sheetSize.value=(state.report&&state.report.sheetSize)||'compact'; sheetPaper.value=sheetPaperNow(); renderSheetPv();
   const hs=shown(), off=state.sheetOff||[];
   el.innerHTML=hs.map(h=>`<label style="${tapeVars(h)}"><input type="checkbox" data-sheet="${h.id}" ${off.includes(h.id)?'':'checked'}><span class="dot"></span>${esc(h.name)}</label>`).join('') || '<span class="small muted">Load a show first.</span>';
   sheetPickCount.textContent = hs.length ? (sheetHangs().length===hs.length ? 'all '+hs.length : `${sheetHangs().length} of ${hs.length}`) : '—';
@@ -2793,7 +2971,7 @@ function renderReport(){
     h+='</tbody></table>';
   }
   { const pl=ampPlan(); if(Object.keys(pl.total).length||pl.missing.length){
-    h+='<h3>Amplifiers</h3><table class="short"><thead><tr><th>Amplifier</th><th class="num">Qty</th></tr></thead><tbody>'+Object.entries(pl.total).map(([a,q])=>`<tr><td>${esc(a)}${pl.spares[a]?` <span class="muted small">(incl. ${pl.spares[a]} spare)</span>`:''}</td><td class="num"><b>${q}${pl.missing.some(m=>driveOf(m).amp===a)?' + ?':''}</b></td></tr>`).join('')+'</tbody></table>'+
+    h+='<h3>Amplifiers</h3>'+(Object.keys(pl.total).length?'<table class="short"><thead><tr><th>Amplifier</th><th class="num">Qty</th></tr></thead><tbody>'+Object.entries(pl.total).map(([a,q])=>`<tr><td>${esc(a)}${pl.spares[a]?` <span class="muted small">(incl. ${pl.spares[a]} spare)</span>`:''}</td><td class="num"><b>${q}${pl.missing.some(m=>driveOf(m).amp===a)?' + ?':''}</b></td></tr>`).join('')+'</tbody></table>':'')+
       (l=>l.length?`<p class="small" style="color:var(--red)">Not finished: ${noIpText(l)}.</p>`:'')(warnings().filter(w=>w.type==='noip'&&!isIgnored(w))); } }
   const subsHtml=o.subs!==false?subSpacingHtml():'';
   h+='</div>'+(subsHtml?`<div data-part="subs">${subsHtml}</div>`:'')+'<div data-part="sum">';
@@ -2892,8 +3070,8 @@ function renderRaw(){
 // Tabs are down the left side; a tab with more than one page lists its pages (sub) under it.
 // On narrow screens the tabs run across the top and the pages sit in a strip below them.
 let tab='import';
-const sub={hangs:'all',amps:'need',report:'prep'}, pv={report:'sum',labels:''};
-const SUBS={amps:[['need','Amps needed'],['list','Amplifier list']],dolly:[['dolly','Dolly labels'],['stk','Amp stickers']],report:[['prep','Prep sheet'],['xls','Hang spreadsheet']]};
+const sub={hangs:'all',amps:'rack',report:'prep'}, pv={report:'sum',labels:''};
+const SUBS={amps:[['rack','Load the rack'],['need','Amps needed'],['list','Amplifier list']],dolly:[['dolly','Dolly labels'],['stk','Amp stickers']],report:[['prep','Prep sheet'],['xls','Hang sheet']]};
 function soloHang(){ return state.hangs.find(h=>h.id&&h.id===sub.hangs)||null; }
 function subNow(t){ return t==='dolly' ? (state.labView==='stk'?'stk':'dolly') : t==='hangs' ? (sub.hangs==='specs'||soloHang()?sub.hangs:'all') : sub[t]; }
 // how the person likes the sidebar: kept in this browser, not in the show. subs[t] is set once they open or close a tab's list with its arrow;
@@ -2999,7 +3177,7 @@ rawSearch.oninput=renderRaw;
   if(k==='name') el.onchange=()=>renderWarn();   // once you leave the field, so nothing jumps while you type
 });
 
-btnDemo.onclick=()=>{ freshState(); state.begun=true; state.hangs=demoHangs(); state.project.name='Demo Show'; state.project.source='demo'; save(); renderAll(); showTab('import'); };
+btnDemo.onclick=()=>{ freshState(); state.begun=true; state.hangs=demoHangs(); oldAmpFill(state.hangs); state.project.name='Demo Show'; state.project.source='demo'; save(); renderAll(); showTab('import'); };
 // company logo: shrunk to at most 700 px so it keeps the saved show small
 btnLogo.onclick=()=>logoFile.click();
 logoFile.onchange=()=>{
@@ -3087,10 +3265,10 @@ hangsEl.addEventListener('change',e=>{
 function setBoxField(h,b,f,raw){
   if(!b) return false;
   if(f==='ampIp'){
-    const v=String(raw).trim(), auto=ampAssign().byBox.get(b), n=octOf(v);
-    if(!v) delete b.ampIp;                                            // empty: back to automatic
+    const v=String(raw).trim(), n=octOf(v);
+    if(!v) delete b.ampIp;   // empty: no amp
     else if(n==null){ flash('Type the last part of the amp’s IP, a number from 1 to 254.'); return false; }
-    else if(!(auto && auto.auto && auto.ip===n)) b.ampIp=String(n);   // keep only real changes as typed
+    else b.ampIp=String(n);
     return;
   }
   if(f==='angle'){ if(raw!=='' && !isFinite(parseFloat(raw))) return false; b.angle=raw===''?null:parseFloat(raw); return; }
@@ -3148,6 +3326,21 @@ document.addEventListener('pointermove',e=>{
 });
 document.addEventListener('pointerup',()=>{ if(!cellDrag) return; const d=cellDrag; cellDrag=null; document.body.classList.remove('cell-dragging');
   if(d.moved){ const el=cellAnchorEl(); if(el) el.focus({preventScroll:true}); } });
+// typing down a column: Enter keeps what you typed and goes to the box below, Shift+Enter to the one above
+const TYPE_COLS=['angle','ampIp','ch'];
+hangsEl.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing||e.ctrlKey||e.metaKey||e.altKey) return;
+  const c=cellOf(e.target); if(!c||!TYPE_COLS.includes(c.f)) return;
+  e.preventDefault();
+  const rows=cellSel.size>1&&cellSel.has(c.k)?selCells(c.f).filter(x=>x[0]===c.h).map(x=>x[3]):[c.bi];   // a highlighted block counts as one step
+  const to=Math.max(0,Math.min(c.h.boxes.length-1,e.shiftKey?Math.min(...rows)-1:Math.max(...rows)+1));
+  e.target.blur();   // saves the value and redraws the table
+  clearSel(); cellAnchor=cellKey(c.h,to,c.f); const el=cellAnchorEl(); if(el){ el.focus(); el.select(); }   // only here: selecting on a click would turn a drag across cells into a text drag
+});
+// an amp channel is one digit, 1 to 4: the last one typed counts
+hangsEl.addEventListener('click',e=>{ if(e.target.matches('.boxch')) e.target.setSelectionRange(1,1); });   // the cursor goes after the digit, so Backspace clears it
+hangsEl.addEventListener('input',e=>{ if(!e.target.matches('.boxch')) return; const v=e.target.value.trim(), d=e.data&&e.data.length===1?e.data:v.slice(-1);
+  if(v&&!chLab(d)) flash('Amp channels are 1 to 4.'); e.target.value=chLab(d)||chLab(v[0]); });
 // typing in a highlighted cell shows the new value in the other highlighted cells of that column straight away
 hangsEl.addEventListener('input',e=>{ const c=cellOf(e.target); if(!c || cellSel.size<2 || !cellSel.has(c.k)) return;
   for(const [h,b,f,bi] of selCells(c.f)){ const el=hangsEl.querySelector(`.hang[data-h="${state.hangs.indexOf(h)}"] tr[data-b="${bi}"] [data-bf="${f}"]`); if(el && el!==e.target && el.tagName==='INPUT') el.value=e.target.value; } });
@@ -3212,7 +3405,7 @@ hangsEl.addEventListener('click',e=>{
   else if(a==='fold') delete h.open;
   else if(a==='hide') h.hidden=true;
   else if(a==='show') delete h.hidden;
-  else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; state.hangs.splice(i+1,0,c); if(soloHang()) sub.hangs=c.id; }
+  else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; c.boxes.forEach(b=>delete b.ampIp); state.hangs.splice(i+1,0,c); if(soloHang()) sub.hangs=c.id; }
   else if(a==='addbox'){ const last=h.boxes[h.boxes.length-1]; h.boxes.push({model:last?last.model:'K2',angle:last?last.angle:0,panflex:last?(last.panflex||''):'',note:''}); }
   else if(a==='addrig'){
     const free=h.boxes.map((b,k)=>k).filter(k=>k>0 && h.boxes[k].rig==null); if(!free.length){ flash('Every gap between boxes already has a bumper.'); return; }
@@ -3248,14 +3441,9 @@ document.getElementById('ampNet').addEventListener('change',e=>{
   if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v) || v.split('.').some(x=>+x>255)){ flash('Type the first three parts of the IP, e.g. 192.168.1'); e.target.value=ampNet(); return; }
   state.amps.net=v; delete state.amps.baseIp; save(); renderAll();
 });
-document.querySelectorAll('.ampFirst').forEach(el=>el.addEventListener('change',e=>{
-  state.amps=state.amps||{drive:{},perHang:false,spares:{}};
-  const sd=e.target.dataset.side, n=parseInt(e.target.value); if(!(n>=1&&n<=254)){ flash('A start number must be from 1 to 254.'); e.target.value=ampFirst(sd); return; }
-  state.amps.net=ampNet(); state.amps.firstBy=Object.assign({},state.amps.firstBy,{[sd]:n}); delete state.amps.first; delete state.amps.baseIp; save(); renderAll();
-}));
 document.getElementById('btnAmpReset').addEventListener('click',async e=>{
-  if(!await sure('Remove every amp IP you typed in, so all boxes go back to automatic amp IPs?','Reset IPs')) return;
-  state.hangs.forEach(h=>h.boxes.forEach(b=>delete b.ampIp)); save(); renderAll(); flash('All boxes are back on automatic amp IPs.');
+  if(!await sure('Clear the amp IP of every box in this show? You’ll need to type them again.','Clear IPs')) return;
+  state.hangs.forEach(h=>h.boxes.forEach(b=>delete b.ampIp)); save(); renderAll(); flash('No boxes have an amp now.');
 });
 document.getElementById('cableColours').addEventListener('change',e=>{
   const d=e.target.dataset.cd, f=e.target.dataset.cf; if(d==null) return;
@@ -3406,7 +3594,7 @@ function acpSave(fromColour){
   if(fromColour && (!name || name===acpDef)) name='Custom';   // new colour, old cable name: don't print a wrong colour name
   state.ampColours=state.ampColours||{}; state.ampColours[acpIp]={c:acpColour.value, n:name||'Custom'};
   acpName.value=state.ampColours[acpIp].n; acpReset.disabled=false;
-  save(); renderAmps(); renderStickers(); renderCables();
+  save(); renderAmps(); renderRack(); renderStickers(); renderCables();
 }
 // resistor colour code presets: 1 brown … 9 white, 0 black (in cable order 1–10)
 document.getElementById('acpPresets').innerHTML=[1,2,3,4,5,6,7,8,9,0].map(d=>{ const [n,c]=CABLE_DEFAULT[d]; return `<button type="button" data-pc="${c}" data-pn="${n}" style="--c:${c}" title="${n} (${d===0?10:d})" aria-label="${n}"></button>`; }).join('');
@@ -3429,6 +3617,11 @@ document.getElementById('ampList').addEventListener('change',e=>{
   state.ampColours[ip]={c:col, n:name||'Custom'};
   save(); setTimeout(renderAll,0);
 });
+function dropSpare(key){   // the spares after it move up one, keeping their numbers
+  const st=spareStore(), [m,iS]=key.split('|'), i=+iS, n=+st.spares[m]||0;
+  for(let j=i;j<n-1;j++){ const nx=st.spareIps[m+'|'+(j+1)]; if(nx!=null) st.spareIps[m+'|'+j]=nx; else delete st.spareIps[m+'|'+j]; }
+  delete st.spareIps[m+'|'+(n-1)]; st.spares[m]=Math.max(0,n-1); if(!st.spares[m]) delete st.spares[m];
+}
 function spareStore(){ state.amps=state.amps||{drive:{},perHang:false,spares:{}}; state.amps.spares=state.amps.spares||{}; state.amps.spareIps=state.amps.spareIps||{}; return state.amps; }
 document.getElementById('btnAddSpare').addEventListener('click',()=>{
   const st=spareStore(), m=spareModel.value; st.spares[m]=(+st.spares[m]||0)+1; save(); renderAll(); flash(`Spare ${m} added.`);
@@ -3442,10 +3635,8 @@ document.getElementById('ampList').addEventListener('change',e=>{
 document.getElementById('ampList').addEventListener('click',e=>{
   const key=e.target.dataset.sprm; if(key==null) return;
   sure(`Remove this spare ${key.split('|')[0]} amp?`,'Remove spare').then(ok=>{ if(!ok) return;
-  const st=spareStore(), [m,iS]=key.split('|'), i=+iS, n=+st.spares[m]||0;
-  for(let j=i;j<n-1;j++){ const nx=st.spareIps[m+'|'+(j+1)]; if(nx!=null) st.spareIps[m+'|'+j]=nx; else delete st.spareIps[m+'|'+j]; }
-  delete st.spareIps[m+'|'+(n-1)]; st.spares[m]=Math.max(0,n-1); if(!st.spares[m]) delete st.spares[m];
-  save(); renderAll(); flash(`Spare ${m} removed.`); });
+  dropSpare(key);
+  save(); renderAll(); flash(`Spare ${key.split("|")[0]} removed.`); });
 });
 document.getElementById('ampList').addEventListener('click',e=>{
   const ip=e.target.dataset.acr; if(ip==null) return;
@@ -3586,7 +3777,7 @@ async function buildVcImage(tape){
   return {png:await vcPng(c), n:list.length, racks:Math.ceil(list.length/per), mm:Math.round(W/k), reduced:sc<1};
 }
 btnVc.onclick=async()=>{
-  if(!ampAssign().list.some(a=>a.ip!=null)){ flash('No amps yet. Type amp IPs on the Hangs & angles tab first.'); return; }
+  if(!ampAssign().list.some(a=>a.ip!=null)){ flash('No amps yet. Load the rack on the Amplifiers tab first.'); return; }
   const tape=+vcTape.value; btnVc.disabled=true; btnVc.textContent='Making image…';
   try{ const r=await buildVcImage(tape);
     if(await offerFile(fileBase()+' - amp stickers VC-500W '+tape+'mm.png', r.png))
@@ -3597,7 +3788,7 @@ btnVc.onclick=async()=>{
 ['stkSize','stkAB'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
   state.stickers=Object.assign({},state.stickers,{size:stkSize.value, ab:stkAB.checked}); save(); renderStickers(); renderAmps();
 }));
-document.getElementById('ampPerHang').addEventListener('change',e=>{ state.amps=state.amps||{drive:{},perHang:false,spares:{}}; state.amps.perHang=e.target.checked; save(); renderAll(); });
+
 perDollyEl.addEventListener('change',e=>{ const m=e.target.dataset.pm; if(!m) return; state.dolly.perModel[m]=Math.max(1,parseInt(e.target.value)||1); save(); renderAll(); });
 labelSize.onchange=()=>{state.dolly.labelSize=labelSize.value;save();renderDolly();};
 groundOrder.onchange=()=>{state.dolly.groundOrder=groundOrder.value;save();renderAll();};
@@ -3629,7 +3820,7 @@ saveCancel.onclick=()=>saveDlg.close();
 const isProject=o=>!!o && typeof o==='object' && !Array.isArray(o) && (o.app==='HANGTAG' || (Array.isArray(o.hangs) && o.project && typeof o.project==='object'));
 function loadProject(o,name){
   const s=Object.assign({},o); delete s.app; delete s.fileVersion;
-  const keepLogo=state.logo; state=Object.assign(blankState(),s); state.begun=true;
+  const keepLogo=state.logo; state=fromSaved(s); state.begun=true;
   if(!state.logo && keepLogo) state.logo=keepLogo;   // a show saved without a logo keeps your company logo
   if(!state.project.name && name) state.project.name=name.replace(/\.json$/i,'');
   rawText=''; renderRaw(); sub.hangs='all'; save(); renderAll(); showTab('import');
@@ -3763,12 +3954,88 @@ function zipStore(files){   // files: [{name, data:Uint8Array}] stored without c
 }
 const xesc=v=>String(v).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const colName=c=>{ let s=''; c++; while(c){ const m=(c-1)%26; s=String.fromCharCode(65+m)+s; c=Math.floor((c-1)/26); } return s; };
+// ---------- Hang sheet as a PDF ----------
+// The same cells as the Excel sheet, laid out on real pages: a hang is never split, and one too long for a page is shrunk to fit it.
+// sheetPages() gives each page as a list of shapes; the preview draws them as SVG and buildPdf() writes the same ones to the file.
+const PAPERS={a4:[595.28,841.89],letter:[612,792]}, sheetPaperNow=()=>PAPERS[(state.report||{}).paper]?state.report.paper:'a4';
+// widths of Helvetica/Arial for the characters a PDF's built-in fonts have (32–255), "278x3" = three in a row
+const PDF_W=['278x2 355 556x2 889 667 191 333x2 389 584 278 333 278x2 556x10 278x2 584x3 556 1015 667x2 722x2 667 611 778 722 278 500 667 556 833 722 778 667 778 722 667 611 722 667 944 667x2 611 278x3 469 556 333 556x2 500 556x2 278 556x2 222x2 500 222 833 556x4 333 500 278 556 500 722 500x3 334 260 334 584 278 556 278 222 556 333 1000 556x2 333 1000 667 333 1000 278 611 278x2 222x2 333x2 350 556 1000 333 1000 500 333 944 278 500 667 278 333 556x4 260 556 333 737 370 556 584 333 737 552 400 549 333x3 576 537 333x3 365 556 834x3 611 667x6 1000 722 667x4 278x4 722x2 778x5 584 778 722x4 667x2 611 556x6 889 500 556x4 278x4 556x7 549 611 556x4 500 556 500','278 333 474 556x2 889 722 238 333x2 389 584 278 333 278x2 556x10 333x2 584x3 611 975 722x4 667 611 778 722 278 556 722 611 833 722 778 667 778 722 667 611 722 667 944 667x2 611 333 278 333 584 556 333 556 611 556 611 556 333 611x2 278x2 556 278 889 611x4 389 556 333 611 556 778 556x2 500 389 280 389 584 278 556 278x2 556 500 1000 556x2 333 1000 667 333 1000 278 611 278x4 500x2 350 556 1000 333 1000 556 333 944 278 500 667 278 333 556x4 280 556 333 737 370 556 584 333 737 552 400 549 333x3 576 556 333x3 365 556 834x3 611 722x6 1000 722 667x4 278x4 722x2 778x5 584 778 722x4 667x2 611 556x6 889 556x5 278x4 611x7 549 611x5 556 611 556'].map(t=>t.split(' ').flatMap(x=>{ const [w,n]=x.split('x'); return Array(+n||1).fill(+w); }));
+const PDF_HI=new Map([...'€‚ƒ„…†‡ˆ‰Š‹Œ'].map((c,i)=>[c,[128,130,131,132,133,134,135,136,137,138,139,140][i]]).concat([['Ž',142],...[...'‘’“”•–—˜™š›œ'].map((c,i)=>[c,145+i]),['ž',158],['Ÿ',159]]));
+const pdfCode=c=>{ const n=c.codePointAt(0); return (n>=32&&n<127)||(n>=160&&n<256)?n:PDF_HI.get(c)||0; };
+function pdfText(v){   // letters the built-in fonts don't have lose their accent, or become "?"
+  let lost=false; const t=[...String(v).normalize('NFC')].map(c=>{ if(pdfCode(c)) return c; const b=({'ł':'l','Ł':'L','đ':'d','Đ':'D','ı':'i','′':"'",'″':'"','≈':'~','−':'-'})[c]||[...c.normalize('NFD')][0]; if(/\s/.test(c)) return ' '; if(pdfCode(b)) return b; lost=true; return '?'; }).join('');
+  return {t,lost}; }
+const pdfWidth=(t,size,bold)=>[...t].reduce((w,c)=>w+PDF_W[bold?1:0][pdfCode(c)-32],0)*size/1000;
+// rows r0..r1 of a grid drawn at scale s with the top left corner at x0,y0 (points, y down)
+function gridOps(g,r0,r1,x0,y0,s){
+  const ops=[], X=[x0], Y={}; g.widths.forEach(w=>X.push(X[X.length-1]+gridColW(w)*s)); let y=y0; for(let r=r0;r<=r1+1;r++){ Y[r]=y; y+=gridRowH(g,r)*s; }
+  const joined=new Map(g.merges.map(([a,b,,d])=>[a+','+b,d])), at=(r,c)=>g.cells[r+','+c], lines=[], texts=[], inside=new Map();   // inside: a cell in a joined run → the run's first and last column
+  g.merges.forEach(([a,b,,d])=>{ for(let k=b;k<=d;k++) inside.set(a+','+k,[b,d]); });
+  for(let r=r0;r<=r1;r++) for(let c=0;c<g.nCols;c++){
+    const x=at(r,c); if(!x) continue; const st=x.st, l=X[c], rr=X[c+1], t=Y[r], b=Y[r+1];
+    const J=inside.get(r+','+c)||[c,c];
+    if(st.fill&&c===J[0]) ops.push({k:'rect',x:l,y:t,w:X[J[1]+1]-l,h:b-t,c:st.fill});
+    [[st.bt,l,t,rr,t],[st.bb,l,b,rr,b],[c===J[0]&&st.bl,l,t,l,b],[c===J[1]&&st.br,rr,t,rr,b]].forEach(([v,a,p,q,z])=>{ if(v) lines.push({k:'line',x1:a,y1:p,x2:q,y2:z,w:(v==='thin'?.5:1.3)*Math.min(1.3,s),dash:/Dash/.test(v)}); });
+    if(x.v==='') continue;
+    let c0=c, c1=joined.get(r+','+c)??c; const free=k=>k>=0&&k<g.nCols&&!(at(r,k)&&at(r,k).v!=='');
+    if(c1===c){ if(!st.align) while(free(c1+1)) c1++; else if(st.align==='right') while(free(c0-1)) c0--; }   // like a spreadsheet, long text runs on over empty cells
+    const tri=(String(x.v).match(/[▲▼]/)||[])[0], {t:txt,lost}=pdfText(String(x.v).replace(/[▲▼]/g,'').trim()), pad=2*s, room=X[c1+1]-X[c0]-2*pad;
+    let size=(st.size||(st.small?9:10))*s; const w0=pdfWidth(txt,size,st.bold); if(w0>room&&room>0) size*=room/w0;
+    const w=pdfWidth(txt,size,st.bold), tx=st.align==='center'?(X[c0]+X[c1+1]-w)/2:st.align==='right'?X[c1+1]-pad-w:X[c0]+pad, ty=(t+b)/2+size*.36, col=st.color||'#000000';
+    texts.push({k:'text',x:tx,y:ty,s:size,t:txt,b:!!st.bold,c:col,w,lost});
+    if(tri){ const h=size*.7, cx=tri==='▲'?tx+w+size*.75:tx-size*.75, up=tri==='▲'; texts.push({k:'tri',p:[[cx-h*.6,up?ty:ty-h],[cx+h*.6,up?ty:ty-h],[cx,up?ty-h:ty]],c:col}); }
+  }
+  return [...ops,...lines,...texts];
+}
+const gridColW=w=>(w*7+5)*.75, gridRowH=(g,r)=>(g.rowHt&&g.rowHt[r])||15;   // the sizes Excel uses, in points
+function sheetPages(){
+  const g=buildGrid(), large=(state.report||{}).sheetSize==='large', P=PAPERS[sheetPaperNow()], M=34, HEAD=26, FOOT=18, GAP=16;   // 12 mm margins: more than any office printer needs
+  const gw=g.widths.reduce((t,w)=>t+gridColW(w),0), [W,H]=large||gw>P[0]-2*M?[P[1],P[0]]:P, hOf=([a,b])=>{ let t=0; for(let r=a;r<b;r++) t+=gridRowH(g,r); return t; }, room=H-2*M-HEAD-FOOT, fitW=(W-2*M)/gw, pages=[];
+  const pack=s=>{ const out=[]; let used=1e9; g.bands.forEach(b=>{ const h=hOf(b)*s; if(used+GAP*s+h>room){ out.push([]); used=h; } else used+=GAP*s+h; out[out.length-1].push(b); }); return out; };
+  if(large) g.bands.forEach(b=>{ const s=Math.min(fitW,room/hOf(b)); pages.push({W,H,list:[b],s}); });
+  else { let s=Math.min(1,fitW); const n=pack(s).length; while(s+.02<=Math.min(1.35,fitW)&&pack(s+.02).length===n) s+=.02;   // as big as it goes without needing another page
+    pack(s).forEach(list=>pages.push({W,H,list,s:Math.min(s,room/hOf(list[0]))})); }
+  pages.forEach(p=>{ let y=M+HEAD; const s=p.s;
+    let x=(W-gw*s)/2; if(large&&g.widths.length===7){ const f=g.widths.slice(0,3).reduce((t,w)=>t+gridColW(w),0)+gridColW(g.widths[3])/2; x=Math.max(M*.6,Math.min(W-M*.6-gw*s,W/2-f*s)); }   // the fold column sits on the middle of the page
+    p.ops=p.list.flatMap(b=>{ const o=gridOps(g,b[0],b[1]-1,x,y,s); y+=(hOf(b)+GAP)*s; return o; }); p.name='Hang sheet'; });
+  const sg=buildSubGrid(); if(sg){ const [w,h]=[P[1],P[0]], sw=sg.widths.reduce((t,v)=>t+gridColW(v),0); let sh=0; for(let r=2;r<sg.nRows;r++) sh+=gridRowH(sg,r);
+    const s=Math.min(1.35,(w-2*M)/sw,(h-2*M-HEAD-FOOT)/sh); pages.push({W:w,H:h,name:'Sub placement (ground)',ops:gridOps(sg,2,sg.nRows-1,(w-sw*s)/2,M+HEAD,s)}); }
+  const pr=state.project;
+  pages.forEach((p,i)=>{ const put=(v,x,y,size,b,c,right,max)=>{ const {t,lost}=pdfText(v); if(!t) return; const w0=pdfWidth(t,size,b), z=w0>max?size*max/w0:size, w=pdfWidth(t,z,b); p.ops.push({k:'text',x:right?x-w:x,y,s:z,t,b,c,w,lost}); };
+    put(pr.name||'HANGTAG',M,M+12,14,true,'#000000',false,(p.W-2*M)*.58); put([pr.venue,pr.date].filter(Boolean).join(' · '),p.W-M,M+12,10,false,'#33414D',true,(p.W-2*M)*.38);
+    put(p.name,M,p.H-M+2,9,false,'#5E6E7B',false,300); put(`Page ${i+1} of ${pages.length}`,p.W-M,p.H-M+2,9,false,'#5E6E7B',true,200); });
+  return pages;
+}
+function pageSvg(p,i,n){ const f=v=>(+v).toFixed(2);
+  return `<svg viewBox="0 0 ${p.W} ${p.H}" role="img" aria-label="Page ${i+1} of ${n}, ${esc(p.name)}">`+p.ops.map(o=>o.k==='rect'?`<rect x="${f(o.x)}" y="${f(o.y)}" width="${f(o.w)}" height="${f(o.h)}" fill="${esc(o.c)}"/>`
+    :o.k==='line'?`<path d="M${f(o.x1)} ${f(o.y1)}L${f(o.x2)} ${f(o.y2)}" stroke="#000" stroke-width="${f(o.w)}"${o.dash?' stroke-dasharray="5 3"':' stroke-linecap="square"'}/>`
+    :o.k==='tri'?`<path d="M${o.p.map(q=>q.map(f).join(' ')).join('L')}Z" fill="${esc(o.c)}"/>`
+    :`<text x="${f(o.x)}" y="${f(o.y)}" font-family="Helvetica,Arial,sans-serif" font-size="${f(o.s)}"${o.b?' font-weight="700"':''} fill="${esc(o.c)}" textLength="${f(o.w)}">${esc(o.t)}</text>`).join('')+'</svg>'; }
+function renderSheetPv(){
+  if(tab!=='report'||sub.report!=='xls') return;
+  if(!sheetHangs().length){ sheetPv.innerHTML='<p class="muted">No hangs on the sheet yet.</p>'; return; }
+  const l=sheetPages(); sheetPv.innerHTML=`<p class="small muted">${plural(l.length,'page','pages')} of ${sheetPaperNow()==='letter'?'US Letter':'A4'}, just as the PDF prints.${Math.min(...l.flatMap(p=>p.ops.filter(o=>o.k==='text').map(o=>o.s)))<6?' <b>Some text is very small.</b> Set Hangs across to a lower number to make it bigger.':''}</p>`+l.map((p,i)=>`<figure>${pageSvg(p,i,l.length)}<figcaption>Page ${i+1}</figcaption></figure>`).join('');
+}
+function buildPdf(pages){
+  const f=v=>String(Math.round(v*100)/100), rgb=h=>[1,3,5].map(i=>f(parseInt(h.slice(i,i+2),16)/255)).join(' ');
+  const str=t=>'('+[...t].map(c=>{ const n=pdfCode(c); return n>126||c==='('||c===')'||c==='\\'?'\\'+n.toString(8).padStart(3,'0'):c; }).join('')+')';
+  const objs=['<</Type/Catalog/Pages 2 0 R>>',`<</Type/Pages/Count ${pages.length}/Kids[${pages.map((_,i)=>`${6+2*i} 0 R`).join(' ')}]>>`,
+    ...['Helvetica','Helvetica-Bold'].map(n=>`<</Type/Font/Subtype/Type1/BaseFont/${n}/Encoding/WinAnsiEncoding>>`), `<</Title${str(pdfText((state.project.name||'HANGTAG')+' hang sheet').t)}/Producer(HANGTAG)>>`];
+  pages.forEach((p,i)=>{ const Y=y=>f(p.H-y), c=p.ops.map(o=>o.k==='rect'?`${rgb(o.c)} rg ${f(o.x)} ${Y(o.y+o.h)} ${f(o.w)} ${f(o.h)} re f`
+      :o.k==='line'?`0 G ${f(o.w)} w ${o.dash?'0 J [5 3] 0 d':'2 J [] 0 d'} ${f(o.x1)} ${Y(o.y1)} m ${f(o.x2)} ${Y(o.y2)} l S`
+      :o.k==='tri'?`${rgb(o.c)} rg ${o.p.map((q,k)=>`${f(q[0])} ${Y(q[1])} ${k?'l':'m'}`).join(' ')} f`
+      :`BT ${rgb(o.c)} rg /F${o.b?2:1} ${f(o.s)} Tf ${f(o.x)} ${Y(o.y)} Td ${str(o.t)} Tj ET`).join('\n');
+    objs.push(`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${f(p.W)} ${f(p.H)}]/Resources<</Font<</F1 3 0 R/F2 4 0 R>>>>/Contents ${7+2*i} 0 R>>`,`<</Length ${c.length}>>\nstream\n${c}\nendstream`); });
+  let out='%PDF-1.4\n'; const at=objs.map((o,i)=>{ const p=out.length; out+=`${i+1} 0 obj\n${o}\nendobj\n`; return p; }), x=out.length;
+  out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n${at.map(p=>String(p).padStart(10,'0')+' 00000 n \n').join('')}trailer\n<</Size ${objs.length+1}/Root 1 0 R/Info 5 0 R>>\nstartxref\n${x}\n%%EOF\n`;
+  return new TextEncoder().encode(out);   // everything above is plain ASCII, so the offsets are bytes
+}
 // sheet sizes: compact fits several hangs on a portrait A4 page; large is one hang per landscape page, for folding
 const SHEET_SIZES={compact:{font:0,row:15,width:1,orient:'portrait',pageH:742}, large:{font:3,row:21,width:1.85,orient:'landscape',pageH:496}};
 function buildXlsx(){
   const g=buildGrid(), Z=SHEET_SIZES[(state.report&&state.report.sheetSize)||'compact']||SHEET_SIZES.compact;
   // page breaks only between hangs: start a new page when the next hang would not fit (and after every hang when large)
-  const perPage=Math.floor(Z.pageH/Z.row), breaks=[]; let used=0;
+  const perPage=Math.floor((Z.pageH-(sheetPaperNow()==='letter'&&Z.orient==='portrait'?50:0))/Z.row), breaks=[]; let used=0;
   g.bands.forEach(([a,b],i)=>{ const n=b-a+1; if(i && (used+n>perPage || Z===SHEET_SIZES.large)){ breaks.push(a-1); used=0; } used+=n; });
   const fonts=[`<font><sz val="${10+Z.font}"/><name val="Arial"/></font>`], fills=['<fill><patternFill patternType="none"/></fill>','<fill><patternFill patternType="gray125"/></fill>'],
         borders=['<border><left/><right/><top/><bottom/><diagonal/></border>'], xfs=['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'];
@@ -3799,7 +4066,7 @@ function buildXlsx(){
     }
     const widths=g.widths.map(w=>Math.round(w*widthF*10)/10);
     return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
-<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsXml}</sheetData>${g.merges.length?`<mergeCells count="${g.merges.length}">${g.merges.map(([r1,c1,r2,c2])=>`<mergeCell ref="${colName(c1)}${r1+1}:${colName(c2)}${r2+1}"/>`).join('')}</mergeCells>`:''}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="${orient}" fitToWidth="1" fitToHeight="0"/>${breaks.length?`<rowBreaks count="${breaks.length}" manualBreakCount="${breaks.length}">${breaks.map(r=>`<brk id="${r+1}" max="16383" man="1"/>`).join('')}</rowBreaks>`:''}</worksheet>`;
+<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0" showGridLines="0"/></sheetViews><cols>${widths.map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${rowsXml}</sheetData>${g.merges.length?`<mergeCells count="${g.merges.length}">${g.merges.map(([r1,c1,r2,c2])=>`<mergeCell ref="${colName(c1)}${r1+1}:${colName(c2)}${r2+1}"/>`).join('')}</mergeCells>`:''}<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="${sheetPaperNow()==='letter'?1:9}" orientation="${orient}" fitToWidth="1" fitToHeight="0"/>${breaks.length?`<rowBreaks count="${breaks.length}" manualBreakCount="${breaks.length}">${breaks.map(r=>`<brk id="${r+1}" max="16383" man="1"/>`).join('')}</rowBreaks>`:''}</worksheet>`;
   };
   const sheets=[{name:'Hang sheet', xml:sheetXml(g,Z.orient,breaks,Z.row,Z.width)}];
   const sg=buildSubGrid(); if(sg) sheets.push({name:'Sub placement', xml:sheetXml(sg,'landscape',[],Z.row,1)});
@@ -3820,7 +4087,9 @@ document.getElementById('sheetPicks').addEventListener('change',e=>{
   const off=new Set(state.sheetOff||[]); if(e.target.checked) off.delete(id); else off.add(id);
   state.sheetOff=[...off]; save(); renderSheetPicks();
 });
-sheetSize.onchange=()=>{ state.report=Object.assign({},state.report,{sheetSize:sheetSize.value}); save(); };
+sheetSize.onchange=()=>{ state.report=Object.assign({},state.report,{sheetSize:sheetSize.value}); save(); renderSheetPv(); };
+sheetPaper.onchange=()=>{ state.report=Object.assign({},state.report,{paper:sheetPaper.value}); save(); renderSheetPv(); };
+csvAcross.addEventListener('input',()=>renderSheetPv());
 btnSheetPick.onclick=()=>{ renderSheetPicks(); sheetPop.showModal(); };
 sheetDone.onclick=sheetClose.onclick=()=>sheetPop.close();
 sheetPop.addEventListener('click',e=>{ if(e.target===sheetPop){ const r=sheetPop.getBoundingClientRect(); if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom) sheetPop.close(); } });   // click outside closes
@@ -3832,6 +4101,12 @@ document.getElementById('btnCsv').onclick=()=>{
   if(!shown().length){ flash('Load a show first.'); return; }
   if(!sheetHangs().length){ flash('Tick at least one hang for the hang sheet.'); return; }
   offerFile(fileBase()+' - hang sheet.csv', '﻿'+buildCsv());
+};
+document.getElementById('btnSheetPdf').onclick=()=>{
+  if(!shown().length){ flash('Load a show first.'); return; }
+  if(!sheetHangs().length){ flash('Tick at least one hang for the hang sheet.'); return; }
+  const pages=sheetPages(), lost=pages.some(p=>p.ops.some(o=>o.lost));
+  offerFile(fileBase()+' - hang sheet.pdf',buildPdf(pages)).then(ok=>{ if(ok&&lost) flash('Saved, but some letters in the names can’t be shown in the PDF and print as “?”.'); });
 };
 document.getElementById('btnXlsx').onclick=()=>{
   if(!shown().length){ flash('Load a show first.'); return; }
