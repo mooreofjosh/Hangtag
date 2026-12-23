@@ -46,9 +46,15 @@
   .col{min-width:0}
   nav.tabs{position:sticky;top:calc(var(--m)*2 + 68px);height:calc(100vh - var(--m)*3 - 68px);height:calc(100dvh - var(--m)*3 - 68px);margin:var(--m) 0 var(--m) var(--m);overflow-y:auto;overscroll-behavior:contain;padding:10px;display:flex;flex-direction:column;gap:2px;scrollbar-width:thin;
     border-radius:26px;background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);box-shadow:var(--edge),0 8px 24px rgba(22,35,46,.09)}
-  nav.tabs > button{position:relative;isolation:isolate;flex:none;display:flex;align-items:center;gap:11px;background:none;color:var(--ink);border:0;border-radius:16px;padding:0 12px;min-height:44px;font:600 16px var(--body);text-align:left;cursor:pointer}
-  nav.tabs > button svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--steel)}
-  nav.tabs > button.active{font-weight:700} nav.tabs > button.active svg{color:var(--ink)}
+  .tb{position:relative;flex:none;display:flex}
+  .tb > [data-tab]{flex:1;min-width:0}
+  :is(.tb > [data-tab],.btn-side){position:relative;isolation:isolate;display:flex;align-items:center;gap:11px;background:none;color:var(--ink);border:0;border-radius:16px;padding:0 38px 0 12px;min-height:44px;font:600 16px var(--body);text-align:left;cursor:pointer}
+  :is(.tb > [data-tab],.btn-side) svg{flex:none;width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;color:var(--steel)}
+  .tb > .active{font-weight:700} .tb > .active svg{color:var(--ink)} .tl{white-space:nowrap}
+  .tw-btn{position:absolute;right:4px;top:4px;width:36px;height:36px;display:grid;place-items:center;padding:0;border:0;border-radius:50%;background:none;color:var(--steel);cursor:pointer} .tw-btn[hidden]{display:none} .tw-btn:hover{background:rgba(22,35,46,.09);color:var(--ink)}
+  .tw-btn svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .22s} .tw-btn[aria-expanded=true] svg{transform:rotate(90deg)} [aria-current] + .tw-btn{color:var(--ink)}
+  #btnSide{flex:none;margin-top:auto;color:var(--steel);font-size:15px} #btnSide:hover{background:rgba(255,255,255,.55);color:var(--ink)}
+  @keyframes sub-in{from{opacity:0;transform:translateY(-8px)}to{transform:none}}
   nav.tabs .tab-badge{margin-left:auto}
   /* the highlight is its own layer, so it can glide from one page to the next */
   #tabs :is(button[data-tab],.subs button):is(:hover,[aria-current])::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:rgba(255,255,255,.55)}
@@ -68,7 +74,19 @@
   .sub-h{font:600 12.5px var(--body);color:var(--steel);padding:10px 12px 3px 25px}
   #tabs .sub-last{margin-top:6px}
   .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-  #subStrip{display:none}
+  #subStrip{display:none;gap:6px;overflow-x:auto;padding:12px 12px 2px;scrollbar-width:none;align-items:center}
+  #subStrip button{flex:none;white-space:nowrap;background:rgba(255,255,255,.8);box-shadow:inset 0 0 0 1px #fff,0 1px 3px rgba(22,35,46,.14);border-radius:999px;padding:0 16px;min-height:40px;max-width:220px} #subStrip button[aria-current]{background:var(--glass-gold);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 2px 6px rgba(160,120,0,.26)}
+  #subStrip .sub-h{padding:0 2px 0 8px;white-space:nowrap}
+  .rail #subStrip:not([hidden]){display:flex} #subStrip::-webkit-scrollbar{display:none}
+  @media screen and (min-width:961px){   /* sidebar closed: a slim rail of icons, with the open tab's pages in a strip above the page */
+    #app.slide{transition:grid-template-columns .32s cubic-bezier(.3,0,.15,1)} nav.tabs{overflow-x:hidden}
+    #app.rail{grid-template-columns:calc(64px + var(--m)) minmax(0,1fr)}
+    .rail .tl{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+    .rail :is(.tb > [data-tab],.btn-side){padding:0;justify-content:center} .rail .tw-btn,.rail #tabs .subs{display:none}
+    .rail .tab-badge{position:absolute;top:2px;right:0;min-width:17px;height:17px;padding:0 4px;font-size:11px}
+    .rail #subStrip:not([hidden]){padding:16px 28px 2px}
+  }
+  @media (prefers-reduced-motion:no-preference){ .subs.opening{animation:sub-in .24s ease-out} } @media (prefers-reduced-motion:reduce){ #app.slide,.tw-btn svg{transition:none !important} }
   @media screen{ .sub-off{display:none !important} .pv [data-part]:not(.on){display:none} }
   .pv-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:0 0 12px} .pv-bar[hidden]{display:none}
   .pv-bar label{font-weight:600;display:flex;align-items:center;gap:10px} .pv-bar select{height:40px;max-width:260px} .pv-bar .btn{font-size:20px;line-height:1;min-width:40px;height:40px;padding:0}
@@ -561,14 +579,13 @@
   @media screen and (max-width:960px){   /* no room for a sidebar: tabs across the top, their pages in a strip below */
     :root{--m:8px} header.app{position:static;gap:16px} html{scroll-padding-top:12px} #app::after{content:none}
     #app{display:block}
-    nav.tabs{position:static;height:auto;margin:var(--m) var(--m) 0;border-radius:999px;flex-direction:row;padding:4px;overflow-x:auto;overflow-y:hidden;gap:2px;scrollbar-width:none} nav.tabs::-webkit-scrollbar,#subStrip::-webkit-scrollbar{display:none}
-    nav.tabs > button{color:var(--steel);border-radius:999px;padding:0 14px;min-height:44px;font-size:15px;white-space:nowrap} nav.tabs > button svg{display:none}
-    nav.tabs > button.active{color:var(--ink);font-weight:700}
-    #tabs > button[data-tab]:is(:hover,[aria-current])::before{background:none;box-shadow:none} #tabs > button[data-tab].active::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:#fff;box-shadow:0 0 0 1px rgba(22,35,46,.06),0 2px 6px rgba(22,35,46,.16)}
+    nav.tabs{position:static;height:auto;margin:var(--m) var(--m) 0;border-radius:999px;flex-direction:row;padding:4px;overflow-x:auto;overflow-y:hidden;gap:2px;scrollbar-width:none} nav.tabs::-webkit-scrollbar{display:none}
+    .tw-btn,#btnSide{display:none}
+    .tb > [data-tab]{color:var(--steel);border-radius:999px;padding:0 14px;min-height:44px;font-size:15px;white-space:nowrap} .tb > [data-tab] svg{display:none}
+    .tb > .active{color:var(--ink);font-weight:700}
+    #tabs .tb > [data-tab]:is(:hover,[aria-current])::before{background:none;box-shadow:none} #tabs .tb > [data-tab].active::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:#fff;box-shadow:0 0 0 1px rgba(22,35,46,.06),0 2px 6px rgba(22,35,46,.16)}
     #tabs .subs{display:none}
-    #subStrip:not([hidden]){display:flex;gap:6px;overflow-x:auto;padding:12px 12px 2px;scrollbar-width:none;align-items:center}
-    #subStrip button{flex:none;white-space:nowrap;background:rgba(255,255,255,.8);box-shadow:inset 0 0 0 1px #fff,0 1px 3px rgba(22,35,46,.14);border-radius:999px;padding:0 16px;min-height:40px;max-width:220px} #subStrip button[aria-current]{background:var(--glass-gold);box-shadow:inset 0 1px 0 rgba(255,255,255,.75),0 2px 6px rgba(160,120,0,.26)}
-    #subStrip .sub-h{padding:0 2px 0 8px;white-space:nowrap}
+    #subStrip:not([hidden]){display:flex}
   }
   @media screen and (max-width:1240px){
     #ampList,#cablesPerHang,#inventory{overflow-x:auto}
@@ -688,11 +705,12 @@
 <div id="cellBar" class="no-print" hidden role="status"><span></span><button class="btn small" id="cellClear" type="button">Clear</button></div>
 <div id="app">
 <nav class="tabs no-print" id="tabs" aria-label="Pages">
-  <button data-tab="import" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="m4 8.5 8 4.5 8-4.5M12 13v7"/></svg>Show &amp; inventory</button>
-  <button data-tab="hangs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 3h8.4M10 7.2h8M9.4 11.6l7.8 1M7.6 15.8l7.2 2.8M4.6 19.4l5.2 1.8" stroke-width="2.7"/></svg>Hangs &amp; angles</button>
-  <button data-tab="amps"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="6.5" rx="1.8"/><rect x="3.5" y="13" width="17" height="6.5" rx="1.8"/><path d="M7 7.75h.01M7 16.25h.01M11 7.75h6M11 16.25h6"/></svg>Amplifiers</button>
-  <button data-tab="dolly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 3.5H19a1.5 1.5 0 0 1 1.5 1.5v6.4L12 19.9a1.8 1.8 0 0 1-2.5 0l-5.4-5.4a1.8 1.8 0 0 1 0-2.5z"/><path d="M16.2 7.8h.01"/></svg>Labels &amp; stickers</button>
-  <button data-tab="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3.8h10V9"/><rect x="3.5" y="9" width="17" height="7.5" rx="2"/><path d="M7 14h10v6.2H7z"/></svg>Printout</button>
+  <div class="tb"><button data-tab="import" class="active"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8.5 12 4l8 4.5v7L12 20l-8-4.5z"/><path d="m4 8.5 8 4.5 8-4.5M12 13v7"/></svg><span class="tl">Show &amp; inventory</span></button></div>
+  <div class="tb"><button data-tab="hangs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9.8 3h8.4M10 7.2h8M9.4 11.6l7.8 1M7.6 15.8l7.2 2.8M4.6 19.4l5.2 1.8" stroke-width="2.7"/></svg><span class="tl">Hangs &amp; angles</span></button><button type="button" class="tw-btn" data-subtog="hangs" aria-expanded="false" aria-label="Pages in Hangs &amp; angles"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+  <div class="tb"><button data-tab="amps"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="6.5" rx="1.8"/><rect x="3.5" y="13" width="17" height="6.5" rx="1.8"/><path d="M7 7.75h.01M7 16.25h.01M11 7.75h6M11 16.25h6"/></svg><span class="tl">Amplifiers</span></button><button type="button" class="tw-btn" data-subtog="amps" aria-expanded="false" aria-label="Pages in Amplifiers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+  <div class="tb"><button data-tab="dolly"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.6 3.5H19a1.5 1.5 0 0 1 1.5 1.5v6.4L12 19.9a1.8 1.8 0 0 1-2.5 0l-5.4-5.4a1.8 1.8 0 0 1 0-2.5z"/><path d="M16.2 7.8h.01"/></svg><span class="tl">Labels &amp; stickers</span></button><button type="button" class="tw-btn" data-subtog="dolly" aria-expanded="false" aria-label="Pages in Labels &amp; stickers"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+  <div class="tb"><button data-tab="report"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 9V3.8h10V9"/><rect x="3.5" y="9" width="17" height="7.5" rx="2"/><path d="M7 14h10v6.2H7z"/></svg><span class="tl">Printout</span></button><button type="button" class="tw-btn" data-subtog="report" aria-expanded="false" aria-label="Pages in Printout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button></div>
+  <button type="button" id="btnSide" class="btn-side" aria-expanded="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="17" height="15" rx="3.5"/><path d="M9.5 4.5v15"/></svg><span class="tl">Close sidebar</span></button>
 </nav>
 <div class="col">
 <nav id="subStrip" class="subs no-print" aria-label="Pages in this tab" hidden></nav>
@@ -2846,27 +2864,50 @@ const sub={hangs:'all',amps:'need',report:'prep'}, pv={report:'sum',labels:''};
 const SUBS={amps:[['need','Amps needed'],['list','Amplifier list']],dolly:[['dolly','Dolly labels'],['stk','Amp stickers']],report:[['prep','Prep sheet'],['xls','Hang spreadsheet']]};
 function soloHang(){ return state.hangs.find(h=>h.id&&h.id===sub.hangs)||null; }
 function subNow(t){ return t==='dolly' ? (state.labView==='stk'?'stk':'dolly') : t==='hangs' ? (sub.hangs==='specs'||soloHang()?sub.hangs:'all') : sub[t]; }
-function renderSubs(){
-  const cur=subNow(tab), item=(k,html,cls='')=>`<button type="button" data-subgo="${tab}:${esc(k)}" class="${cls}"${k===cur?' aria-current="page"':''}>${html}</button>`;
-  let h='';
-  if(tab==='hangs' && state.hangs.length){
+// how the person likes the sidebar: kept in this browser, not in the show. subs[t] is set once they open or close a tab's list with its arrow;
+// until then the open tab shows its list and the others don't
+const ui=(()=>{ try{ return Object.assign({rail:false,subs:{}},JSON.parse(localStorage.getItem('hangtag.ui'))); }catch(e){ return {rail:false,subs:{}}; } })();
+const saveUi=()=>{ try{ localStorage.setItem('hangtag.ui',JSON.stringify(ui)); }catch(e){} };
+const subsOpen=t=>ui.subs[t]??t===tab;
+function subsHtml(t){
+  const cur=t===tab?subNow(t):null, item=(k,html,cls='')=>`<button type="button" data-subgo="${t}:${esc(k)}" class="${cls}"${k===cur?' aria-current="page"':''}>${html}</button>`;
+  if(t==='hangs' && state.hangs.length){
     ensureSections();
     const todo=new Set((renderTodo.items||[]).flatMap(t=>t.hangs||[]));
-    h=item('all','All hangs')+state.sections.map(x=>{ const l=secIdx(x.id).map(i=>state.hangs[i]); return (state.sections.length>1&&l.length?`<span class="sub-h">${esc(x.name)}</span>`:'')+
+    return item('all','All hangs')+state.sections.map(x=>{ const l=secIdx(x.id).map(i=>state.hangs[i]); return (state.sections.length>1&&l.length?`<span class="sub-h">${esc(x.name)}</span>`:'')+
       l.map(g=>item(hid(g),`<i style="background:${tapeOf(g).c}"></i><span>${esc(g.name)}</span>${g.hidden?'<em>hidden</em>':todo.has(g)?'<b class="sub-todo" title="Something to do here"><span class="sr">Something to do here</span></b>':''}`,g.hidden?'off':'')).join(''); }).join('')+item('specs','Box sizes &amp; weights','sub-last');
-  } else if(SUBS[tab]) h=SUBS[tab].map(([k,n])=>item(k,n)).join('');
-  let box=document.querySelector('#tabs .subs'); if(!box){ box=document.createElement('div'); box.className='subs'; }
-  const btn=document.querySelector(`#tabs [data-tab=${tab}]`); if(box.previousElementSibling!==btn) btn.after(box);
-  if(renderSubs.h!==h){ renderSubs.h=h; const y=box.scrollTop, x=subStrip.scrollLeft; box.innerHTML=subStrip.innerHTML=h; box.scrollTop=y; subStrip.scrollLeft=x; }
-  box.hidden=subStrip.hidden=!h;
+  }
+  return SUBS[t] ? SUBS[t].map(([k,n])=>item(k,n)).join('') : '';
+}
+function renderSubs(){
+  const put=(el,h)=>{ if(el._h===h) return; el._h=h; const y=el.scrollTop, x=el.scrollLeft; el.innerHTML=h; el.scrollTop=y; el.scrollLeft=x; };
+  document.querySelectorAll('#tabs .tb').forEach(row=>{
+    const btn=row.firstElementChild, t=btn.dataset.tab, tog=row.querySelector('.tw-btn'), h=subsHtml(t), open=!!h&&subsOpen(t);
+    let box=row.nextElementSibling; if(!box.matches('.subs')) box=null;
+    if(open){ if(!box){ box=document.createElement('div'); box.className='subs'; row.after(box); } put(box,h); } else if(box) box.remove();
+    if(tog){ tog.hidden=!h; tog.setAttribute('aria-expanded',String(open)); }
+    // the highlight sits on the page in the list, or on the tab itself when its list is closed
+    if(t===tab && (!open||ui.rail)) btn.setAttribute('aria-current','page'); else btn.removeAttribute('aria-current');
+  });
+  const h=subsHtml(tab), cur=subNow(tab); put(subStrip,h); subStrip.hidden=!h;
   const cls=tab==='hangs'&&soloHang()?'one':cur;
   document.querySelectorAll('#tab-'+tab+' [data-sub]').forEach(e=>e.classList.toggle('sub-off',!e.dataset.sub.split(' ').includes(cls)));
   document.getElementById('tab-dolly').classList.toggle('show-stk',subNow('dolly')==='stk');
 }
+function setRail(on){
+  ui.rail=on; document.getElementById('app').classList.toggle('rail',on);
+  btnSide.setAttribute('aria-expanded',String(!on)); btnSide.lastElementChild.textContent=btnSide.title=on?'Open sidebar':'Close sidebar';
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>{ if(on) b.title=b.querySelector('.tl').textContent; else b.removeAttribute('title'); });
+  renderSubs();
+}
+btnSide.onclick=()=>{ document.getElementById('app').classList.add('slide'); setRail(!ui.rail); saveUi(); };
+document.getElementById('tabs').addEventListener('click',e=>{ const b=e.target.closest('[data-subtog]'); if(!b) return; const t=b.dataset.subtog;
+  ui.subs[t]=!subsOpen(t); saveUi(); renderSubs();
+  const box=b.parentElement.nextElementSibling; if(box.matches('.subs')) box.classList.add('opening'); });
 function setLabView(v){ state.labView=v; renderSubs(); }
 function showTab(t){
   tab=t;
-  document.querySelectorAll('#tabs [data-tab]').forEach(b=>{ const on=b.dataset.tab===t; b.classList.toggle('active',on); if(on){ if(SUBS[t]||t==='hangs') b.removeAttribute('aria-current'); else b.setAttribute('aria-current','page'); b.scrollIntoView({block:'nearest',inline:'nearest'}); } else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>{ const on=b.dataset.tab===t; b.classList.toggle('active',on); if(on) b.scrollIntoView({block:'nearest',inline:'nearest'}); });
   document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
   renderSubs(); window.scrollTo(0,0);
 }
@@ -3826,7 +3867,7 @@ function demoHangs(){
   return [L,R,OL,OR,SL,SR,FF];
 }
 
-renderAll();
+renderAll(); setRail(ui.rail);
 </script>
 <dialog id="sureDlg" class="no-print" aria-labelledby="sureTitle">
   <h3 id="sureTitle" style="margin:0 0 6px">Are you sure?</h3>

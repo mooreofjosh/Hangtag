@@ -24,7 +24,7 @@ Open `index.html` in Chrome, Edge, Safari or Firefox. There's nothing to install
 
 When a report loads, its hangs fly in to scale, left hangs on the left and right hangs on the right, each with its name on a tag, and stay there for as long as you want to look. **Open the show** lifts the stage to show the project (you don't have to wait for the hangs to land). With *reduce motion* turned on in the computer's settings, it shows a still picture instead.
 
-The tabs run down the left side, and the open tab lists its pages under it. On a phone or narrow window the tabs run across the top, with the pages in a strip below them.
+The tabs run down the left side, and the open tab lists its pages under it. The arrow on a tab opens or closes its list, and **Close sidebar** at the bottom shrinks the tabs to a slim row of icons, with the pages in a strip across the top. The browser remembers both. On a phone or narrow window the tabs run across the top, with the pages in a strip below them.
 
 At the top of every tab: the show name (click it to edit the show details), **Stage view** (brings the stage picture back down, with the show as it is now; hidden hangs are left out), **Save show**, **Open file** and **New show** (back to the start page). A file can also be dropped anywhere on the page. When you open a Soundvision report while a show is open, HANGTAG asks whether to **start a new show** with it, **update this show** (swaps the hangs and keeps the show details, amp and dolly settings; the version before the update goes to Recent shows) or **add its hangs** to this show.
 
