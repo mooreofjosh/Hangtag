@@ -602,7 +602,15 @@
   @media screen{
     :where(.tight) :is(#ampList,#cablesPerHang,#inventory){overflow-x:auto}
     :where(.tight) .hang-open{display:flex;flex-wrap:wrap;gap:2px 16px} :where(.tight) .hang-open .fname{flex:1 1 40%} :where(.tight) .hang-open .fc:empty{display:none}
-    :where(.tight) .hang-body{grid-template-columns:minmax(0,1fr)} :where(.tight) .hang-body > div:first-child{overflow-x:auto} :where(.tight) .hang-draw svg{max-height:420px}
+    /* less room: a closer-set box table keeps the drawing beside it. .stack: no room even for that, so the drawing goes below */
+    :where(.tight) .hang-body{--tb:480px;grid-template-columns:minmax(0,1fr) clamp(136px,100% - var(--tb) - 14px,260px);gap:14px} :where(.tight) .hang-body:has(.pf.multi){--tb:515px} :where(.tight) .hang-body > div:first-child{overflow-x:auto}
+    :where(.tight) .boxes td{padding:1px 0} :where(.tight) .boxes th{padding-left:7px;padding-right:2px} :where(.tight) .boxes :is(td,th):first-child{padding-left:7px}
+    :where(.tight) .boxes td :is(input,select){padding-left:7px;padding-right:3px}
+    :where(.tight) .boxes td input[data-bf=model]{min-width:82px} :where(.tight) .boxes th:nth-child(3){white-space:nowrap} :where(.tight) .boxes td input.ang{min-width:48px} :where(.tight) .boxes td input.pf{min-width:76px} :where(.tight) .boxes td input.pf.multi{min-width:118px}
+    :where(.tight) .boxes td input.ampip{min-width:52px} :where(.tight) .boxes td select.boxout{min-width:78px} :where(.tight) .boxes td select.boxch{min-width:44px}
+    :where(.snug) main{padding-left:14px;padding-right:14px} #app:where(.snug) .hang-body{gap:8px} #app:where(.snug) #hangs .hang{padding-left:27px;padding-right:14px}
+    .snug .hang-draw .t-ang{font-size:var(--fs)} .snug .hang-draw text[font-size="10"]{font-size:14px}   /* a small drawing, so bigger numbers on it */
+    :where(.stack) .hang-body{grid-template-columns:minmax(0,1fr)} :where(.stack) .hang-draw svg{max-height:420px} .cramped .hang-body:has(.pf.multi){grid-template-columns:minmax(0,1fr)}
   }
   @media screen and (max-width:760px){
     header.app{padding:0 14px}
@@ -2114,7 +2122,7 @@ warnOver.addEventListener('change',()=>{ setWarn.over=false; warnPane.classList.
 document.addEventListener('pointerdown',e=>{ if(warnOver.matches && setWarn.over && !e.target.closest('#warnPane')) setWarn(false); });
 document.addEventListener('keydown',e=>{ if(e.key==='Escape' && warnOver.matches && setWarn.over){ setWarn(false); btnWarn.focus(); } });
 // how much room the page has between the two sides decides its layout, not the window
-function fitCol(){ const a=document.getElementById('app'), w=a.querySelector('.col').clientWidth; if(!w) return; a.classList.toggle('tight',w<=984); a.classList.toggle('wide',w>=1444); }
+function fitCol(){ const a=document.getElementById('app'), w=a.querySelector('.col').clientWidth; if(!w) return; a.classList.toggle('tight',w<=984); a.classList.toggle('snug',w<760); a.classList.toggle('cramped',w<700); a.classList.toggle('stack',w<650); a.classList.toggle('wide',w>=1444); }
 new ResizeObserver(fitCol).observe(document.querySelector('#app .col'));
 // shows saved before Ignore: the Soundvision item hidden with × stays hidden
 function fixIgnored(){
@@ -2363,7 +2371,7 @@ function hangSVG(h, w=170){
   g.polys.forEach((q,i)=>{
     const a=T(q.p[0]), b=T(q.p[1]); const bh=Math.hypot(b[0]-a[0],b[1]-a[1]);
     const L=lookOf(q.model), sag=L.fam==='l2'?(L.curve||0)*bh:0;
-    s+=`<text x="${f((a[0]+b[0])/2+5+sag)}" y="${f((a[1]+b[1])/2+4)}" font-size="${Math.max(7,Math.min(12,bh*.6)).toFixed(1)}" fill="#B93A2E" font-weight="600" font-family="sans-serif">${fmtA(h.boxes[i].angle)}</text>`;
+    s+=`<text x="${f((a[0]+b[0])/2+5+sag)}" y="${f((a[1]+b[1])/2+4)}" font-size="${Math.max(7,Math.min(12,bh*.6)).toFixed(1)}" class="t-ang" style="--fs:${Math.max(7,Math.min(17,bh*.85)).toFixed(1)}px" fill="#B93A2E" font-weight="600" font-family="sans-serif">${fmtA(h.boxes[i].angle)}</text>`;
   });
   if(ground) s+=`<line x1="${f(minX+tx-10)}" y1="${f(maxY+ty+3)}" x2="${f(maxX+tx+40)}" y2="${f(maxY+ty+3)}" stroke="#8A9AA6" stroke-width="3"/>`;
   // centre of gravity: plumb line + CoG symbol
