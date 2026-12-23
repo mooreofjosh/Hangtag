@@ -782,7 +782,7 @@
     <span class="small" id="hiddenInfo"></span>
     <input id="hangFind" list="hangNames" placeholder="Find a hang…" aria-label="Find a hang" autocomplete="off" spellcheck="false"><datalist id="hangNames"></datalist>
   </div>
-  <p class="hint no-print" id="hangHint" data-sub="all one">Box 1 is the top box. Each angle is the splay to the box above. Amp IPs in <i>grey italics</i> are automatic: type a number to set your own. To edit several boxes at once, drag across their cells or Shift+click.</p>
+  <p class="hint no-print" id="hangHint" data-sub="all one">Box 1 is the top box. Each angle is the splay to the box above. Boxes start with no amp: type the last part of its IP under Amp IP. To edit several boxes at once, drag across their cells or Shift+click.</p>
   <div class="grid-hangs" id="hangs" data-sub="all one"></div>
   <div class="panel no-print" id="specsPanel" data-sub="specs">
       <h2>Box sizes &amp; weights</h2>
@@ -908,20 +908,12 @@
     <h2>Amplifier list</h2>
     <div class="row no-print">
       <label class="f">Network<input id="ampNet" value="192.168.1" style="width:120px" inputmode="decimal" title="The first three parts of every amp’s IP"></label>
-      <label class="f">Left starts at<input class="ampFirst" data-side="L" type="number" min="1" max="254" value="1"></label>
-      <label class="f">Right starts at<input class="ampFirst" data-side="R" type="number" min="1" max="254" value="101"></label>
-      <label class="f">Centre &amp; spares<input class="ampFirst" data-side="C" type="number" min="1" max="254" value="201" style="width:110px"></label>
-      <button class="btn" id="btnAmpReset">Reset all to automatic</button>
+      <button class="btn" id="btnAmpReset">Clear all amp IPs</button>
       <span class="spacer"></span>
       <label class="f">Spare amp<select id="spareModel"></select></label>
       <button class="btn" id="btnAddSpare">Add spare</button>
     </div>
-    <div class="row no-print amp-opts">
-      <label><input type="checkbox" id="ampPerHang"> Give every hang its own amps, even small fills</label>
-      <details><summary>How amps are numbered</summary>
-        <p class="small muted">A hang’s side comes from its name: L, LL, Left or SL is left, R, RR, Right or SR is right, anything else is centre. Amps fill up to L-Acoustics drive capacity, and left and right never share. Unless you tick the box above, hangs smaller than one amp share with other small hangs of the same model.</p>
-        <p class="small muted">To move a box to another amp, change its amp IP on the Hangs &amp; angles tab. Numbers you type stay put and the rest fill in around them. A spare takes the next free number: type a different one in the list to slot it in there.</p></details>
-    </div>
+    <p class="small muted no-print" style="margin:12px 0">Boxes on the same number share an amp. Type the numbers in the Amp IP column on the Hangs &amp; angles tab.</p>
     <div id="ampList"></div>
   </div>
 
@@ -948,7 +940,7 @@
 <dialog id="modeDlg" class="no-print" aria-labelledby="modeTitle">
   <h3 id="modeTitle"></h3>
   <button type="button" class="mode" data-mode="new"><b>Start a new show with it</b><span id="modeNew"></span></button>
-  <button type="button" class="mode" data-mode="update"><b>Update this show</b><span>Swaps the hangs for the ones in the file. Show details, amp settings and dolly settings stay.</span></button>
+  <button type="button" class="mode" data-mode="update"><b>Update this show</b><span>Swaps the hangs for the ones in the file. Show details, amps and dolly settings stay.</span></button>
   <button type="button" class="mode" data-mode="add"><b>Add its hangs to this show</b><span>Keeps every hang you have now.</span></button>
   <div class="dlg-foot"><button class="btn" type="button" id="modeCancel">Cancel</button></div>
 </dialog>
@@ -1004,13 +996,14 @@ const blankState = () => ({
   dolly:{perModel:{},labelSize:'quarter',groundOrder:'top',filter:''},
   specs:{},
   report:{diagram:true,dolly:true,cumul:true,subs:true},
-  amps:{drive:{},perHang:false,spares:{},net:'192.168.1'}
+  amps:{drive:{},perHang:false,spares:{},net:'192.168.1',manual:true}
 });
+const fromSaved=s=>Object.assign(blankState(),{amps:{drive:{},perHang:false,spares:{}}},s);   // a show from before amps were typed in has no amps.manual: see fixAmps
 let state = load() || blankState();
 let rawText = '';
 
 function save(){ try{localStorage.setItem('paprep.v1',JSON.stringify(state));}catch(e){} }
-function load(){ try{const s=JSON.parse(localStorage.getItem('paprep.v1')); if(s&&s.hangs) return Object.assign(blankState(),s);}catch(e){} return null; }
+function load(){ try{const s=JSON.parse(localStorage.getItem('paprep.v1')); if(s&&s.hangs) return fromSaved(s);}catch(e){} return null; }
 // hidden hangs stay in the show but are left out of inventory, amps, printout and labels
 const shown=()=>state.hangs.filter(h=>!h.hidden);
 // rigging in a stack: the fly bar (or base) at the top, with an optional bar, and bumpers/adapters part-way down
@@ -1471,7 +1464,7 @@ async function openFile(file){
     if(mode==='update' && state.hangs.length && !await putAway(' (before update)')) return;
     await loader.open(file.name);
     if(mode==='new') freshState();
-    if(mode==='add') state.hangs.push(...x.hangs); else { state.hangs=x.hangs; pruneSections(); if(x.date) state.project.date=x.date; }
+    if(mode==='add') state.hangs.push(...x.hangs); else { if(mode==='update') keepAmps(state.hangs,x.hangs); state.hangs=x.hangs; pruneSections(); if(x.date) state.project.date=x.date; }
     state.begun=true; rawText=x.text; renderRaw();
     state.project.source = mode==='add' && state.project.source ? state.project.source+' + '+file.name : file.name;
     if(!state.project.name) state.project.name=x.name;
@@ -1798,11 +1791,11 @@ function driveOf(model){
   const per=(o.per>0 && o.amp===amp)? o.per : (o.per>0 && !o.amp ? o.per : def);
   return {amp, per: per||null, fromLA: !!def && per===def};
 }
-// ---------- Amp IP per box: automatic from drive capacity, overridable per box ----------
+// ---------- Amp IP per box: typed on the Hangs & angles tab; a box without one has no amp ----------
 // Boxes carry only the last part of the amp's IP (e.g. 105); the first three parts are set once for the show.
 const ampNet=()=>{ const a=state.amps||{}; if(/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(a.net||'')) return a.net;
   const m=String(a.baseIp||'').match(/^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/); return m?m[1]:'192.168.1'; };
-// amps are numbered by side: left stacks from 1, right stacks from 101, centre and everything else from 201 (each can be changed)
+// shows from before amps were typed in numbered them by side; spares still take the next free number from the last of these
 const AMP_FIRST={L:1,R:101,C:201};
 const ampFirst=(side='C')=>{ const f=parseInt(((state.amps||{}).firstBy||{})[side]); return f>=1&&f<=254?f:AMP_FIRST[side]; };
 const ampSide=h=>{ const k=sideKey(h); return k?k.side:'C'; };
@@ -1810,10 +1803,8 @@ const octOf=v=>{ const t=String(v==null?'':v).trim(); if(!t) return null; const 
 const fullIp=n=>ampNet()+'.'+n;
 // Returns: byBox (Map box → {ip, amp, label, auto}), list of amps [{ip, amp, label, models, boxes:[{h,b,pos}], per, auto}]
 function ampAssign(hangsArg){
-  const perHang=!!(state.amps&&state.amps.perHang);
   const byBox=new Map(), amps=new Map();   // ip → amp entry
   const hangs=hangsArg||shown();
-  // boxes you typed an IP for are kept as they are
   for(const h of hangs) h.boxes.forEach((b,i)=>{ if(b.ampIp){
     const ip=octOf(b.ampIp), d=driveOf(b.model); if(ip==null) return;
     if(!amps.has(ip)) amps.set(ip,{ip,amp:d.amp,label:'',models:new Set(),boxes:[],per:d.per,auto:false});
@@ -1829,29 +1820,9 @@ function ampAssign(hangsArg){
     if(typed!=null && !amps.has(typed)){ e.ip=typed; e.auto=false; amps.set(typed,e); }
     else { e.clash = typed!=null; spareList.push(e); }
   }
-  // the rest are filled in order, following the drive capacity:
-  // a hang that fills at least one amp gets its own amps for all its boxes (left and right never share);
-  // hangs smaller than one amp share amps with other small hangs of the same model, without being split
-  const shared={}, typeCount={}, next={L:ampFirst('L'),R:ampFirst('R'),C:ampFirst('C')}; let short=0;
-  const freeIp=(sd='C')=>{ while(amps.has(next[sd])) next[sd]++; return next[sd]<=254 ? next[sd]++ : null; };
-  const newAmp=(d,model,sd)=>{ const ip=freeIp(sd); if(ip==null) short++; const a={ip,amp:d.amp,label:'',models:new Set([model]),boxes:[],per:d.per,auto:true}; amps.set(ip==null?'none'+short:ip,a); return a; };
-  const put=(a,x)=>{ a.boxes.push(x); byBox.set(x.b,{ip:a.ip,amp:a.amp,auto:true}); };
-  for(const h of hangs){
-    const groups=new Map(), sd=ampSide(h);
-    h.boxes.forEach((b,i)=>{ if(b.ampIp) return; const k=norm(b.model); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push({h,b,pos:i+1}); });
-    // a hang with its own amps for any of its models keeps all its boxes on its own amps (e.g. KARA II under K2)
-    const own = perHang || [...groups.values()].some(list=>{ const d=driveOf(list[0].b.model); return d.per && list.length>=d.per; });
-    for(const [k,list] of groups){
-      const d=driveOf(list[0].b.model); if(!d.per) continue;
-      if(own){
-        let a=null; list.forEach(x=>{ if(!a || a.boxes.length>=d.per) a=newAmp(d,x.b.model,sd); put(a,x); });
-      } else {
-        const sk=k+'|'+sd; let a=shared[sk]; if(!a || a.boxes.length+list.length>d.per) a=shared[sk]=newAmp(d,list[0].b.model,sd);
-        list.forEach(x=>put(a,x));
-      }
-    }
-  }
-  spareList.forEach(e=>{ e.ip=freeIp('C'); if(e.ip==null) short++; amps.set(e.ip==null?'nonesp'+e.spareKey:e.ip,e); });
+  const typeCount={}; let short=0, next=ampFirst('C');
+  const freeIp=()=>{ while(amps.has(next)) next++; return next<=254 ? next++ : null; };
+  spareList.forEach(e=>{ e.ip=freeIp(); if(e.ip==null) short++; amps.set(e.ip==null?'nonesp'+e.spareKey:e.ip,e); });
   const list=[...amps.values()].sort((a,b)=>(a.ip==null?999:a.ip)-(b.ip==null?999:b.ip));
   list.forEach(a=>{ if(a.spare){ a.label=a.amp+' spare '+a.spareNo; a.models=[]; a.over=false; a.mixed=false; return; }
     typeCount[a.amp]=(typeCount[a.amp]||0)+1; a.label=a.amp+' '+typeCount[a.amp]; a.models=[...a.models];
@@ -1859,9 +1830,34 @@ function ampAssign(hangsArg){
   list.forEach(a=>a.boxes.forEach(x=>{ const e=byBox.get(x.b); if(e) e.label=a.label; }));
   return {byBox,list,short};
 }
+// Shows saved while HANGTAG still filled in amps: keep those numbers as if typed, so they match what was printed. (The demo show gets its amps this way too.)
+function oldAmpFill(hangs){
+  const perHang=!!(state.amps&&state.amps.perHang), used=new Set(), shared={}, next={L:ampFirst('L'),R:ampFirst('R'),C:ampFirst('C')};
+  hangs.forEach(h=>h.boxes.forEach(b=>{ const n=octOf(b.ampIp); if(n!=null) used.add(n); }));
+  Object.values((state.amps&&state.amps.spareIps)||{}).forEach(v=>{ const n=octOf(v); if(n!=null) used.add(n); });
+  const newAmp=sd=>{ while(used.has(next[sd])) next[sd]++; const ip=next[sd]<=254?next[sd]++:null; if(ip!=null) used.add(ip); return {ip,n:0}; };
+  const put=(a,b)=>{ a.n++; if(a.ip!=null) b.ampIp=String(a.ip); };
+  for(const h of hangs){
+    const groups=new Map(), sd=ampSide(h);
+    h.boxes.forEach(b=>{ if(b.ampIp) return; const k=norm(b.model); if(!groups.has(k)) groups.set(k,[]); groups.get(k).push(b); });
+    const own=perHang || [...groups.values()].some(l=>{ const d=driveOf(l[0].model); return d.per && l.length>=d.per; });
+    for(const [k,l] of groups){
+      const d=driveOf(l[0].model); if(!d.per) continue;
+      if(own){ let a=null; l.forEach(b=>{ if(!a || a.n>=d.per) a=newAmp(sd); put(a,b); }); }
+      else { const sk=k+'|'+sd; let a=shared[sk]; if(!a || a.n+l.length>d.per) a=shared[sk]=newAmp(sd); l.forEach(b=>put(a,b)); }
+    }
+  }
+}
+function fixAmps(){ if(!state.amps||state.amps.manual) return; oldAmpFill(shown()); state.amps.manual=true; save(); }
+// "Update this show": hangs with the same name keep the amp, output and channel of each box that is still the same model
+function keepAmps(from,to){
+  const left=[...from];
+  to.forEach(h=>{ const i=left.findIndex(o=>o.name===h.name); if(i<0) return; const [o]=left.splice(i,1);
+    h.boxes.forEach((b,k)=>{ const x=o.boxes[k]; if(x&&x.model===b.model) ['ampIp','out','ch'].forEach(f=>{ if(x[f]!=null&&b[f]==null) b[f]=x[f]; }); }); });
+}
 // Amplifier counts come from the amp IPs on the Hangs & angles tab: every different IP is one amp
 function ampPlan(){
-  const perHang=!!(state.amps&&state.amps.perHang), A=ampAssign();
+  const A=ampAssign();
   const byHang=[], missing=new Map(); let missingN=0;
   for(const h of shown()){
     const per={}, amps=new Map(); let noIp=0;
@@ -1873,11 +1869,10 @@ function ampPlan(){
   const spares=(state.amps&&state.amps.spares)||{};
   const used={}; A.list.filter(a=>!a.spare && a.ip!=null).forEach(a=>used[a.amp]=(used[a.amp]||0)+1);
   const total={}; for(const a of new Set([...Object.keys(used),...Object.keys(spares).filter(k=>spares[k]>0)])) total[a]=(used[a]||0)+(spares[a]||0);
-  return {total,byHang,missing:[...missing.keys()],missingN,perHang,spares};
+  return {total,byHang,missing:[...missing.keys()],missingN,spares};
 }
 function renderAmps(){
   const plan=ampPlan();
-  ampPerHang.checked=plan.perHang;
   const models=[...new Set(shown().flatMap(h=>h.boxes.map(b=>b.model)))];
   const tot=document.getElementById('ampTotals');
   if(!models.length){ tot.innerHTML='<p class="muted">No boxes yet. Amps are counted from the amp IPs on the Hangs &amp; angles tab.</p>'; ampList.innerHTML=''; return; }
@@ -1885,9 +1880,9 @@ function renderAmps(){
   const amps=[...new Set([...Object.keys(plan.total),...unk])]; amps.forEach(a=>{ if(plan.total[a]==null) plan.total[a]=0; });
   // racks: the same amps-per-rack as the amp stickers, so the count matches the sticker strips
   const perRack=Math.max(1,parseInt((state.stickers||{}).rack)||3), nAmps=ampAssign().list.filter(a=>a.ip!=null).length, nRacks=Math.ceil(nAmps/perRack);
-  tot.innerHTML=!amps.length?'<p class="muted">No boxes have an amp.</p>':`<div class="figs">${amps.map(a=>`<div class="fig"><b>${plan.total[a]}${unk.has(a)?'<span class="kpi-unk" title="Some boxes have no amp IP yet"> + ?</span>':''}</b><span>${esc(a)}${plan.spares[a]?`, ${plural(plan.spares[a],'spare','spares')} included`:''}</span></div>`).join('')}${nAmps?`<div class="fig"><b>${nRacks}</b><span>${nRacks===1?'rack':'racks'} <label class="rack-per">at <input type="number" id="ampRackPer" min="1" max="12" value="${perRack}"> amps each</label>${nAmps%perRack?`, last one holds ${nAmps%perRack}`:''}</span></div>`:''}</div>`;
+  tot.innerHTML=!Object.values(plan.total).some(n=>n)?'<p class="muted">No boxes have an amp yet. Type the last part of each amp’s IP in the Amp IP column on the Hangs &amp; angles tab, and amps are counted here.</p>':`<div class="figs">${amps.map(a=>`<div class="fig"><b>${plan.total[a]}${unk.has(a)?'<span class="kpi-unk" title="Some boxes have no amp IP yet"> + ?</span>':''}</b><span>${esc(a)}${plan.spares[a]?`, ${plural(plan.spares[a],'spare','spares')} included`:''}</span></div>`).join('')}${nAmps?`<div class="fig"><b>${nRacks}</b><span>${nRacks===1?'rack':'racks'} <label class="rack-per">at <input type="number" id="ampRackPer" min="1" max="12" value="${perRack}"> amps each</label>${nAmps%perRack?`, last one holds ${nAmps%perRack}`:''}</span></div>`:''}</div>`;
   const A=ampAssign();
-  ampNet.value=ampNet(); document.querySelectorAll('.ampFirst').forEach(el=>el.value=ampFirst(el.dataset.side));
+  ampNet.value=ampNet();
   spareModel.innerHTML=AMP_MODELS.map(m=>`<option ${m===(A.list.find(a=>!a.spare)||{amp:'LA12X'}).amp?'selected':''}>${m}</option>`).join('');
   // one line per cable leaving the amp: which cable, which output, which boxes, how many links
   const runs=new Map(); cablePlan().rows.forEach(r=>r.amps.forEach(x=>{ if(!runs.has(x.a.ip)) runs.set(x.a.ip,[]); runs.get(x.a.ip).push(Object.assign({h:r.h},x)); }));
@@ -1907,7 +1902,7 @@ function renderAmps(){
       const warn=markHtml(['over','mixed','ports'].map(k=>wOf(k,a)));
       if(a.ip==null) return `<tr data-row="${esc(ampRowKey(a))}"><td>No IP</td><td>${esc(a.amp)}</td><td></td><td colspan="4">${[...new Set(a.boxes.map(x=>x.h.name))].map(esc).join(', ')}, ${a.models.map(esc).join(' + ')}</td><td class="num">${a.boxes.length}</td><td>${warn}</td></tr>`;
       return `<tr data-row="${esc(ampRowKey(a))}"><td>${ipTxt(a.ip)}</td><td>${esc(a.amp)}</td><td>${colour(a.ip,ov||first,first.name,ov)}</td><td>${lines(l,x=>`<span style="${tapeVars(x.h)}"><span class="dot"></span> ${esc(x.h.name)}-${x.cable}</span>`)}</td><td>${lines(l,x=>x.port==='CA-COM'?'CA-COM':'NL4 '+x.port)}</td><td>${lines(l,x=>`${esc([...new Set(x.pos.map(p=>x.h.boxes[p-1].model))].join(' + '))} <span class="muted">${ranges(x.pos)}</span>`)}</td><td class="num">${lines(l,x=>x.links||'–')}</td><td class="num">${a.boxes.length}${a.per?'<span class="muted"> of '+a.per+'</span>':''}</td><td>${warn}</td></tr>`;
-    }).join('')+'</tbody></table>' : '<p class="muted">No boxes have an amp IP yet. Type them in the Amp IP column on the Hangs &amp; angles tab.</p>';
+    }).join('')+'</tbody></table>' : '<p class="muted">No amps yet.</p>';
 }
 // Cable colours by cable number in a stack's loom: resistor colour code (1 brown … 9 white, 10 black, 11 brown again…)
 const CABLE_DEFAULT={1:['Brown','#7B4A2A'],2:['Red','#D32F2F'],3:['Orange','#F57C00'],4:['Yellow','#FBC02D'],5:['Green','#2E7D32'],
@@ -2045,13 +2040,15 @@ function holeList(h){   // [[label, value]]
   return pickPts(h)===2 ? [['Front pickup hole',h.hole||''],['Rear pickup hole',h.holeRear||'']] : [['Pickup hole',h.hole||'']];
 }
 const holeText = h => pickPts(h)===2 ? ((h.hole||h.holeRear) ? `Front ${h.hole||'—'} · Rear ${h.holeRear||'—'}` : '') : (h.hole||'');
-function renderAll(){ fixIgnored(); state.hangs.forEach(h=>{ fixHoles(h); rigFix(h); h.boxes.forEach(b=>{ if(b.ch!=null && !chLab(b.ch)) delete b.ch; }); }); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); renderWarn(); renderStart(); }
+function renderAll(){ fixAmps(); fixIgnored(); state.hangs.forEach(h=>{ fixHoles(h); rigFix(h); h.boxes.forEach(b=>{ if(b.ch!=null && !chLab(b.ch)) delete b.ch; }); }); renderProject(); renderInventory(); renderHangs(); renderReport(); renderDolly(); renderAmps(); renderStickers(); renderCables(); renderWarn(); renderStart(); }
 // Every warning in the app comes from this one list, so "Ignore" next to it anywhere clears it everywhere.
 // An ignored warning is stored with what it said (sig): if that changes, it comes back by itself.
 function warnings(){
   const out=[], hs=shown(), A=ampAssign(), add=(type,id,sig,x={})=>out.push(Object.assign({type,key:type+(id===''?'':':'+id),sig:String(sig)},x));
+  const none=![...A.byBox.values()].some(e=>e.ip!=null), all=hs.flatMap(h=>h.boxes);   // before the first amp goes in, one warning for the whole show; after that one per hang
+  if(none&&all.length) add('noip','',all.length,{n:all.length,models:[...new Set(all.map(b=>b.model))]});
   for(const h of hs){
-    const no=h.boxes.filter(b=>{ const e=A.byBox.get(b); return !e||e.ip==null; }), models=[...new Set(no.map(b=>b.model))];
+    const no=none?[]:h.boxes.filter(b=>{ const e=A.byBox.get(b); return !e||e.ip==null; }), models=[...new Set(no.map(b=>b.model))];
     if(no.length) add('noip',hid(h),no.length+' '+models.join(','),{h,n:no.length,models});
     if(h.mount!=='flown'&&h.mount!=='ground') add('mount',hid(h),1,{h});
     if(h.warnings) add('warn',hid(h),h.warnings,{h});
@@ -2077,13 +2074,13 @@ const ampRowKey = a => a.spare ? 'spare:'+a.spareKey : ampKey(a);
 // what each kind says, in the order they're listed: [what it's about, the warning, where to fix it, what to point at there]
 const hangPage = w => 'hangs:'+hid(w.h), ampRow = w => [...document.querySelectorAll('#ampList [data-row]')].filter(e=>e.dataset.row===ampRowKey(w.a));
 const WARN_KINDS={
-  short:w=>['Not enough addresses',`${plural(w.n,'amp needs','amps need')} a number above 254. Lower a start number or use fewer amps.`,'amps:list'],
+  short:w=>['Not enough addresses',`${plural(w.n,'spare needs','spares need')} a number above 254. Type a free number for ${w.n>1?'them':'it'}.`,'amps:list'],
   over:w=>[ampName(w.a),`Over capacity: ${w.a.per} max`,'amps:list',()=>ampRow(w)],
   mixed:w=>[ampName(w.a),`Mixed models: ${w.a.models.map(esc).join(' + ')}`,'amps:list',()=>ampRow(w)],
   ports:w=>[ampName(w.a),'CA-COM and NL4 mixed','amps:list',()=>ampRow(w)],
   clash:w=>[`Spare ${esc(w.a.amp)}`,`${w.a.ip==null?'Its number':'Number '+w.a.ip} is taken`,'amps:list',()=>ampRow(w)],
   mount:w=>[esc(w.h.name),'Mount not set',hangPage(w),()=>document.querySelectorAll('.hang.solo-on [data-f=mount]')],
-  noip:w=>[esc(w.h.name),`${plural(w.n,'box needs','boxes need')} an amp IP`,hangPage(w),()=>{ const by=ampAssign().byBox, no=w.h.boxes.map(b=>{ const e=by.get(b); return !e||e.ip==null; }); return [...document.querySelectorAll('.hang.solo-on [data-bf=ampIp]')].filter((e,i)=>no[i]); }],
+  noip:w=>!w.h?['No amps yet',`${plural(w.n,'box needs','boxes need')} an amp IP. Type them on each hang.`,'hangs:all']:[esc(w.h.name),`${plural(w.n,'box needs','boxes need')} an amp IP`,hangPage(w),()=>{ const by=ampAssign().byBox, no=w.h.boxes.map(b=>{ const e=by.get(b); return !e||e.ip==null; }); return [...document.querySelectorAll('.hang.solo-on [data-bf=ampIp]')].filter((e,i)=>no[i]); }],
   warn:w=>[esc(w.h.name),`Soundvision mechanical warning: ${esc(w.h.warnings)}`,hangPage(w)],
   hidden:w=>[plural(w.n,'hidden hang','hidden hangs'),`Not counted: ${state.hangs.filter(h=>h.hidden).map(h=>esc(h.name)).join(', ')}`,'hangs:all',()=>document.querySelectorAll('.hidden-hang')],
   name:()=>['No show name','It goes on every label and sheet.','import',()=>[pName]]};
@@ -2460,7 +2457,7 @@ function renderHangs(){
             <td><input list="modelList" data-bf="model" value="${esc(b.model)}" aria-label="Box ${bi+1} model"></td>
             <td><input class="ang" type="number" step="0.25" data-bf="angle" value="${b.angle==null?'':b.angle}" title="${bi===0?'Box 1: angle to bumper (usually 0)':'Splay to box above'}"></td>
             <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" aria-label="Box ${bi+1} Panflex" value="${esc(pfText(h,b.panflex||'',1))}" title="${pfParts(b.panflex)&&pfParts(b.panflex)[0]!==pfParts(b.panflex)[1]?'Soundvision: '+esc(b.panflex)+' · Outer = fin away from centre stage, Inner = fin toward centre':''}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
-            <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip${b.ampIp?'':' auto'}" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="${driveOf(b.model).per?'—':'type IP'}" title="${a&&a.ip!=null?esc(a.amp)+' · '+esc(fullIp(a.ip))+(a.auto?' · automatic: type to change':' · typed by you: clear to go back to automatic'):'No drive capacity is built in for this model: type the amp IP'}">`; })()}</td>
+            <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="—" title="${a&&a.ip!=null?esc(a.amp)+' · '+esc(fullIp(a.ip))+'. Clear it to take this box off the amp':'No amp yet: type the last part of its IP, e.g. 12'}">`; })()}</td>
             <td><select class="boxout" data-bf="out" aria-label="Box ${bi+1} amp output">${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}" ${boxOut(b)===k?'selected':''}>${v}</option>`).join('')}</select></td>
             <td><select class="boxch" data-bf="ch" aria-label="Box ${bi+1} amp channel"><option value="">–</option>${['1','2','3','4'].map(c=>`<option value="${c}" ${String(b.ch||'')===c?'selected':''}>${c}</option>`).join('')}</select></td>
             <td><button class="btn small quiet" data-bact="del" aria-label="Remove box ${bi+1}">×</button></td></tr>`).join('')}
@@ -2801,7 +2798,7 @@ function renderReport(){
     h+='</tbody></table>';
   }
   { const pl=ampPlan(); if(Object.keys(pl.total).length||pl.missing.length){
-    h+='<h3>Amplifiers</h3><table class="short"><thead><tr><th>Amplifier</th><th class="num">Qty</th></tr></thead><tbody>'+Object.entries(pl.total).map(([a,q])=>`<tr><td>${esc(a)}${pl.spares[a]?` <span class="muted small">(incl. ${pl.spares[a]} spare)</span>`:''}</td><td class="num"><b>${q}${pl.missing.some(m=>driveOf(m).amp===a)?' + ?':''}</b></td></tr>`).join('')+'</tbody></table>'+
+    h+='<h3>Amplifiers</h3>'+(Object.keys(pl.total).length?'<table class="short"><thead><tr><th>Amplifier</th><th class="num">Qty</th></tr></thead><tbody>'+Object.entries(pl.total).map(([a,q])=>`<tr><td>${esc(a)}${pl.spares[a]?` <span class="muted small">(incl. ${pl.spares[a]} spare)</span>`:''}</td><td class="num"><b>${q}${pl.missing.some(m=>driveOf(m).amp===a)?' + ?':''}</b></td></tr>`).join('')+'</tbody></table>':'')+
       (l=>l.length?`<p class="small" style="color:var(--red)">Not finished: ${noIpText(l)}.</p>`:'')(warnings().filter(w=>w.type==='noip'&&!isIgnored(w))); } }
   const subsHtml=o.subs!==false?subSpacingHtml():'';
   h+='</div>'+(subsHtml?`<div data-part="subs">${subsHtml}</div>`:'')+'<div data-part="sum">';
@@ -3007,7 +3004,7 @@ rawSearch.oninput=renderRaw;
   if(k==='name') el.onchange=()=>renderWarn();   // once you leave the field, so nothing jumps while you type
 });
 
-btnDemo.onclick=()=>{ freshState(); state.begun=true; state.hangs=demoHangs(); state.project.name='Demo Show'; state.project.source='demo'; save(); renderAll(); showTab('import'); };
+btnDemo.onclick=()=>{ freshState(); state.begun=true; state.hangs=demoHangs(); oldAmpFill(state.hangs); state.project.name='Demo Show'; state.project.source='demo'; save(); renderAll(); showTab('import'); };
 // company logo: shrunk to at most 700 px so it keeps the saved show small
 btnLogo.onclick=()=>logoFile.click();
 logoFile.onchange=()=>{
@@ -3095,10 +3092,10 @@ hangsEl.addEventListener('change',e=>{
 function setBoxField(h,b,f,raw){
   if(!b) return false;
   if(f==='ampIp'){
-    const v=String(raw).trim(), auto=ampAssign().byBox.get(b), n=octOf(v);
-    if(!v) delete b.ampIp;                                            // empty: back to automatic
+    const v=String(raw).trim(), n=octOf(v);
+    if(!v) delete b.ampIp;   // empty: no amp
     else if(n==null){ flash('Type the last part of the amp’s IP, a number from 1 to 254.'); return false; }
-    else if(!(auto && auto.auto && auto.ip===n)) b.ampIp=String(n);   // keep only real changes as typed
+    else b.ampIp=String(n);
     return;
   }
   if(f==='angle'){ if(raw!=='' && !isFinite(parseFloat(raw))) return false; b.angle=raw===''?null:parseFloat(raw); return; }
@@ -3220,7 +3217,7 @@ hangsEl.addEventListener('click',e=>{
   else if(a==='fold') delete h.open;
   else if(a==='hide') h.hidden=true;
   else if(a==='show') delete h.hidden;
-  else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; state.hangs.splice(i+1,0,c); if(soloHang()) sub.hangs=c.id; }
+  else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; c.boxes.forEach(b=>delete b.ampIp); state.hangs.splice(i+1,0,c); if(soloHang()) sub.hangs=c.id; }
   else if(a==='addbox'){ const last=h.boxes[h.boxes.length-1]; h.boxes.push({model:last?last.model:'K2',angle:last?last.angle:0,panflex:last?(last.panflex||''):'',note:''}); }
   else if(a==='addrig'){
     const free=h.boxes.map((b,k)=>k).filter(k=>k>0 && h.boxes[k].rig==null); if(!free.length){ flash('Every gap between boxes already has a bumper.'); return; }
@@ -3256,14 +3253,9 @@ document.getElementById('ampNet').addEventListener('change',e=>{
   if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(v) || v.split('.').some(x=>+x>255)){ flash('Type the first three parts of the IP, e.g. 192.168.1'); e.target.value=ampNet(); return; }
   state.amps.net=v; delete state.amps.baseIp; save(); renderAll();
 });
-document.querySelectorAll('.ampFirst').forEach(el=>el.addEventListener('change',e=>{
-  state.amps=state.amps||{drive:{},perHang:false,spares:{}};
-  const sd=e.target.dataset.side, n=parseInt(e.target.value); if(!(n>=1&&n<=254)){ flash('A start number must be from 1 to 254.'); e.target.value=ampFirst(sd); return; }
-  state.amps.net=ampNet(); state.amps.firstBy=Object.assign({},state.amps.firstBy,{[sd]:n}); delete state.amps.first; delete state.amps.baseIp; save(); renderAll();
-}));
 document.getElementById('btnAmpReset').addEventListener('click',async e=>{
-  if(!await sure('Remove every amp IP you typed in, so all boxes go back to automatic amp IPs?','Reset IPs')) return;
-  state.hangs.forEach(h=>h.boxes.forEach(b=>delete b.ampIp)); save(); renderAll(); flash('All boxes are back on automatic amp IPs.');
+  if(!await sure('Clear the amp IP of every box in this show? You’ll need to type them again.','Clear IPs')) return;
+  state.hangs.forEach(h=>h.boxes.forEach(b=>delete b.ampIp)); save(); renderAll(); flash('No boxes have an amp now.');
 });
 document.getElementById('cableColours').addEventListener('change',e=>{
   const d=e.target.dataset.cd, f=e.target.dataset.cf; if(d==null) return;
@@ -3605,7 +3597,7 @@ btnVc.onclick=async()=>{
 ['stkSize','stkAB'].forEach(id=>document.getElementById(id).addEventListener('change',()=>{
   state.stickers=Object.assign({},state.stickers,{size:stkSize.value, ab:stkAB.checked}); save(); renderStickers(); renderAmps();
 }));
-document.getElementById('ampPerHang').addEventListener('change',e=>{ state.amps=state.amps||{drive:{},perHang:false,spares:{}}; state.amps.perHang=e.target.checked; save(); renderAll(); });
+
 perDollyEl.addEventListener('change',e=>{ const m=e.target.dataset.pm; if(!m) return; state.dolly.perModel[m]=Math.max(1,parseInt(e.target.value)||1); save(); renderAll(); });
 labelSize.onchange=()=>{state.dolly.labelSize=labelSize.value;save();renderDolly();};
 groundOrder.onchange=()=>{state.dolly.groundOrder=groundOrder.value;save();renderAll();};
@@ -3637,7 +3629,7 @@ saveCancel.onclick=()=>saveDlg.close();
 const isProject=o=>!!o && typeof o==='object' && !Array.isArray(o) && (o.app==='HANGTAG' || (Array.isArray(o.hangs) && o.project && typeof o.project==='object'));
 function loadProject(o,name){
   const s=Object.assign({},o); delete s.app; delete s.fileVersion;
-  const keepLogo=state.logo; state=Object.assign(blankState(),s); state.begun=true;
+  const keepLogo=state.logo; state=fromSaved(s); state.begun=true;
   if(!state.logo && keepLogo) state.logo=keepLogo;   // a show saved without a logo keeps your company logo
   if(!state.project.name && name) state.project.name=name.replace(/\.json$/i,'');
   rawText=''; renderRaw(); sub.hangs='all'; save(); renderAll(); showTab('import');
