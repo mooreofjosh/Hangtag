@@ -21,7 +21,8 @@
   :focus-visible{outline:3px solid var(--signal);outline-offset:2px}
 
   /* ---------- Header ---------- */
-  header.app{display:flex;align-items:stretch;gap:28px;padding:0 20px;background:var(--ink);color:#fff;min-height:76px}
+  header.app{display:flex;align-items:stretch;gap:28px;padding:0 20px;background:var(--ink);color:#fff;min-height:76px;position:sticky;top:0;z-index:40}
+  html{scroll-padding-top:92px}
   .wordmark{display:block}
   .brand{display:flex;flex-direction:column;justify-content:center;gap:3px;padding:8px 0;min-width:0}
   header.app .brand{display:grid;grid-template-columns:auto minmax(0,auto) auto;column-gap:13px;row-gap:4px;align-content:center;justify-content:start;flex:0 1 auto}
@@ -31,11 +32,38 @@
   #btnStage{grid-column:3;grid-row:1/3;align-self:center;margin-left:5px;white-space:nowrap}
   #hdShow{grid-column:2;align-self:start;background:none;border:0;padding:0 0 1px;font:800 31px/1.05 var(--display);letter-spacing:.005em;color:#fff;cursor:pointer;text-align:left;min-width:0;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #hdShow:hover{color:var(--signal)}
-  nav.tabs{flex:none;display:flex;gap:4px;align-items:stretch;overflow-x:auto}
-  nav.tabs button{display:flex;align-items:center;gap:8px;background:transparent;color:#B4C0C9;border:0;border-bottom:3px solid transparent;border-top:3px solid transparent;padding:0 12px;font:600 15px var(--body);cursor:pointer;white-space:nowrap}
-  nav.tabs button:hover{color:#fff}
-  nav.tabs button.active{color:#fff;border-bottom-color:var(--signal)}
-  nav.tabs button:focus-visible{outline-offset:-4px}
+  /* ---------- Sidebar: tabs down the left, the pages of the open tab under it ---------- */
+  #app{display:grid;grid-template-columns:232px minmax(0,1fr);align-items:start}
+  .col{min-width:0}
+  nav.tabs{position:sticky;top:76px;height:calc(100vh - 76px);height:calc(100dvh - 76px);overflow-y:auto;overscroll-behavior:contain;background:#fff;border-right:1px solid var(--line);padding:14px 0 24px;display:flex;flex-direction:column;scrollbar-width:thin}
+  nav.tabs > button{flex:none;display:flex;align-items:center;justify-content:space-between;gap:8px;background:none;color:var(--ink);border:0;border-left:5px solid transparent;padding:0 16px 0 17px;min-height:46px;font:600 16px var(--body);text-align:left;cursor:pointer}
+  nav.tabs > button:hover{background:#F2F5F6}
+  nav.tabs > button.active{border-left-color:var(--signal);font-weight:700}
+  nav.tabs > button[aria-current]{background:var(--signal-tint)}
+  nav.tabs button:focus-visible,#subStrip button:focus-visible{outline-offset:-3px}
+  .subs[hidden]{display:none !important}
+  #tabs .subs{flex:0 1 auto;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;display:flex;flex-direction:column;margin:0 0 10px}   /* a long list of hangs scrolls by itself, so the other tabs stay in view */
+  #tabs .subs:has(.sub-last){min-height:140px} #tabs .subs > *{flex:none}
+  .subs button{position:relative;display:flex;align-items:center;gap:9px;background:none;border:0;color:var(--steel);font:500 15px/1.25 var(--body);text-align:left;cursor:pointer;min-width:0}
+  #tabs .subs button{padding:7px 14px 7px 34px;min-height:34px}
+  .subs button:hover{color:var(--ink);background:#F2F5F6}
+  .subs button[aria-current]{color:var(--ink);font-weight:700}
+  #tabs .subs button[aria-current]{background:var(--signal-tint)}
+  .subs i{flex:none;width:10px;height:10px;border-radius:50%;box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+  .subs button > span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .subs em{font-style:normal;font-size:12px;margin-left:auto} .subs .off{opacity:.65}
+  .sub-todo{flex:none;width:8px;height:8px;border-radius:50%;background:var(--signal);box-shadow:0 0 0 1px var(--signal-deep);margin-left:auto}
+  .sub-h{font:600 12.5px var(--body);color:var(--steel);padding:10px 14px 3px 34px}
+  #tabs .sub-last{margin-top:6px}
+  .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+  #subStrip{display:none}
+  @media screen{ .sub-off{display:none !important} .pv [data-part]:not(.on){display:none} }
+  .pv-bar{display:flex;align-items:center;flex-wrap:wrap;gap:8px 10px;margin:0 0 12px} .pv-bar[hidden]{display:none}
+  .pv-bar label{font-weight:600;display:flex;align-items:center;gap:10px} .pv-bar select{height:40px;max-width:260px} .pv-bar .btn{font-size:20px;line-height:1;min-width:40px;height:40px;padding:0}
+  .report > :is([data-part=subs],.r-hang):first-of-type{margin-top:0}
+  /* one hang on its own page */
+  #hangs.solo :is(.hsec-head,.hang:not(.solo-on),.hang-row:not(:has(.solo-on)),.hsec:not(:has(.solo-on)),.hang-fold,.grip){display:none}
+  #hangs.solo .hsec-body{display:grid} #hangs.solo .hang-row.pair{grid-template-columns:minmax(0,1fr)} #hangs.solo .hang{padding-left:34px}
   .spacer{flex:1}
   .head-actions{display:flex;align-items:center;gap:8px;flex:none;white-space:nowrap}
   button.btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.28)}
@@ -43,7 +71,7 @@
 
   /* ---------- Start page ---------- */
   body.at-start{background:#fff}
-  body.at-start > :is(header.app,main,#todo){display:none}
+  body.at-start > :is(header.app,#app){display:none}
   #start:not([hidden]){display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);min-height:100vh;min-height:100dvh}
   .st-main{display:flex;flex-direction:column;justify-content:center;padding:44px clamp(24px,6vw,104px);max-width:820px;width:100%;justify-self:end}
   .st-brand{display:flex;align-items:center;gap:14px;margin-bottom:clamp(28px,6vh,60px)}
@@ -101,7 +129,7 @@
   body.file-over #fileOver{display:grid}
 
   /* ---------- Base ---------- */
-  main{padding:22px 20px 48px;max-width:1280px;margin:0 auto}
+  main{padding:22px 28px 48px;max-width:1240px;box-sizing:content-box}
   section.tab{display:none} section.tab.active{display:block}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:20px 22px;margin-bottom:16px}
   .panel h2{font:700 20px/1.2 var(--body);letter-spacing:-.005em;margin:0 0 14px}
@@ -175,11 +203,11 @@
   .hang-row > .panel{margin-bottom:0}
   .hang-row.pair{gap:4px}   /* narrow window: L above R, kept close together */
   /* wide window: the stack list uses the full width so a left/right pair sits side by side */
-  @media screen and (min-width:1500px){
-    #hangs:not(.reordering){width:min(calc(100vw - 64px),1960px);margin-left:calc(50% - min(50vw - 32px,980px))}
-    .hang-row.pair{grid-template-columns:1fr 1fr;gap:16px}
+  @media screen and (min-width:1700px){
+    main:has(#tab-hangs.active #hangs:not(.reordering,.solo):not(.sub-off)){max-width:1960px;box-sizing:border-box}
+    #hangs:not(.solo) .hang-row.pair{grid-template-columns:1fr 1fr;gap:16px}
     .hang-row.pair .hang{padding-right:16px;padding-left:30px}
-    .hang-row.pair .hang-body{grid-template-columns:minmax(0,1fr) 150px;gap:14px}
+    #hangs:not(.solo) .hang-row.pair .hang-body{grid-template-columns:minmax(0,1fr) 150px;gap:14px}
     .hang-row.pair .hang-open{grid-template-columns:14px minmax(110px,1.6fr) 80px minmax(80px,1fr) 92px 84px 88px 96px;gap:8px}
     .hang-row.pair .boxes td{padding:1px 1px}
     .hang-row.pair .boxes th{padding-left:9px;padding-right:4px}
@@ -192,7 +220,7 @@
   .hang{position:relative;padding-left:34px}
   .hang::before{content:"";position:absolute;left:-1px;top:-1px;bottom:-1px;width:12px;background:var(--tape);border-radius:8px 0 0 8px}
   .hang-head{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:6px}
-  #todo{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;max-width:1240px;margin:16px auto -6px;padding:0 20px;font-size:14.5px;box-sizing:content-box}
+  #todo{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;max-width:1240px;margin:16px 0 -6px;padding:0 28px;font-size:14.5px;box-sizing:content-box}
   #todo[hidden]{display:none}
   .todo-h{font-weight:700}
   #todoItems{display:flex;flex-wrap:wrap;gap:6px 10px}
@@ -204,9 +232,6 @@
   .todo-x:hover{background:#F2F4F6;color:var(--ink)}
   .tab-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--signal);color:var(--ink);font:700 12px/1 var(--body)}
   .todo-flash{outline:3px solid var(--signal);outline-offset:4px;border-radius:8px;transition:outline-color 1s}
-  .seg{display:inline-flex;background:#fff;border:1px solid var(--line);border-radius:8px;padding:4px;margin:0 0 14px;gap:4px}
-  .seg button{border:0;background:none;font:700 15px var(--body);color:var(--steel);padding:8px 18px;border-radius:5px;cursor:pointer}
-  .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
   #tab-dolly.show-stk .lab-dolly,#tab-dolly:not(.show-stk) .lab-stk{display:none}
   .out-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;margin:0 0 16px}
   .out-card{display:flex;flex-direction:column;gap:10px;border:1px solid var(--line);border-radius:8px;padding:18px 20px;background:#fff}
@@ -411,7 +436,7 @@
   .stk-ab > div.unused .stk-out-body{color:#888}
   .stk-foot{font-size:calc(var(--w)*.065);color:#555;padding:1mm 0 0;display:flex;justify-content:space-between;position:absolute;top:100%;left:0;right:0}   /* caption under the strip, outside the 250 mm you cut */
   .stk-strip{position:relative;margin-bottom:11mm;border:0;outline:.4mm solid #000;outline-offset:-.4mm}   /* the outline is drawn inside, so it adds nothing to the 250 mm */
-  body.print-only-stickers #tab-dolly .lab-dolly,body.print-only-stickers #tab-dolly .seg{display:none !important}
+  body.print-only-stickers #tab-dolly .lab-dolly{display:none !important}
   body.print-only-stickers #stickerPanel{border:0;padding:0}
   body.print-only-stickers #stickerPanel h2{display:none}
   .rack-per{white-space:nowrap} .rack-per input{width:56px;padding:3px 6px;font-size:14px;margin:0 2px}
@@ -456,20 +481,27 @@
   #cellBar[hidden]{display:none}
   body:has(#cellBar:not([hidden])) #toast{bottom:84px}
 
-  @media screen and (max-width:1360px){
-    header.app{gap:0;flex-wrap:wrap;padding-top:8px} nav.tabs{order:3;width:calc(100% + 40px);margin:0 -20px;padding:0 8px} nav.tabs button{padding:10px 12px}
-    header.app .brand{flex:1 1 0} header.app .spacer{display:none} header.app{column-gap:24px}
+  @media screen and (max-width:960px){   /* no room for a sidebar: tabs across the top, their pages in a strip below */
+    header.app{position:static;gap:16px} html{scroll-padding-top:12px}
+    #app{display:block}
+    nav.tabs{position:static;height:auto;flex-direction:row;background:var(--ink);border:0;padding:0 8px;overflow-x:auto;overflow-y:hidden;gap:2px;scrollbar-width:none} nav.tabs::-webkit-scrollbar,#subStrip::-webkit-scrollbar{display:none}
+    nav.tabs > button{color:#B4C0C9;border-left:0;border-bottom:3px solid transparent;padding:0 12px;min-height:44px;font-size:15px;white-space:nowrap}
+    nav.tabs > button:hover{background:none;color:#fff} nav.tabs > button.active{color:#fff;border-bottom-color:var(--signal);font-weight:600} nav.tabs > button[aria-current]{background:none}
+    #tabs .subs{display:none}
+    #subStrip:not([hidden]){display:flex;gap:6px;overflow-x:auto;background:#fff;border-bottom:1px solid var(--line);padding:8px 14px;scrollbar-width:none;align-items:center}
+    #subStrip button{flex:none;white-space:nowrap;border:1px solid var(--line);border-radius:6px;padding:0 12px;min-height:38px;max-width:220px} #subStrip button[aria-current]{background:var(--signal);border-color:var(--signal-deep)}
+    #subStrip .sub-h{padding:0 2px 0 8px;white-space:nowrap}
   }
-  @media screen and (max-width:1020px){
+  @media screen and (max-width:1240px){
+    #ampList,#cablesPerHang,#inventory{overflow-x:auto}
     .hang-open{display:flex;flex-wrap:wrap;gap:2px 16px} .hang-open .fname{flex:1 1 40%} .hang-open .fc:empty{display:none}
     .hang-body{grid-template-columns:minmax(0,1fr)} .hang-body > div:first-child{overflow-x:auto} .hang-draw svg{max-height:420px}
   }
   @media screen and (max-width:760px){
     header.app{padding:0 14px}
-    nav.tabs{order:3;width:calc(100% + 28px);margin:0 -14px;padding:0 6px}
-    nav.tabs button{padding:11px 10px}
+    header.app{flex-wrap:wrap;gap:0;padding-top:8px}
     header.app .brand{flex:1 1 100%;grid-template-columns:auto minmax(0,1fr) auto} header.app .brand [data-logo] > svg:first-child{height:44px} #hdShow{font-size:28px}
-    .head-actions{gap:8px;width:100%;padding:2px 0 4px} .head-actions .btn.small{flex:1;padding:8px 6px}
+    header.app .spacer{display:none} .head-actions{gap:8px;width:100%;padding:2px 0 4px} .head-actions .btn.small{flex:1;padding:8px 6px}
     #start:not([hidden]){grid-template-columns:minmax(0,1fr)}
     .st-main{padding:26px 20px 40px;justify-self:stretch;justify-content:flex-start}
     .st-brand{margin-bottom:28px} .st-brand > svg:first-child{height:46px} .st-brand .wordmark{height:21px}
@@ -486,9 +518,6 @@
     .report{padding:20px}
     .report .r-specs{grid-template-columns:1fr 1fr}
     .labels.size-quarter,.labels.size-sixth{grid-template-columns:1fr}
-    /* phone: the tab bar scrolls sideways; fade its right edge so the other tabs are clearly there */
-    nav.tabs{-webkit-mask-image:linear-gradient(90deg,#000 82%,transparent);mask-image:linear-gradient(90deg,#000 82%,transparent);scrollbar-width:none}
-    nav.tabs::-webkit-scrollbar{display:none}
     /* wide tables scroll inside their own box instead of pushing the page sideways */
     .panel table:not(.boxes),.report table{display:block;overflow-x:auto;max-width:100%;-webkit-overflow-scrolling:touch}
     .report{overflow-x:auto} .report svg{max-width:100%;height:auto}
@@ -518,7 +547,7 @@
     .report table td,.report table th{padding-top:4.5px;padding-bottom:4.5px} .report h3{margin-top:18px;break-after:avoid} .report tr{break-inside:avoid}
     body{background:#fff}
     header.app,.no-print,section.tab:not(.active){display:none !important}
-    main{padding:0;max-width:none}
+    main{padding:0;max-width:none} #app{display:block}
     .report{border:0;padding:0}
     .panel{border:0;padding:0}
     /* each sheet is one page, a little shorter than A4's printable area so browser headers/footers
@@ -568,13 +597,6 @@
 </div>
 <header class="app">
   <div class="brand"><span data-logo></span><button type="button" id="hdShow" data-gotab="import"></button><button type="button" class="btn small ghost" id="btnStage" title="See the whole PA on the stage again">Stage view</button></div>
-  <nav class="tabs" id="tabs" aria-label="Steps">
-    <button data-tab="import" class="active">Show &amp; inventory</button>
-    <button data-tab="hangs">Hangs &amp; angles</button>
-    <button data-tab="amps">Amplifiers</button>
-    <button data-tab="dolly">Labels &amp; stickers</button>
-    <button data-tab="report">Printout</button>
-  </nav>
   <div class="spacer"></div>
   <div class="head-actions">
     <button class="btn small ghost" id="btnSaveJson" title="Your show is kept in this browser as you work. Save it to a file to keep a copy or open it on another computer.">Save<span> show</span></button>
@@ -586,6 +608,16 @@
 
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="cellBar" class="no-print" hidden role="status"><span></span><button class="btn small" id="cellClear" type="button">Clear</button></div>
+<div id="app">
+<nav class="tabs no-print" id="tabs" aria-label="Pages">
+  <button data-tab="import" class="active">Show &amp; inventory</button>
+  <button data-tab="hangs">Hangs &amp; angles</button>
+  <button data-tab="amps">Amplifiers</button>
+  <button data-tab="dolly">Labels &amp; stickers</button>
+  <button data-tab="report">Printout</button>
+</nav>
+<div class="col">
+<nav id="subStrip" class="subs no-print" aria-label="Pages in this tab" hidden></nav>
 <div id="todo" class="no-print" hidden><span class="todo-h">Still to do</span><span id="todoItems"></span></div>
 <div id="tapePop" class="no-print" hidden role="dialog" aria-label="Location ID">
   <div style="font-weight:700;margin-bottom:2px" id="tapeTitle">Location ID</div>
@@ -628,28 +660,26 @@
 
 <!-- =============== TAB 2: HANGS =============== -->
 <section class="tab" id="tab-hangs">
-  <div class="toolbar no-print">
+  <div class="toolbar no-print" data-sub="all">
     <button class="btn primary" id="btnAddHang">Add hang</button>
     <button class="btn" id="btnNewSec" title="Add a section to sort hangs into. Sections only change how this tab looks.">New section</button>
     <button class="btn" id="btnFold"></button>
     <span class="small" id="hiddenInfo"></span>
     <input id="hangFind" list="hangNames" placeholder="Find a hang…" aria-label="Find a hang" autocomplete="off" spellcheck="false"><datalist id="hangNames"></datalist>
   </div>
-  <p class="hint no-print" id="hangHint">Box 1 is the top box. Each angle is the splay to the box above. Amp IPs in <i>grey italics</i> are automatic: type a number to set your own. To edit several boxes at once, drag across their cells or Shift+click.</p>
-  <div class="grid-hangs" id="hangs"></div>
-  <div class="panel no-print" id="specsPanel">
-    <details id="specsBox">
-      <summary><b>Box sizes &amp; weights</b> for the drawings and centre of gravity</summary>
-      <p class="small muted">These are approximate built-in values. Check them against the current L-Acoustics spec sheets and correct them here. Models marked ? have no built-in value and use a placeholder. The centre of gravity covers the boxes only, not the fly bar, motors or cable.</p>
+  <p class="hint no-print" id="hangHint" data-sub="all one">Box 1 is the top box. Each angle is the splay to the box above. Amp IPs in <i>grey italics</i> are automatic: type a number to set your own. To edit several boxes at once, drag across their cells or Shift+click.</p>
+  <div class="grid-hangs" id="hangs" data-sub="all one"></div>
+  <div class="panel no-print" id="specsPanel" data-sub="specs">
+      <h2>Box sizes &amp; weights</h2>
+      <p class="small muted">Used for the drawings and the centre of gravity. These are approximate built-in values. Check them against the current L-Acoustics spec sheets and correct them here. Models marked ? have no built-in value and use a placeholder. The centre of gravity covers the boxes only, not the fly bar, motors or cable.</p>
       <div id="specs"></div>
-    </details>
   </div>
 </section>
 
 <!-- =============== TAB 3: REPORT =============== -->
 <section class="tab" id="tab-report">
   <div class="out-cards no-print">
-      <div class="out-card"><b>Prep sheet (PDF)</b><span class="small muted">For the warehouse and the crew chief: inventory, amps and every hang. This is the page below.</span>
+      <div class="out-card" data-sub="prep"><b>Prep sheet (PDF)</b><span class="small muted">For the warehouse and the crew chief: inventory, amps and every hang.</span>
         <div class="row inc-row"><span class="small muted">Include</span>
           <label><input type="checkbox" id="rIncDiagram" checked> Side-view diagrams</label>
           <label><input type="checkbox" id="rIncDolly" checked> Dolly plan</label>
@@ -657,7 +687,7 @@
           <label><input type="checkbox" id="rIncSubs" checked> Sub placement</label>
         </div>
         <div class="row" style="margin-top:auto"><button class="btn primary printBtn" data-print="report">Print / Save as PDF</button></div></div>
-      <div class="out-card"><b>Hang sheet (Excel)</b><span class="small muted">For the riggers: one block per hang, plus the sub placement. Opens in Excel and Google Sheets.</span>
+      <div class="out-card" data-sub="xls"><b>Hang sheet (Excel)</b><span class="small muted">For the riggers: one block per hang, plus the sub placement. Opens in Excel and Google Sheets.</span>
         <div class="row" style="align-items:flex-end">
           <label class="f">Hangs<button class="btn" id="btnSheetPick" type="button" title="Choose which hangs go on the hang sheet"><b id="sheetPickCount"></b> ▾</button></label>
           <label class="f">Size<select id="sheetSize"><option value="compact">Compact: several hangs per page</option><option value="large">Large: one hang per page, to fold</option></select></label>
@@ -672,14 +702,12 @@
     <div class="sheet-picks" id="sheetPicks"></div>
     <div style="display:flex;justify-content:flex-end;margin-top:14px"><button class="btn primary" type="button" id="sheetDone">Done</button></div>
   </dialog>
-  <div class="report" id="report"></div>
+  <div data-sub="prep"><div class="pv-bar no-print" id="reportPv"></div>
+  <div class="pv"><div class="report" id="report"></div></div></div>
 </section>
 
 <!-- =============== TAB 4: DOLLY LABELS =============== -->
 <section class="tab" id="tab-dolly">
-  <div class="seg no-print" role="group" aria-label="Show">
-    <button type="button" data-lab="dolly" aria-pressed="true">Dolly labels</button><button type="button" data-lab="stk" aria-pressed="false">Amp stickers</button>
-  </div>
   <div class="lab-dolly">
   <div class="panel no-print">
     <h2>Boxes per dolly</h2>
@@ -706,11 +734,12 @@
       <button class="btn primary printBtn" data-print="labels">Print labels</button>
     </div>
   </div>
-  <div class="labels size-quarter" id="labels"></div>
+  <div class="pv-bar no-print" id="labelsPv"></div>
+  <div class="pv"><div class="labels size-quarter" id="labels"></div></div>
   </div>
   <div class="lab-stk">
   <div class="panel" id="stickerPanel">
-    <p class="no-print" style="margin:0 0 14px">One strip per rack, <b id="stkRackTxt">3</b> amps each (<button type="button" class="lnk" data-gotab="amps">change on the Amplifiers tab</button>). Stick it on the rack door beside the amps.
+    <p class="no-print" style="margin:0 0 14px">One strip per rack, <b id="stkRackTxt">3</b> amps each (<button type="button" class="lnk" data-gotab="amps:need">change on the Amplifiers tab</button>). Stick it on the rack door beside the amps.
       <label class="opt"><input type="checkbox" id="stkAB" checked> Show outputs (CA-COM, NL4 A and B)</label></p>
     <div class="out-cards no-print">
       <div class="out-card"><b>Print on paper or sticker sheets</b><span class="small muted">Each full strip is 250 mm long. Print at 100% scale, not “fit to page”.</span>
@@ -756,11 +785,11 @@
 </section>
 <!-- =============== TAB 5: AMPLIFIERS =============== -->
 <section class="tab" id="tab-amps">
-  <div class="panel">
+  <div class="panel" data-sub="need">
     <h2>Amplifiers needed</h2>
     <div id="ampTotals"></div>
   </div>
-  <div class="panel">
+  <div class="panel" data-sub="list">
     <h2>Amplifier list</h2>
     <div class="row no-print">
       <label class="f">Network<input id="ampNet" value="192.168.1" style="width:120px" inputmode="decimal" title="The first three parts of every amp’s IP"></label>
@@ -781,12 +810,14 @@
     <div id="ampList"></div>
   </div>
 
-  <div class="panel">
+  <div class="panel" data-sub="need">
     <h2>Amps &amp; cables per hang</h2>
     <div id="cablesPerHang"></div>
   </div>
 </section>
 </main>
+</div>
+</div>
 <dialog id="saveDlg" class="no-print" aria-labelledby="saveTitle"><form method="dialog">
   <h3 id="saveTitle" style="margin:0 0 10px">Save show as</h3>
   <label class="f" style="display:block">File name
@@ -1337,7 +1368,7 @@ const loader={
   on:false, ready:null, enter:null, hangs:null,
   calm:()=>matchMedia('(prefers-reduced-motion:reduce)').matches,
   wait:ms=>document.hidden ? Promise.resolve() : new Promise(res=>setTimeout(res,ms)),
-  hold(v){ [start,todo,...document.querySelectorAll('header.app,main')].forEach(e=>e.inert=v); },
+  hold(v){ [start,todo,subStrip,...document.querySelectorAll('header.app,main,#tabs')].forEach(e=>e.inert=v); },
   page:(n,of)=>{ if(!loader.on) return; ldStep.textContent=`Reading page ${n} of ${of}`; ldBar.style.transform=`scaleX(${n/of})`; },
   open(name){
     if(this.on) return this.ready;
@@ -1480,7 +1511,7 @@ function stash(suffix=''){
   }
 }
 async function putAway(suffix){ return stash(suffix) || sure('This browser has no room to keep the show you have open. Save it to a file first if you might want it back.','Carry on without it'); }
-function freshState(){ const logo=state.logo; state=blankState(); if(logo) state.logo=logo; rawText=''; renderRaw(); }
+function freshState(){ const logo=state.logo; state=blankState(); if(logo) state.logo=logo; rawText=''; renderRaw(); sub.hangs='all'; }
 function openRecent(id){
   const x=recents().find(r=>r.id===id); if(!x) return;
   setRecents(recents().filter(r=>r.id!==id)); loadProject(x.data,x.name);
@@ -1899,10 +1930,10 @@ function renderAll(){ state.hangs.forEach(h=>{ fixHoles(h); rigFix(h); h.boxes.f
 function todoList(){
   const out=[], hs=shown(); if(!hs.length) return out;
   const plan=ampPlan();
-  if(plan.missingN) out.push({key:'noip',tab:'hangs',go:'#hangs',text:`${plural(plan.missingN,'box has','boxes have')} no amp IP (${plan.missing.map(esc).join(', ')})`});
+  if(plan.missingN) out.push({key:'noip',tab:'hangs',hangs:plan.byHang.filter(x=>x.noIp).map(x=>x.h),text:`${plural(plan.missingN,'box has','boxes have')} no amp IP (${plan.missing.map(esc).join(', ')})`});
   const A=ampAssign(), over=A.list.filter(a=>a.over), mixed=A.list.filter(a=>a.mixed);
-  if(over.length) out.push({key:'over',tab:'amps',go:'#ampList',text:`${plural(over.length,'amp is','amps are')} over capacity`});
-  if(mixed.length) out.push({key:'mixed',tab:'amps',go:'#ampList',text:`${plural(mixed.length,'amp drives','amps drive')} mixed box models`});
+  if(over.length) out.push({key:'over',tab:'amps:list',go:'#ampList',text:`${plural(over.length,'amp is','amps are')} over capacity`});
+  if(mixed.length) out.push({key:'mixed',tab:'amps:list',go:'#ampList',text:`${plural(mixed.length,'amp drives','amps drive')} mixed box models`});
   const noMount=hs.filter(h=>h.mount!=='flown'&&h.mount!=='ground');
   if(noMount.length) out.push({key:'mount',tab:'hangs',hangs:noMount,text:`${plural(noMount.length,'hang has','hangs have')} no mount set (flown or ground stack)`});
   const warn=hs.filter(h=>h.warnings);
@@ -1916,8 +1947,8 @@ function renderTodo(){
   const items=todoList(), el=document.getElementById('todo');
   el.hidden=!items.length;
   todoItems.innerHTML=items.map((t,i)=>`<span class="todo-it"><button type="button" class="todo-go" data-todo="${i}">${t.text} <span aria-hidden="true">→</span></button>${t.dismiss?`<button type="button" class="todo-x" data-todox="${i}" title="I’ve checked these: hide this until it changes" aria-label="Hide this">×</button>`:''}</span>`).join('');
-  renderTodo.items=items;
-  const n={}; items.forEach(t=>n[t.tab]=(n[t.tab]||0)+1);
+  renderTodo.items=items; renderSubs();
+  const n={}; items.forEach(t=>{ const k=t.tab.split(':')[0]; n[k]=(n[k]||0)+1; });
   document.querySelectorAll('#tabs button[data-tab]').forEach(b=>{
     let bd=b.querySelector('.tab-badge'); const k=n[b.dataset.tab]||0;
     if(!k){ if(bd) bd.remove(); return; }
@@ -1928,8 +1959,8 @@ function renderTodo(){
 document.addEventListener('click',e=>{
   const x=e.target.closest('[data-todox]'); if(x){ const t=renderTodo.items[+x.dataset.todox]; state.todoSeen=Object.assign({},state.todoSeen,{[t.key]:t.text}); save(); renderTodo(); return; }
   const g=e.target.closest('[data-todo]'); if(!g) return; const t=renderTodo.items[+g.dataset.todo]; if(!t) return;
-  document.querySelector(`#tabs [data-tab=${t.tab}]`).click();
-  if(t.hangs){ t.hangs.forEach(h=>{ h.open=true; const sec=(state.sections||[]).find(x=>x.id===h.sec); if(sec) sec.closed=false; }); revealHang(t.hangs[0]); return; }
+  if(t.hangs) return revealHang(t.hangs);
+  goTo(t.tab);
   const el=document.querySelector(t.go); if(el){ el.scrollIntoView({block:'center',behavior:'smooth'}); if(el.matches('input')) setTimeout(()=>el.focus(),300);
     el.classList.add('todo-flash'); setTimeout(()=>el.classList.remove('todo-flash'),1500); }
 });
@@ -2181,10 +2212,10 @@ function renderSpecs(){
       <td>${(state.specs||{})[m]?`<button class="btn small" data-specreset="${esc(m)}">Reset</button>`:''}</td></tr>`;}).join('')+'</tbody></table>' : '<span class="muted">No boxes yet.</span>';
 }
 function renderHangs(){
-  renderSpecs();
-  const el=document.getElementById('hangs');
-  if(!state.hangs.length){ el.innerHTML='<div class="panel muted">No hangs yet. Add one here, or open a Soundvision report.</div>'; hangHint.hidden=specsPanel.hidden=btnFold.hidden=hangFind.hidden=true; hiddenInfo.innerHTML=''; return; }
-  hangHint.hidden=!state.hangs.some(h=>h.open&&!h.hidden); specsPanel.hidden=btnFold.hidden=hangFind.hidden=false;
+  renderSpecs(); renderSubs();
+  const el=document.getElementById('hangs'), solo=soloHang(); el.classList.toggle('solo',!!solo);
+  if(!state.hangs.length){ el.innerHTML='<div class="panel muted">No hangs yet. Add one here, or open a Soundvision report.</div>'; hangHint.hidden=btnFold.hidden=hangFind.hidden=true; hiddenInfo.innerHTML=''; return; }
+  hangHint.hidden=!state.hangs.some(h=>(h.open||h===solo)&&!h.hidden); btnFold.hidden=hangFind.hidden=false;
   btnFold.textContent=state.hangs.some(h=>h.open)?'Fold all':'Open all';
   const models=[...new Set([...state.hangs.flatMap(h=>h.boxes.map(b=>b.model)),'K1','K2','K3','KARA II','KIVA II','KS28','KS21','A15 Wide','A15 Focus','A10 Wide','A10 Focus','L2','L2D','SYVA','X15','X12','X8'])];
   const nHidden=state.hangs.filter(h=>h.hidden).length;
@@ -2193,7 +2224,7 @@ function renderHangs(){
   ensureSections();
   hangNames.innerHTML=state.hangs.map(h=>`<option value="${esc(h.name)}">`).join('');
   el.innerHTML = `<datalist id="pfList">${PF_OPTIONS.map(o=>`<option value="${o}">`).join('')}</datalist><datalist id="modelList">${models.map(m=>`<option value="${esc(m)}">`).join('')}</datalist><datalist id="rigList">${[...new Set([...state.hangs.flatMap(h=>[topRig(h),...h.boxes.map(b=>rigJoin(b.rig,b.rigBar))]).flatMap(t=>rigParts(t).map(p=>p[0])),...RIG_SUGGEST])].map(m=>`<option value="${esc(m)}">`).join('')}</datalist>` + hangRowsHtml(state.hangs.map((h,hi)=>{
-    if(h.hidden) return `<div class="panel hang hidden-hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
+    if(h.hidden) return `<div class="panel hang hidden-hang${h===solo?' solo-on':''}" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
       <div class="hang-head" style="margin:0">
         <b class="hidden-name">${esc(h.name)}</b>${h.group?`<span class="chip">${esc(h.group)}</span>`:''}
         <span class="chip unk">Hidden</span><span class="small muted">${h.boxes.length}× ${esc([...new Set(h.boxes.map(b=>b.model))].join(' + '))} · not counted</span>
@@ -2202,12 +2233,12 @@ function renderHangs(){
         <button class="btn small danger" data-act="del">Delete</button>
       </div></div>`;
     const warnChip=h.warnings?`<span class="chip warnchip" title="${esc(h.warnings)}">⚠ Soundvision warning</span>`:'';
-    if(!h.open) return `<div class="panel hang folded" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
+    if(!h.open && h!==solo) return `<div class="panel hang folded" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
       <div class="hang-head">
         <button type="button" class="hang-open" data-act="open" aria-expanded="false" title="Open this hang to edit it"><span class="tw" aria-hidden="true">▸</span><span class="fname">${esc(h.name)}</span>${hangCells(h,AA,CP)}</button>
         ${warnChip}
       </div></div>`;
-    return `<div class="panel hang" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
+    return `<div class="panel hang${h===solo?' solo-on':''}" data-h="${hi}" style="${tapeVars(h)}"><button type="button" class="grip" data-grip title="Drag to reorder (or focus it and press ↑/↓)" aria-label="Reorder: drag, or press the up and down arrow keys">⠿</button>
       <div class="hang-head">
         <button type="button" class="hang-fold" data-act="fold" aria-expanded="true" aria-label="Fold ${esc(h.name)}" title="Fold this hang to one line">▾</button>
         <input class="name" data-f="name" value="${esc(h.name)}" aria-label="Hang name">
@@ -2577,7 +2608,7 @@ function renderReport(){
   let h=`<div class="rep-brand">${LOGO_SVG}${WORDMARK}</div><h1>${esc(p.name||'PA Prep Sheet')}</h1>
   <div class="meta">${[p.venue,p.date&&niceDate(p.date),p.by&&('Prepped by '+p.by),p.source&&p.source!=='demo'&&('From '+p.source)].filter(Boolean).map(v=>'<span>'+esc(v)+'</span>').join('')}</div>${p.notes?'<p class="muted" style="margin:0">'+esc(p.notes)+'</p>':''}`;
   if(!shown().length) return document.getElementById('report').innerHTML=h+'<p class="muted">Nothing loaded.</p>';
-  h+='<h3>Inventory</h3><table class="short"><thead><tr><th>Model</th><th class="num">Qty</th><th class="num">Dollies</th></tr></thead><tbody>';
+  h+='<div data-part="sum"><h3>Inventory</h3><table class="short"><thead><tr><th>Model</th><th class="num">Qty</th><th class="num">Dollies</th></tr></thead><tbody>';
   for(const [m,q] of Object.entries(boxes)) h+=`<tr><td>${esc(m)}</td><td class="num"><b>${q}</b></td><td class="num">${shown().reduce((a,x)=>a+dolliesFor(x).filter(d=>d.model===m).length,0)}</td></tr>`;
   for(const [m,q] of Object.entries(rig)) h+=`<tr><td>${esc(m)} <span class="muted small">(rigging)</span></td><td class="num"><b>${q}</b></td><td></td></tr>`;
   h+='</tbody></table>';
@@ -2591,20 +2622,21 @@ function renderReport(){
     h+='<h3>Amplifiers</h3><table class="short"><thead><tr><th>Amplifier</th><th class="num">Qty</th></tr></thead><tbody>'+Object.entries(pl.total).map(([a,q])=>`<tr><td>${esc(a)}${pl.spares[a]?` <span class="muted small">(incl. ${pl.spares[a]} spare)</span>`:''}</td><td class="num"><b>${q}${pl.missing.some(m=>driveOf(m).amp===a)?' + ?':''}</b></td></tr>`).join('')+'</tbody></table>'+
       (pl.missingN?`<p class="small" style="color:var(--red)">Not finished: ${plural(pl.missingN,'box has','boxes have')} no amp IP yet (${pl.missing.map(esc).join(', ')}).</p>`:'')+
       ''; } }
-  if(o.subs!==false) h+=subSpacingHtml();
+  const subsHtml=o.subs!==false?subSpacingHtml():'';
+  h+='</div>'+(subsHtml?`<div data-part="subs">${subsHtml}</div>`:'')+'<div data-part="sum">';
   h+='<h3>Hang summary</h3><table><thead><tr><th>Hang</th><th>Mount</th><th>Boxes</th><th>Fly bar</th><th>Direction</th><th>Hole</th><th>Panflex</th><th class="num">Site</th><th class="num">Trim</th><th class="num">Loom</th><th class="num">Links</th></tr></thead><tbody>';
   const CPr=cablePlan();
   for(const x of shown()){
     const mix=Object.entries(x.boxes.reduce((a,b)=>(a[b.model]=(a[b.model]||0)+1,a),{})).map(([m,q])=>q+'× '+m).join(', ');
     h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(topRig(x))||'—'}${midRigs(x).map(r=>`<br><span class="small">${esc(r.txt)} above box ${r.i+1}</span>`).join('')}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(holeText(x))||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes,x))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td>${(()=>{ const r=CPr.rows.find(r=>r.h===x); return r?`<td class="num">${r.loom}</td><td class="num" title="${esc(Object.entries(r.links).map(([m,n])=>n+'× '+m).join(', '))}">${r.linkTotal}</td>`:'<td></td><td></td>'; })()}</tr>`;
   }
-  h+='</tbody></table>';
+  h+='</tbody></table></div>';
   for(const x of shown()){
     const ds=dolliesFor(x);
     const dollyOf={}; ds.forEach((d,i)=>d.boxes.forEach(b=>dollyOf[b.pos]=i+1));
     let cum=num(x.site)||0;   // site of each box = array site minus the splay above it
     const hasPF=x.boxes.some(b=>b.panflex), hasNote=x.boxes.some(b=>b.note), AAr=ampAssign();
-    h+=`<div class="r-hang" style="${tapeVars(x)}"><h2>${esc(x.name)} ${mountChip(x.mount)}<span class="chip"><span class="dot"></span>Location ID: ${tapeOf(x).n}</span></h2>
+    h+=`<div class="r-hang" data-part="${hid(x)}" style="${tapeVars(x)}"><h2>${esc(x.name)} ${mountChip(x.mount)}<span class="chip"><span class="dot"></span>Location ID: ${tapeOf(x).n}</span></h2>
       <div class="r-specs">
         <div><b>${x.mount==='ground'?'Base':'Fly bar'}</b>${esc(topRig(x))||'—'}</div>${midRigs(x).map(r=>`<div><b>Bumper above box ${r.i+1}</b>${esc(r.txt)}</div>`).join('')}<div><b>Direction</b>${esc(x.orientation)||'—'}</div>
         ${holeList(x).map(([l,v])=>`<div><b>${l}</b>${esc(v)||'—'}</div>`).join('')}<div><b>Site angle / Trim</b>${fmtA(x.site)} / ${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</div>
@@ -2619,6 +2651,7 @@ function renderReport(){
       ${o.diagram?`<div>${hangSVG(x,180)}</div>`:''}</div></div>`;
   }
   document.getElementById('report').innerHTML=h;
+  renderPv('report',[['sum','Summary'],...(subsHtml?[['subs','Sub placement']]:[]),...shown().map(x=>[hid(x),x.name])],'Whole sheet');
 }
 
 function renderDolly(){
@@ -2646,7 +2679,7 @@ function renderDolly(){
         return `<tr class="${link?'link':''} ${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}${b.pos>1&&rigJoin(b.rig,b.rigBar)?'<b>'+esc(rigJoin(b.rig,b.rigBar))+'</b> above · ':''}${link?'↑ box '+(b.pos-1)+', dolly above':b.pos===1?(h.mount==='ground'?(h.bumper?'to base':'top box'):'to fly bar'):'to box '+(b.pos-1)}</td>${dPF?`<td class="pf">${b.panflex?(b.panflex.includes('|')?'PF<br>'+b.panflex.split('|').map(x=>esc(pfText(h,x.trim(),1))).join('<br>'):'PF '+esc(pfText(h,b.panflex,1))):'—'}</td>`:''}<td class="ang">${fmtA(b.angle)}</td></tr>`;
       }).join('');
       const mountTxt=(h.mount==='flown'?'Flown':h.mount==='ground'?'Ground stack':'Not set')+(h.hf?', '+esc(h.hf):'');
-      labs.push(`<div class="label size-${d.labelSize}" style="${tapeVars(h)}">
+      labs.push(`<div class="label size-${d.labelSize}" data-part="${hid(h)}" style="${tapeVars(h)}">
         <div class="l-band"><div><div class="l-hang">${esc(h.name)}</div>${h.group?`<div class="l-group">${esc(h.group)}</div>`:''}</div><div class="l-dolly">Dolly ${i+1} of ${ds.length}</div></div>
         <div class="l-body">
         <div class="l-facts">
@@ -2668,6 +2701,7 @@ function renderDolly(){
   const per={full:1,half:2,quarter:4,sixth:6}[d.labelSize]||4;
   for(let k=0;k<labs.length;k+=per) out+=`<div class="lpage">${labs.slice(k,k+per).join('')}</div>`;
   L.innerHTML=out || '<div class="panel muted">No dollies yet.</div>';
+  renderPv('labels',shown().filter(h=>h.boxes.length&&(!d.filter||h.id===d.filter)).map(h=>[hid(h),h.name]),'All labels');
 }
 const perDollyEl=document.getElementById('perDolly');
 
@@ -2682,16 +2716,65 @@ function renderRaw(){
 // =====================================================================
 //  EVENTS
 // =====================================================================
-function setLabView(v){ state.labView=v; document.getElementById('tab-dolly').classList.toggle('show-stk',v==='stk');
-  document.querySelectorAll('#tab-dolly .seg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.lab===v))); }
-document.querySelector('#tab-dolly .seg').addEventListener('click',e=>{ const b=e.target.closest('[data-lab]'); if(!b) return; setLabView(b.dataset.lab); save(); });
-setLabView(state.labView==='stk'?'stk':'dolly');
-function showTab(t){
-  document.querySelectorAll('#tabs button').forEach(b=>{ const on=b.dataset.tab===t; b.classList.toggle('active',on); if(on){ b.setAttribute('aria-current','page'); b.scrollIntoView({block:'nearest',inline:'nearest'}); } else b.removeAttribute('aria-current'); });
-  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
-  window.scrollTo(0,0);
+// Tabs are down the left side; a tab with more than one page lists its pages (sub) under it.
+// On narrow screens the tabs run across the top and the pages sit in a strip below them.
+let tab='import';
+const sub={hangs:'all',amps:'need',report:'prep'}, pv={report:'sum',labels:''};
+const SUBS={amps:[['need','Amps needed'],['list','Amplifier list']],dolly:[['dolly','Dolly labels'],['stk','Amp stickers']],report:[['prep','Prep sheet'],['xls','Hang spreadsheet']]};
+function soloHang(){ return state.hangs.find(h=>h.id&&h.id===sub.hangs)||null; }
+function subNow(t){ return t==='dolly' ? (state.labView==='stk'?'stk':'dolly') : t==='hangs' ? (sub.hangs==='specs'||soloHang()?sub.hangs:'all') : sub[t]; }
+function renderSubs(){
+  const cur=subNow(tab), item=(k,html,cls='')=>`<button type="button" data-subgo="${tab}:${esc(k)}" class="${cls}"${k===cur?' aria-current="page"':''}>${html}</button>`;
+  let h='';
+  if(tab==='hangs' && state.hangs.length){
+    ensureSections();
+    const todo=new Set((renderTodo.items||[]).flatMap(t=>t.hangs||[]));
+    h=item('all','All hangs')+state.sections.map(x=>{ const l=secIdx(x.id).map(i=>state.hangs[i]); return (state.sections.length>1&&l.length?`<span class="sub-h">${esc(x.name)}</span>`:'')+
+      l.map(g=>item(hid(g),`<i style="background:${tapeOf(g).c}"></i><span>${esc(g.name)}</span>${g.hidden?'<em>hidden</em>':todo.has(g)?'<b class="sub-todo" title="Something to do here"><span class="sr">Something to do here</span></b>':''}`,g.hidden?'off':'')).join(''); }).join('')+item('specs','Box sizes &amp; weights','sub-last');
+  } else if(SUBS[tab]) h=SUBS[tab].map(([k,n])=>item(k,n)).join('');
+  let box=document.querySelector('#tabs .subs'); if(!box){ box=document.createElement('div'); box.className='subs'; }
+  const btn=document.querySelector(`#tabs [data-tab=${tab}]`); if(box.previousElementSibling!==btn) btn.after(box);
+  if(renderSubs.h!==h){ renderSubs.h=h; const y=box.scrollTop, x=subStrip.scrollLeft; box.innerHTML=subStrip.innerHTML=h; box.scrollTop=y; subStrip.scrollLeft=x; }
+  box.hidden=subStrip.hidden=!h;
+  const cls=tab==='hangs'&&soloHang()?'one':cur;
+  document.querySelectorAll('#tab-'+tab+' [data-sub]').forEach(e=>e.classList.toggle('sub-off',!e.dataset.sub.split(' ').includes(cls)));
+  document.getElementById('tab-dolly').classList.toggle('show-stk',subNow('dolly')==='stk');
 }
-document.getElementById('tabs').addEventListener('click',e=>{ const b=e.target.closest('button[data-tab]'); if(b){ showTab(b.dataset.tab); renderAll(); } });
+function setLabView(v){ state.labView=v; renderSubs(); }
+function showTab(t){
+  tab=t;
+  document.querySelectorAll('#tabs [data-tab]').forEach(b=>{ const on=b.dataset.tab===t; b.classList.toggle('active',on); if(on){ if(SUBS[t]||t==='hangs') b.removeAttribute('aria-current'); else b.setAttribute('aria-current','page'); b.scrollIntoView({block:'nearest',inline:'nearest'}); } else b.removeAttribute('aria-current'); });
+  document.querySelectorAll('section.tab').forEach(s=>s.classList.toggle('active',s.id==='tab-'+t));
+  renderSubs(); window.scrollTo(0,0);
+}
+// "amps" opens a tab, "amps:list" one of its pages, "hangs:<id>" one hang
+function goTo(where){
+  const [t,k]=where.split(':');
+  if(k){ if(t==='dolly'){ state.labView=k; save(); } else sub[t]=k; }
+  if(t==='hangs'){ clearSel(); }
+  showTab(t); renderAll();
+  document.querySelectorAll('.subs [aria-current]').forEach(b=>b.scrollIntoView({block:'nearest',inline:'nearest'}));
+  if(t==='hangs') window.scrollTo(0,0);
+}
+document.getElementById('app').addEventListener('click',e=>{
+  const g=e.target.closest('[data-subgo]'); if(g){ goTo(g.dataset.subgo); const n=document.querySelector(`#${g.closest('#subStrip')?'subStrip':'tabs'} [data-subgo="${g.dataset.subgo}"]`); if(n) n.focus({preventScroll:true}); return; }
+  const b=e.target.closest('#tabs [data-tab]'); if(b) goTo(b.dataset.tab==='hangs'&&(tab==='hangs'||sub.hangs==='specs') ? 'hangs:all' : b.dataset.tab);
+});
+// long previews show one part at a time on screen; printing always takes everything
+function renderPv(kind,parts,allName){
+  const bar=document.getElementById(kind+'Pv'), box=document.getElementById(kind);
+  bar.hidden=parts.length<2;
+  if(parts.length && pv[kind]!=='*' && !parts.some(p=>p[0]===pv[kind])) pv[kind]=parts[0][0];
+  const i=parts.findIndex(p=>p[0]===pv[kind]);
+  bar.innerHTML=`<label>Preview <select data-pv="${kind}">${parts.map(([k,n])=>`<option value="${esc(k)}" ${k===pv[kind]?'selected':''}>${esc(n)}</option>`).join('')}<option value="*" ${pv[kind]==='*'?'selected':''}>${allName}</option></select></label>
+    <button type="button" class="btn small" data-pvgo="${kind}" data-to="${i>0?esc(parts[i-1][0]):''}" ${i>0?'':'disabled'} aria-label="Previous part">‹</button><button type="button" class="btn small" data-pvgo="${kind}" data-to="${i>=0&&i<parts.length-1?esc(parts[i+1][0]):''}" ${i>=0&&i<parts.length-1?'':'disabled'} aria-label="Next part">›</button>
+    <span class="small muted">${i>=0?`${i+1} of ${parts.length}. Printing includes all of them.`:''}</span>`;
+  box.querySelectorAll('[data-part]').forEach(e=>e.classList.toggle('on',pv[kind]==='*'||e.dataset.part===pv[kind]));
+}
+const redrawPv=k=>k==='report'?renderReport():renderDolly();
+document.addEventListener('change',e=>{ const k=e.target.dataset.pv; if(!k) return; pv[k]=e.target.value; redrawPv(k); document.querySelector(`[data-pv=${k}]`).focus(); });
+document.addEventListener('click',e=>{ const b=e.target.closest('[data-pvgo]'); if(!b) return; const next=b.nextElementSibling&&b.nextElementSibling.matches('[data-pvgo]')?0:1;
+  pv[b.dataset.pvgo]=b.dataset.to; redrawPv(b.dataset.pvgo); const q=document.querySelectorAll(`[data-pvgo=${b.dataset.pvgo}]`); (q[next].disabled?q[1-next]:q[next]).focus(); });
 document.querySelectorAll('[data-logo]').forEach(el=>el.innerHTML=LOGO_SVG+WORDMARK);
 const chooseFile=()=>svFile.click();
 btnOpen.onclick=drop.onclick=chooseFile;
@@ -2732,7 +2815,7 @@ logoOp.oninput=()=>{ if(!state.logo) return; state.logo.opacity=+logoOp.value; l
 btnLogoDel.onclick=async()=>{ if(!await sure('Remove the company logo from the amp stickers?','Remove logo')) return; delete state.logo; save(); renderAll(); };
 btnClear.onclick=async()=>{ if(!await putAway()) return; freshState(); say(); save(); renderAll(); showTab('import'); };
 document.addEventListener('click',e=>{ if(e.target.id==='btnShowAll'){ state.hangs.forEach(h=>delete h.hidden); save(); renderAll(); } });
-btnNewHang.onclick=btnAddHang.onclick=()=>{ state.begun=true; const h=newHang('Hang '+(state.hangs.length+1)); h.open=true; h.boxes.push({model:'K2',angle:0,panflex:'',note:''}); state.hangs.push(h); save(); renderAll(); document.querySelector('#tabs [data-tab=hangs]').click(); };
+btnNewHang.onclick=btnAddHang.onclick=()=>{ state.begun=true; const h=newHang('Hang '+(state.hangs.length+1)); h.boxes.push({model:'K2',angle:0,panflex:'',note:''}); state.hangs.push(h); save(); renderAll(); goTo('hangs:'+h.id); };
 
 // Hang editor (delegated)
 const hangsEl=document.getElementById('hangs');
@@ -2760,21 +2843,15 @@ hangsEl.addEventListener('keydown',e=>{ if(e.key==='Enter' && e.target.classList
 btnNewSec.onclick=()=>{ ensureSections(); const x={id:uid(),name:'New section'}; state.sections.push(x); save(); renderHangs();
   const n=document.querySelector(`.hsec-head[data-sec="${x.id}"] .hsec-name`); if(n){ n.scrollIntoView({block:'center'}); n.select(); } };
 btnFold.onclick=()=>{ const open=!state.hangs.some(h=>h.open); (state.sections||[]).forEach(x=>x.closed=false); state.hangs.forEach(h=>{ if(open) h.open=true; else delete h.open; }); save(); renderHangs(); };
-// open one hang (and its section), scroll to it and flash it
-function revealHang(h){
-  if(!h) return; h.open=true; const sec=(state.sections||[]).find(x=>x.id===h.sec); if(sec) sec.closed=false;
-  save(); renderHangs();
-  const c=document.querySelector(`#hangs [data-h="${state.hangs.indexOf(h)}"]`);
-  if(c){ c.scrollIntoView({block:'start',behavior:'smooth'}); c.classList.add('just-moved'); setTimeout(()=>c.classList.remove('just-moved'),1200); }
-}
+// open one hang on its own page. With a list, the one after the hang you're on, so pressing again walks through them
+function revealHang(list){ const l=[].concat(list), h=l[(l.indexOf(soloHang())+1)%l.length]; if(h) goTo('hangs:'+hid(h)); }
 hangFind.addEventListener('change',()=>{ const q=hangFind.value.trim().toLowerCase(); if(!q) return;
   const h=state.hangs.find(x=>x.name.toLowerCase()===q)||state.hangs.find(x=>x.name.toLowerCase().includes(q));
   if(h){ revealHang(h); hangFind.value=''; } else flash('No hang called “'+hangFind.value.trim()+'”.'); });
 hangFind.addEventListener('keydown',e=>{ if(e.key==='Enter') hangFind.dispatchEvent(new Event('change')); });
-document.addEventListener('click',e=>{ const g=e.target.closest('[data-gotab]'); if(!g) return; e.preventDefault(); const t=document.querySelector(`#tabs [data-tab="${g.dataset.gotab}"]`); if(t){ t.click(); window.scrollTo(0,0); } });
+document.addEventListener('click',e=>{ const g=e.target.closest('[data-gotab]'); if(!g) return; e.preventDefault(); goTo(g.dataset.gotab); });
 document.addEventListener('click',e=>{ if(!e.target.closest('[data-showwarn]')) return;
-  const ws=state.hangs.filter(h=>h.warnings); ws.forEach(h=>{ h.open=true; const sec=(state.sections||[]).find(x=>x.id===h.sec); if(sec) sec.closed=false; });
-  document.querySelector('#tabs [data-tab=hangs]').click(); revealHang(ws[0]); });
+  revealHang(state.hangs.filter(h=>h.warnings)); });
 hangsEl.addEventListener('change',e=>{
   const card=e.target.closest('[data-h]'); if(!card) return;
   const h=state.hangs[+card.dataset.h];
@@ -2930,7 +3007,7 @@ hangsEl.addEventListener('click',e=>{
   else if(a==='fold') delete h.open;
   else if(a==='hide') h.hidden=true;
   else if(a==='show') delete h.hidden;
-  else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; state.hangs.splice(i+1,0,c); }
+  else if(a==='dup'){ const c=JSON.parse(JSON.stringify(h)); c.id=uid(); c.name=h.name+' (copy)'; state.hangs.splice(i+1,0,c); if(soloHang()) sub.hangs=c.id; }
   else if(a==='addbox'){ const last=h.boxes[h.boxes.length-1]; h.boxes.push({model:last?last.model:'K2',angle:last?last.angle:0,panflex:last?(last.panflex||''):'',note:''}); }
   else if(a==='addrig'){
     const free=h.boxes.map((b,k)=>k).filter(k=>k>0 && h.boxes[k].rig==null); if(!free.length){ flash('Every gap between boxes already has a bumper.'); return; }
@@ -3350,7 +3427,7 @@ function loadProject(o,name){
   const keepLogo=state.logo; state=Object.assign(blankState(),s); state.begun=true;
   if(!state.logo && keepLogo) state.logo=keepLogo;   // a show saved without a logo keeps your company logo
   if(!state.project.name && name) state.project.name=name.replace(/\.json$/i,'');
-  rawText=''; renderRaw(); setLabView(state.labView==='stk'?'stk':'dolly'); save(); renderAll(); showTab('import');
+  rawText=''; renderRaw(); sub.hangs='all'; save(); renderAll(); showTab('import');
   flash('Opened '+(state.project.name||'the show')+'.');
 }
 
