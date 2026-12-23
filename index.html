@@ -102,6 +102,7 @@
   .rk-boxes{display:grid;grid-template-columns:repeat(auto-fill,minmax(50px,1fr));gap:7px}
   .rk-boxes button{height:50px;border:0;border-radius:10px;padding:0;background:var(--tape);color:var(--tape-ink);box-shadow:inset 0 0 0 1px rgba(22,35,46,.18);font:700 17px/1.1 var(--body);cursor:grab;display:flex;flex-direction:column;align-items:center;justify-content:center} .rk-boxes span{font-size:14px;font-weight:600}
   .rk-boxes .done{background:#E3E8EB;color:#465561} .rk-boxes .done b{font-weight:600} .rk-boxes .done span{color:var(--ink);font-weight:700}
+  .rk-boxes .lit{background:var(--signal);box-shadow:inset 0 0 0 2px var(--ink)} .rk-boxes .lit b{color:var(--ink);font-weight:700}
   .rk-boxes [aria-pressed=true]{box-shadow:0 0 0 2px #fff,0 0 0 5px var(--ink)}
   .rk-amps{background:#16232E;color:#fff;padding:0 14px 14px;scrollbar-color:#5D7488 transparent}
   .rk-rack{display:flex;flex-direction:column;gap:7px;margin-bottom:12px} .rk-rack h3{position:sticky;top:0;z-index:1;margin:0;padding:14px 2px 7px;background:#16232E;color:#fff;font:600 16px/1.2 var(--body)}
@@ -1943,7 +1944,7 @@ function renderAmps(){
 // ---------- Load the rack: pick up boxes on the left, put them on an amp on the right ----------
 // 99 amps a side (left 1–99, right 101–199); 201–254 is for anything in the centre, and spares.
 const RACK_SIDES={L:{n:'Left',from:1,to:99},R:{n:'Right',from:101,to:199},C:{n:'Other',from:201,to:254}};
-const rk={side:'L',grab:0,held:new Set(),last:null,spare:null,spareModel:null};   // grab 0 = as many as fill one amp; held = "hangId|box index"
+const rk={side:'L',grab:0,held:new Set(),last:null,spare:null,spareModel:null,over:null};   // grab 0 = as many as fill one amp; held = "hangId|box index"
 const rkNone=()=>{ rk.held.clear(); rk.last=rk.spare=null; };
 const rkBox=k=>{ const [id,i]=k.split('|'), h=shown().find(x=>x.id===id); return h&&h.boxes[+i]?{h,b:h.boxes[+i],i:+i,k}:null; };
 const rkHeld=()=>[...rk.held].map(rkBox).filter(Boolean);
@@ -2035,7 +2036,7 @@ function renderRack(){
     <div class="rk-hold${held.length||rk.spare?' on':''}"><span aria-live="polite">${rk.spare?`Holding <b>a spare</b>. Click an empty amp, or drag onto it.`:held.length?`Holding <b>${esc(rkNames(held))}</b>. Click an amp, or drag onto it.`:left?`${plural(left,'box has','boxes have')} no amp yet. Click a box to pick it up with the ones below it.`:'Every box is on an amp.'}</span>${on?'<button type="button" class="btn small" data-rk="off">Take off amp</button>':''}${rk.spare?`<select data-rk="spmodel" aria-label="Model of the spare amp">${AMP_MODELS.map(m=>`<option${m===rk.spare.model?' selected':''}>${m}</option>`).join('')}</select>`:''}${held.length||rk.spare?'<button type="button" class="btn small" data-rk="drop">Put back</button>':''}</div>`;
   const all=rkAllPairs(), sideOf=new Map(hs.map(h=>[h,rkSideOf(h,all)])), mine=hs.filter(h=>sideOf.get(h)===rk.side||(rk.side!=='C'&&sideOf.get(h)==='C')), pairOf=new Map(todo.map(p=>[p.l,p]));
   rackHangs.innerHTML=mine.length?mine.map(h=>`<div class="rk-hang" style="${tapeVars(h)}"><div class="rk-hh"><b>${esc(h.name)}</b><span>${esc([...new Set(h.boxes.map(b=>b.model))].join(' + '))}</span>${pairOf.has(h)?`<button type="button" class="btn small" data-rk="pair:${hid(h)}">Copy to ${esc(pairOf.get(h).r.name)}</button>`:''}</div>
-    <div class="rk-boxes">${h.boxes.map((b,i)=>{ const k=hid(h)+'|'+i, ip=octOf(b.ampIp); return `<button type="button" draggable="true" data-rk="box:${k}" class="${ip==null?'':'done'}" aria-pressed="${rk.held.has(k)}" aria-label="${esc(h.name)} box ${i+1}, ${esc(b.model)}, ${ip==null?'no amp':'amp '+ip}"><b>${i+1}</b>${ip==null?'':`<span>.${ip}</span>`}</button>`; }).join('')}</div></div>`).join('')
+    <div class="rk-boxes">${h.boxes.map((b,i)=>{ const k=hid(h)+'|'+i, ip=octOf(b.ampIp); return `<button type="button" draggable="true" data-rk="box:${k}" class="${ip==null?'':'done'}"${ip==null?'':` data-on="${ip}"`} aria-pressed="${rk.held.has(k)}" aria-label="${esc(h.name)} box ${i+1}, ${esc(b.model)}, ${ip==null?'no amp':'amp '+ip}"><b>${i+1}</b>${ip==null?'':`<span>.${ip}</span>`}</button>`; }).join('')}</div></div>`).join('')
     :`<p class="muted">${rk.side==='C'?'No other hangs in this show.':`No hangs on the ${S.n.toLowerCase()} in this show.`}</p>`;
   const per=Math.max(1,parseInt((state.stickers||{}).rack)||3), ips=[]; for(let i=S.from;i<=S.to;i++) ips.push(i);
   if(rk.side==='L'&&at.has(100)) ips.push(100); if(rk.side==='C'&&at.has(200)) ips.unshift(200);
@@ -2043,8 +2044,21 @@ function renderRack(){
     const a=at.get(ip), n=a&&!a.spare?a.boxes.length:0, max=n&&a.models.length===1?a.per:null, what=n?rkNames(a.boxes.map(x=>({h:x.h,i:x.pos-1}))):a?'Spare':'', sp=!!a&&a.spare;
     return `<div class="rk-slot${n?' full':''}${sp?' full spare':''}${n&&a.over?' over':''}"><button type="button" class="rk-amp" data-rk="amp:${ip}" data-ip="${ip}" aria-label="Amp ${ip}, ${esc(what||'empty')}"><b class="rk-no">.${ip}</b><span class="rk-what"><span>${esc(what)||'<i>Empty</i>'}</span>${max?`<span class="rk-load" aria-hidden="true">${Array.from({length:Math.max(max,n)},(_,k)=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`:''}</span>${n?`<span class="rk-n">${esc(a.amp)}<br>${a.over?'Too many: ':''}${max?`${n} of ${max}`:plural(n,'box','boxes')}</span>`:sp?`<span class="rk-n">${esc(a.amp)}</span>`:''}</button>${n||sp?`<button type="button" class="rk-x" data-rk="clear:${ip}" aria-label="Take everything off amp ${ip}" title="Take everything off this amp">×</button>`:''}</div>`; }).join('')+'</div>';
   rackAmps.innerHTML=h; rackAmps.classList.toggle('ready',!!(held.length||rk.spare));
+  rkLight(rk.over);
   if(fk){ const e=[...rackPanel.querySelectorAll('[data-rk]')].find(e=>e.dataset.rk===fk); if(e) e.focus({preventScroll:true}); }
 }
+// pointing at an amp (or reaching it with the keyboard) lights up the boxes on it
+function rkLight(ip,show){
+  rk.over=ip; const on=[]; rackHangs.querySelectorAll('[data-on]').forEach(b=>{ const y=ip!=null&&b.dataset.on===String(ip); b.classList.toggle('lit',y); if(y) on.push(b); });
+  if(!show||!on.length) return;
+  const v=rackHangs.getBoundingClientRect(), seen=b=>{ const r=b.getBoundingClientRect(); return r.top>=v.top&&r.bottom<=v.bottom; };
+  if(!on.some(seen)) rackHangs.scrollTop+=on[0].getBoundingClientRect().top-v.top-60;   // none in view: bring the first one up, without moving the page
+}
+const rkSlotIp=e=>{ const s=e.target.closest&&e.target.closest('.rk-slot'); return s?+s.firstElementChild.dataset.ip:null; };
+rackAmps.addEventListener('pointerover',e=>{ if(e.pointerType==='touch') return; const ip=rkSlotIp(e); if(ip!==rk.over) rkLight(ip,true); });
+rackAmps.addEventListener('pointerleave',()=>rkLight(null));
+rackAmps.addEventListener('focusin',e=>{ if(e.target.matches(':focus-visible')) rkLight(rkSlotIp(e),true); });
+rackAmps.addEventListener('focusout',()=>{ if(!rackAmps.matches(':hover')) rkLight(null); });
 rackPanel.addEventListener('click',e=>{
   const b=e.target.closest('button[data-rk]'); if(!b) return; const i=b.dataset.rk.indexOf(':'), act=i<0?b.dataset.rk:b.dataset.rk.slice(0,i), v=i<0?'':b.dataset.rk.slice(i+1);
   if(act==='side'){ rk.side=v; renderRack(); rackHangs.scrollTop=rackAmps.scrollTop=0; }
