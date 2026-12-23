@@ -247,6 +247,7 @@
   .ign{flex:none;font:600 13px/1.2 var(--body);color:var(--ink);background:#fff;border:1px solid rgba(22,35,46,.22);border-radius:999px;padding:4px 11px;margin:3px 4px 3px 2px;cursor:pointer;white-space:nowrap;vertical-align:middle}
   .ign:hover{border-color:var(--ink)}
   .wn{white-space:nowrap} .msg .ign{margin-left:8px}
+  #nameWarn{margin:12px 0 0} #nameWarn .wn{white-space:normal} .wn-line:empty{display:none}
   .wn-line{display:flex;flex-wrap:wrap;gap:2px 22px;margin:0 0 12px} .hang.folded .wn-line{margin:0 0 4px;padding-left:26px;font-size:14.5px}
   .tab-badge{display:inline-grid;place-items:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--signal);color:var(--ink);font:700 12px/1 var(--body)}
   .todo-flash{outline:3px solid var(--signal);outline-offset:4px;border-radius:8px;transition:outline-color 1s}
@@ -716,6 +717,7 @@
       <label class="f">Prepped by<input id="pBy" size="16"></label>
       <label class="f" style="flex:1;min-width:220px">Notes<input id="pNotes"></label>
     </div>
+    <div class="wn-line" id="nameWarn"></div>
     <p class="small muted" id="showInfo"></p>
     <div id="importMsg"></div>
   </div>
@@ -2048,9 +2050,10 @@ function renderTodo(){
   const all=warnings(), items=byKind(all.filter(w=>!isIgnored(w))).filter(t=>t.tab), off=byKind(all.filter(isIgnored)), el=document.getElementById('todo');
   el.hidden=!items.length&&!off.length; el.querySelector('.todo-h').hidden=!items.length;
   if(!off.length) renderTodo.open=false;
-  todoItems.innerHTML=items.map((t,i)=>`<span class="todo-it"><button type="button" class="todo-go" data-todo="${i}">${t.text} <span aria-hidden="true">→</span></button>${ignBtn(t.ws,t.text)}</span>`).join('')+
+  todoItems.innerHTML=items.map((t,i)=>`<span class="todo-it"><button type="button" class="todo-go" data-todo="${i}">${t.text} <span aria-hidden="true">→</span></button></span>`).join('')+
     (off.length?`<button type="button" class="todo-off" data-igshow aria-expanded="${!!renderTodo.open}">${off.length} ignored <span aria-hidden="true">${renderTodo.open?'▴':'▾'}</span></button>`:'')+
     (renderTodo.open?off.map(t=>`<span class="todo-it off"><span>${t.text}</span><button type="button" class="ign" data-unign="${esc(JSON.stringify(t.ws.map(w=>w.key)))}" aria-label="Bring back: ${t.text}">Bring back</button></span>`).join(''):'');
+  nameWarn.innerHTML=warnHtml(all.find(w=>w.type==='name'),'No show name yet. It goes on every label and sheet.');
   renderTodo.items=items; renderSubs();
   const n={}; items.forEach(t=>{ const k=t.tab.split(':')[0]; n[k]=(n[k]||0)+1; });
   document.querySelectorAll('#tabs button[data-tab]').forEach(b=>{
@@ -2920,6 +2923,7 @@ rawSearch.oninput=renderRaw;
 ['name','venue','date','by','notes'].forEach(k=>{   // the name also shows in the header
   const el=document.getElementById('p'+k[0].toUpperCase()+k.slice(1));
   el.oninput=()=>{state.project[k]=el.value; save(); if(k==='name') renderHeadName();};
+  if(k==='name') el.onchange=()=>renderTodo();   // once you leave the field, so nothing jumps while you type
 });
 
 btnDemo.onclick=()=>{ freshState(); state.begun=true; state.hangs=demoHangs(); state.project.name='Demo Show'; state.project.source='demo'; save(); renderAll(); showTab('import'); };
