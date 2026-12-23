@@ -1942,7 +1942,7 @@ function renderAmps(){
 }
 // ---------- Load the rack: pick up boxes on the left, put them on an amp on the right ----------
 // 99 amps a side (left 1–99, right 101–199); 201–254 is for anything in the centre, and spares.
-const RACK_SIDES={L:{n:'Left',from:1,to:99},R:{n:'Right',from:101,to:199},C:{n:'Centre',from:201,to:254}};
+const RACK_SIDES={L:{n:'Left',from:1,to:99},R:{n:'Right',from:101,to:199},C:{n:'Other',from:201,to:254}};
 const rk={side:'L',grab:0,held:new Set(),last:null,spare:null,spareModel:null};   // grab 0 = as many as fill one amp; held = "hangId|box index"
 const rkNone=()=>{ rk.held.clear(); rk.last=rk.spare=null; };
 const rkBox=k=>{ const [id,i]=k.split('|'), h=shown().find(x=>x.id===id); return h&&h.boxes[+i]?{h,b:h.boxes[+i],i:+i,k}:null; };
@@ -2036,10 +2036,10 @@ function renderRack(){
   const all=rkAllPairs(), sideOf=new Map(hs.map(h=>[h,rkSideOf(h,all)])), mine=hs.filter(h=>sideOf.get(h)===rk.side||(rk.side!=='C'&&sideOf.get(h)==='C')), pairOf=new Map(todo.map(p=>[p.l,p]));
   rackHangs.innerHTML=mine.length?mine.map(h=>`<div class="rk-hang" style="${tapeVars(h)}"><div class="rk-hh"><b>${esc(h.name)}</b><span>${esc([...new Set(h.boxes.map(b=>b.model))].join(' + '))}</span>${pairOf.has(h)?`<button type="button" class="btn small" data-rk="pair:${hid(h)}">Copy to ${esc(pairOf.get(h).r.name)}</button>`:''}</div>
     <div class="rk-boxes">${h.boxes.map((b,i)=>{ const k=hid(h)+'|'+i, ip=octOf(b.ampIp); return `<button type="button" draggable="true" data-rk="box:${k}" class="${ip==null?'':'done'}" aria-pressed="${rk.held.has(k)}" aria-label="${esc(h.name)} box ${i+1}, ${esc(b.model)}, ${ip==null?'no amp':'amp '+ip}"><b>${i+1}</b>${ip==null?'':`<span>.${ip}</span>`}</button>`; }).join('')}</div></div>`).join('')
-    :`<p class="muted">${rk.side==='C'?'No centre hangs in this show.':`No hangs on the ${S.n.toLowerCase()} in this show.`}</p>`;
+    :`<p class="muted">${rk.side==='C'?'No other hangs in this show.':`No hangs on the ${S.n.toLowerCase()} in this show.`}</p>`;
   const per=Math.max(1,parseInt((state.stickers||{}).rack)||3), ips=[]; for(let i=S.from;i<=S.to;i++) ips.push(i);
   if(rk.side==='L'&&at.has(100)) ips.push(100); if(rk.side==='C'&&at.has(200)) ips.unshift(200);
-  let h=''; for(let i=0;i<ips.length;i+=per) h+=`<div class="rk-rack"><h3>${rk.side==='C'?'Centre':S.n} rack ${i/per+1}</h3>`+ips.slice(i,i+per).map(ip=>{
+  let h=''; for(let i=0;i<ips.length;i+=per) h+=`<div class="rk-rack"><h3>${S.n} rack ${i/per+1}</h3>`+ips.slice(i,i+per).map(ip=>{
     const a=at.get(ip), n=a&&!a.spare?a.boxes.length:0, max=n&&a.models.length===1?a.per:null, what=n?rkNames(a.boxes.map(x=>({h:x.h,i:x.pos-1}))):a?'Spare':'', sp=!!a&&a.spare;
     return `<div class="rk-slot${n?' full':''}${sp?' full spare':''}${n&&a.over?' over':''}"><button type="button" class="rk-amp" data-rk="amp:${ip}" data-ip="${ip}" aria-label="Amp ${ip}, ${esc(what||'empty')}"><b class="rk-no">.${ip}</b><span class="rk-what"><span>${esc(what)||'<i>Empty</i>'}</span>${max?`<span class="rk-load" aria-hidden="true">${Array.from({length:Math.max(max,n)},(_,k)=>`<i class="${k<n?'on':''}"></i>`).join('')}</span>`:''}</span>${n?`<span class="rk-n">${esc(a.amp)}<br>${a.over?'Too many: ':''}${max?`${n} of ${max}`:plural(n,'box','boxes')}</span>`:sp?`<span class="rk-n">${esc(a.amp)}</span>`:''}</button>${n||sp?`<button type="button" class="rk-x" data-rk="clear:${ip}" aria-label="Take everything off amp ${ip}" title="Take everything off this amp">×</button>`:''}</div>`; }).join('')+'</div>';
   rackAmps.innerHTML=h; rackAmps.classList.toggle('ready',!!(held.length||rk.spare));
