@@ -395,7 +395,7 @@
   .boxes td input.pf{min-width:130px} .boxes td input.pf.multi{min-width:220px}
   .boxes td input.ampip{min-width:60px;font-weight:600;font-variant-numeric:tabular-nums}
   .boxes td input.ampip.auto,.amps input.ampip.auto{color:var(--steel);font-style:italic;font-weight:500}
-  .boxes td select.boxout{min-width:96px} .boxes td select.boxch{min-width:56px}
+  .boxes td select.boxout{min-width:96px} .boxes td input.boxch{min-width:56px;text-align:center}
   .hang-draw svg{max-height:560px}
   input[type=number]{appearance:textfield;-moz-appearance:textfield} .boxes input::-webkit-inner-spin-button{display:none}
   .amp-col{display:inline-flex;align-items:center;gap:4px;white-space:nowrap}
@@ -634,7 +634,7 @@
     :where(.tight) .boxes td{padding:1px 0} :where(.tight) .boxes th{padding-left:7px;padding-right:2px} :where(.tight) .boxes :is(td,th):first-child{padding-left:7px}
     :where(.tight) .boxes td :is(input,select){padding-left:7px;padding-right:3px}
     :where(.tight) .boxes td input[data-bf=model]{min-width:82px} :where(.tight) .boxes th:nth-child(3){white-space:nowrap} :where(.tight) .boxes td input.ang{min-width:48px} :where(.tight) .boxes td input.pf{min-width:76px} :where(.tight) .boxes td input.pf.multi{min-width:118px}
-    :where(.tight) .boxes td input.ampip{min-width:52px} :where(.tight) .boxes td select.boxout{min-width:78px} :where(.tight) .boxes td select.boxch{min-width:44px}
+    :where(.tight) .boxes td input.ampip{min-width:52px} :where(.tight) .boxes td select.boxout{min-width:78px} :where(.tight) .boxes td input.boxch{min-width:44px}
     :where(.snug) main{padding-left:14px;padding-right:14px} #app:where(.snug) .hang-body{gap:8px} #app:where(.snug) #hangs .hang{padding-left:27px;padding-right:14px}
     .snug .hang-draw .t-ang{font-size:var(--fs)} .snug .hang-draw text[font-size="10"]{font-size:14px}   /* a small drawing, so bigger numbers on it */
     :where(.stack) .hang-body{grid-template-columns:minmax(0,1fr)} :where(.stack) .hang-draw svg{max-height:420px} .cramped .hang-body:has(.pf.multi){grid-template-columns:minmax(0,1fr)}
@@ -2629,7 +2629,7 @@ function renderHangs(){
             <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" aria-label="Box ${bi+1} Panflex" value="${esc(pfText(h,b.panflex||'',1))}" title="${pfParts(b.panflex)&&pfParts(b.panflex)[0]!==pfParts(b.panflex)[1]?'Soundvision: '+esc(b.panflex)+' · Outer = fin away from centre stage, Inner = fin toward centre':''}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
             <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="—" title="${a&&a.ip!=null?esc(a.amp)+' · '+esc(fullIp(a.ip))+'. Clear it to take this box off the amp':'No amp yet: type the last part of its IP, e.g. 12'}">`; })()}</td>
             <td><select class="boxout" data-bf="out" aria-label="Box ${bi+1} amp output">${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}" ${boxOut(b)===k?'selected':''}>${v}</option>`).join('')}</select></td>
-            <td><select class="boxch" data-bf="ch" aria-label="Box ${bi+1} amp channel"><option value="">–</option>${['1','2','3','4'].map(c=>`<option value="${c}" ${String(b.ch||'')===c?'selected':''}>${c}</option>`).join('')}</select></td>
+            <td><input class="boxch" data-bf="ch" inputmode="numeric" autocomplete="off" value="${chLab(b.ch)}" placeholder="–" aria-label="Box ${bi+1} amp channel" title="1 to 4. Enter goes down to the next box"></td>
             <td><button class="btn small quiet" data-bact="del" aria-label="Remove box ${bi+1}">×</button></td></tr>`).join('')}
           </tbody></table>
           <div class="row" style="margin-top:8px">
@@ -3323,6 +3323,21 @@ document.addEventListener('pointermove',e=>{
 });
 document.addEventListener('pointerup',()=>{ if(!cellDrag) return; const d=cellDrag; cellDrag=null; document.body.classList.remove('cell-dragging');
   if(d.moved){ const el=cellAnchorEl(); if(el) el.focus({preventScroll:true}); } });
+// typing down a column: Enter keeps what you typed and goes to the box below, Shift+Enter to the one above
+const TYPE_COLS=['angle','ampIp','ch'];
+hangsEl.addEventListener('keydown',e=>{
+  if(e.key!=='Enter'||e.isComposing||e.ctrlKey||e.metaKey||e.altKey) return;
+  const c=cellOf(e.target); if(!c||!TYPE_COLS.includes(c.f)) return;
+  e.preventDefault();
+  const rows=cellSel.size>1&&cellSel.has(c.k)?selCells(c.f).filter(x=>x[0]===c.h).map(x=>x[3]):[c.bi];   // a highlighted block counts as one step
+  const to=Math.max(0,Math.min(c.h.boxes.length-1,e.shiftKey?Math.min(...rows)-1:Math.max(...rows)+1));
+  e.target.blur();   // saves the value and redraws the table
+  clearSel(); cellAnchor=cellKey(c.h,to,c.f); const el=cellAnchorEl(); if(el){ el.focus(); el.select(); }   // only here: selecting on a click would turn a drag across cells into a text drag
+});
+// an amp channel is one digit, 1 to 4: the last one typed counts
+hangsEl.addEventListener('click',e=>{ if(e.target.matches('.boxch')) e.target.setSelectionRange(1,1); });   // the cursor goes after the digit, so Backspace clears it
+hangsEl.addEventListener('input',e=>{ if(!e.target.matches('.boxch')) return; const v=e.target.value.trim(), d=e.data&&e.data.length===1?e.data:v.slice(-1);
+  if(v&&!chLab(d)) flash('Amp channels are 1 to 4.'); e.target.value=chLab(d)||chLab(v[0]); });
 // typing in a highlighted cell shows the new value in the other highlighted cells of that column straight away
 hangsEl.addEventListener('input',e=>{ const c=cellOf(e.target); if(!c || cellSel.size<2 || !cellSel.has(c.k)) return;
   for(const [h,b,f,bi] of selCells(c.f)){ const el=hangsEl.querySelector(`.hang[data-h="${state.hangs.indexOf(h)}"] tr[data-b="${bi}"] [data-bf="${f}"]`); if(el && el!==e.target && el.tagName==='INPUT') el.value=e.target.value; } });
