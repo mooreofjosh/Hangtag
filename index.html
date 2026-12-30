@@ -4161,9 +4161,9 @@ let dlApi=null;
 try{ if(window.claude && typeof window.claude.use==='function') window.claude.use('downloads').then(n=>{dlApi=n;}).catch(()=>{}); }catch(e){}
 function flash(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(flash._t); flash._t=setTimeout(()=>el.classList.remove('show'),3500); }
 // ---------- Request box ----------
-// Messages go to a Formspree form, which forwards them by email. Paste the form's link here, e.g. 'https://formspree.io/f/abcdwxyz'.
-// It is safe to have in the page. While it is empty the button stays off the live site and shows only in the preview.
-const REQUEST_URL='';
+// Messages go to this Formspree form, which forwards them by email. The link is safe to have in the page.
+// If it is empty, the button stays off the live site and shows only in the preview.
+const REQUEST_URL='https://formspree.io/f/xyejoqqb';
 const REQ_PAGES={hangs:'Hangs & angles',amps:'Amplifiers',dolly:'Labels & stickers',report:'Printout'};
 let reqBusy=false;
 const reqFields=[reqText,reqName,reqMail];
