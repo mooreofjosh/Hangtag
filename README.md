@@ -20,6 +20,8 @@ HANGTAG is a single-page web app. Import an L-Acoustics Soundvision file and it 
 
 Open `index.html` in Chrome, Edge, Safari or Firefox. There's nothing to install, and it works offline. Files are read in your browser and never uploaded anywhere.
 
+**Request box:** the button at the bottom right sends a message to whoever runs this copy, through a [Formspree](https://formspree.io) form. It sends only what's typed and which page it was sent from, plus the open show if that box is ticked. Set `REQUEST_URL` in `index.html` to your form's link; while it's empty the button is hidden.
+
 **Start page.** Drop in a **Soundvision PDF report** (or a show saved from HANGTAG), build a show by hand, or look around the demo show. Below that, **Recent shows** lists the last 8 shows that were open in this browser: whenever another show takes its place, the one you had open is kept there. If a file can't be read, the page says why.
 
 When a report loads, its hangs fly in to scale, left hangs on the left and right hangs on the right, each with its name on a tag, and stay there for as long as you want to look. **Open the show** lifts the stage to show the project (you don't have to wait for the hangs to land). With *reduce motion* turned on in the computer's settings, it shows a still picture instead.

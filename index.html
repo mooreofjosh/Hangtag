@@ -533,6 +533,13 @@
   .subplan .sp-band{font-weight:800;font-size:12.5px;letter-spacing:.14em;fill:#1F2E3B}
   .subplan .sp-side{font:800 24px var(--display);fill:#1F2E3B}
   .subplace{break-inside:avoid;page-break-inside:avoid}
+  /* request box, bottom right: a message to whoever runs HANGTAG */
+  #reqBtn,#reqBox{position:fixed;right:14px;z-index:58} #reqBtn{bottom:14px;display:flex;align-items:center;gap:8px;min-height:48px;padding:0 18px 0 14px;border:0;border-radius:999px;background:var(--ink);color:#fff;font:600 16px var(--body);cursor:pointer;box-shadow:0 6px 20px rgba(22,35,46,.3)} #reqBtn:hover{background:#26394A} #reqBtn svg{flex:none} #reqBtn[hidden],#reqBox[hidden],#reqShowRow[hidden]{display:none !important}
+  #reqBox{bottom:14px;width:min(360px,calc(100vw - 28px));max-height:calc(100dvh - 28px);overflow:auto;box-sizing:border-box;padding:18px;border-radius:24px;background:#fff;box-shadow:0 0 0 1px rgba(22,35,46,.12),0 18px 50px rgba(22,35,46,.3);z-index:70}
+  #reqBox h2{margin:0;font:700 20px/1.2 var(--body)} #reqBox .rq-top{display:flex;align-items:center;justify-content:space-between;gap:10px} #reqBox .rq-x{flex:none;width:40px;height:40px;margin:-8px -8px -8px 0;border:0;border-radius:50%;background:none;color:var(--steel);font-size:24px;line-height:1;cursor:pointer} #reqBox .rq-x:hover{background:var(--line-soft);color:var(--ink)}
+  #reqForm{display:flex;flex-direction:column;gap:12px;margin-top:10px} #reqForm > label:not(.rq-tick,.rq-trap){display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--steel)} #reqForm :is(input:not([type=checkbox]),textarea){width:100%;box-sizing:border-box;font-size:16px;color:var(--ink)} #reqForm textarea{min-height:110px;resize:vertical} .rq-tick{display:flex;align-items:flex-start;gap:8px;font-size:14.5px;cursor:pointer} .rq-trap{position:absolute;left:-9999px} #reqMsg:empty{display:none} #reqMsg{margin:0}
+  @media(min-width:961px){ #warnPane{max-height:calc(100dvh - var(--m)*3 - 68px - 62px) !important} }
+  @media(max-width:960px){ body:has(#warnPane:not([hidden],.none)):not(.at-start) #reqBtn{bottom:88px} #reqBtn{width:48px;padding:0;justify-content:center;right:8px} #reqBtn span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)} }
   #toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:11px 18px;border-radius:10px;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:99;max-width:90vw}
   #toast.show{opacity:1}
   @media (prefers-reduced-motion:reduce){#toast{transition:none}}
@@ -981,6 +988,19 @@
   <button type="button" class="mode" data-mode="add"><b>Add its hangs to this show</b><span>Keeps every hang you have now.</span></button>
   <div class="dlg-foot"><button class="btn" type="button" id="modeCancel">Cancel</button></div>
 </dialog>
+<button type="button" id="reqBtn" class="no-print" aria-expanded="false" aria-controls="reqBox" hidden><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H11l-5 4v-4H4Z"/></svg><span>Request</span></button>
+<section id="reqBox" class="no-print" role="dialog" aria-labelledby="reqTitle" hidden>
+  <div class="rq-top"><h2 id="reqTitle">Send a request</h2><button type="button" class="rq-x" id="reqClose" aria-label="Close">×</button></div>
+  <form id="reqForm" novalidate>
+    <label>What would you like added or fixed?<textarea id="reqText" name="message" maxlength="4000"></textarea></label>
+    <label>Name (optional)<input id="reqName" name="name" autocomplete="name" maxlength="100"></label>
+    <label>Email, if you’d like a reply<input id="reqMail" name="email" type="email" autocomplete="email" maxlength="200"></label>
+    <label class="rq-tick" id="reqShowRow"><input type="checkbox" id="reqShow"><span>Send the show I have open too</span></label>
+    <label class="rq-trap" aria-hidden="true">Leave this empty<input id="reqTrap" tabindex="-1" autocomplete="off"></label>
+    <p id="reqMsg" class="msg" role="status"></p>
+    <button class="btn primary" id="reqSend">Send request</button>
+  </form>
+</section>
 <div id="loader" class="no-print" hidden>
   <div class="ld-deck"><div class="ld-bar" id="ldBar"></div>
     <div class="ld-foot"><div class="ld-text" role="status"><p id="ldName"></p><div id="ldStep"></div></div>
@@ -4140,6 +4160,40 @@ const inFrame=(()=>{try{return window.self!==window.top;}catch(e){return true;}}
 let dlApi=null;
 try{ if(window.claude && typeof window.claude.use==='function') window.claude.use('downloads').then(n=>{dlApi=n;}).catch(()=>{}); }catch(e){}
 function flash(t){ const el=document.getElementById('toast'); el.textContent=t; el.classList.add('show'); clearTimeout(flash._t); flash._t=setTimeout(()=>el.classList.remove('show'),3500); }
+// ---------- Request box ----------
+// Messages go to this Formspree form, which forwards them by email. The link is safe to have in the page.
+// If it is empty, the button stays off the live site and shows only in the preview.
+const REQUEST_URL='https://formspree.io/f/xyejoqqb';
+const REQ_PAGES={hangs:'Hangs & angles',amps:'Amplifiers',dolly:'Labels & stickers',report:'Printout'};
+let reqBusy=false;
+const reqFields=[reqText,reqName,reqMail];
+const reqSay=(t,k)=>{ reqMsg.className='msg'+(k?' '+k:''); reqMsg.textContent=t; };
+const reqKeep=()=>{ try{ localStorage.setItem('hangtag.request',JSON.stringify(reqFields.map(f=>f.value))); }catch(e){} };   // a half-written request survives a reload or no signal
+function reqOpen(on){
+  if(on){ reqShowRow.hidden=atStart(); if(atStart()) reqShow.checked=false; }
+  reqBox.hidden=!on; reqBtn.hidden=on; reqBtn.setAttribute('aria-expanded',on); (on?reqText:reqBtn).focus();
+}
+(()=>{ reqBtn.hidden=!REQUEST_URL&&!inFrame; try{ (JSON.parse(localStorage.getItem('hangtag.request'))||[]).forEach((v,i)=>{ if(reqFields[i]) reqFields[i].value=v; }); }catch(e){} })();
+reqBtn.onclick=()=>reqOpen(true); reqClose.onclick=()=>reqOpen(false);
+reqBox.addEventListener('keydown',e=>{ if(e.key==='Escape'){ e.stopPropagation(); reqOpen(false); } });
+reqForm.addEventListener('input',()=>{ reqKeep(); if(!reqBusy) reqSay(''); });
+reqForm.addEventListener('submit',async e=>{
+  e.preventDefault(); if(reqBusy) return;
+  if(!reqText.value.trim()){ reqSay('Type your request first.','warn'); reqText.focus(); return; }
+  if(reqMail.value.trim()&&!reqMail.checkValidity()){ reqSay('That email address doesn’t look right. Check it, or leave it empty.','warn'); reqMail.focus(); return; }
+  if(inFrame){ reqSay('This is the preview, so nothing was sent. Requests can be sent from the live site.','warn'); return; }
+  const data={message:reqText.value.trim(),page:atStart()?'Start page':REQ_PAGES[tab]||'Show & inventory',_subject:'HANGTAG request',_gotcha:reqTrap.value};
+  if(reqName.value.trim()) data.name=reqName.value.trim(); if(reqMail.value.trim()) data.email=reqMail.value.trim();
+  if(reqShow.checked&&!atStart()) data.show=JSON.stringify({app:'HANGTAG',fileVersion:1,...state,logo:undefined});   // saved as a .json file it opens like any other show
+  reqBusy=true; reqSend.disabled=true; reqSay('Sending…');
+  const stop=new AbortController(), t=setTimeout(()=>stop.abort(),20000);
+  try{
+    const a=await fetch(REQUEST_URL,{method:'POST',headers:{'Content-Type':'application/json',Accept:'application/json'},body:JSON.stringify(data),signal:stop.signal});
+    if(a.ok){ reqText.value=''; reqShow.checked=false; reqKeep(); reqSay('Sent. Thank you!'); }
+    else reqSay(data.show?'It wasn’t sent. Try again without the show ticked.':'It wasn’t sent. Your message is still here, so try again later.','err');
+  }catch(x){ reqSay('It wasn’t sent. Check your internet connection and try again. Your message is kept here.','err'); }
+  clearTimeout(t); reqBusy=false; reqSend.disabled=false;
+});
 // "Are you sure?" before anything is removed. Resolves true only on the red button.
 function sure(msg,yes='Remove'){
   const d=document.getElementById('sureDlg'), Y=document.getElementById('sureYes'), N=document.getElementById('sureNo');
