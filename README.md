@@ -20,7 +20,7 @@ HANGTAG is a single-page web app. Import an L-Acoustics Soundvision file and it 
 
 Open `index.html` in Chrome, Edge, Safari or Firefox. There's nothing to install, and it works offline. Files are read in your browser and never uploaded anywhere.
 
-**Request box:** the button at the bottom right sends a message to whoever runs this copy, through a [Formspree](https://formspree.io) form. It sends only what's typed and which page it was sent from, plus the open show if that box is ticked. Set `REQUEST_URL` in `index.html` to your form's link; while it's empty the button is hidden.
+**Request box:** the button at the bottom right sends a message to whoever runs this copy, through a [Formspree](https://formspree.io) form. It sends only what's typed and which page it was sent from, plus the open show if that box is ticked. A show sent this way arrives as a block of text: copy it and use **Paste a show** on the start page (or just paste it anywhere outside a text box) to open it. Set `REQUEST_URL` in `index.html` to your form's link; while it's empty the button is hidden.
 
 **Start page.** Drop in a **Soundvision PDF report** (or a show saved from HANGTAG), build a show by hand, or look around the demo show. Below that, **Recent shows** lists the last 8 shows that were open in this browser: whenever another show takes its place, the one you had open is kept there. If a file can't be read, the page says why.
 

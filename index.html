@@ -741,6 +741,7 @@
     <div id="startMsg"></div>
     <div class="st-alt">
       <button class="btn" id="btnNewHang">Build a show by hand</button>
+      <button class="btn" id="btnPaste">Paste a show</button>
       <button class="btn" id="btnDemo">Look around the demo show</button>
     </div>
     <div id="recent"></div>
@@ -981,6 +982,13 @@
   <div style="display:flex;gap:10px;justify-content:flex-end"><button class="btn" type="button" id="saveCancel">Cancel</button><button class="btn primary" type="submit">Save</button></div>
 </form></dialog>
 
+<dialog id="pasteDlg" class="no-print" aria-labelledby="pasteTitle"><form id="pasteForm">
+  <h3 id="pasteTitle" style="margin:0 0 6px">Paste a show</h3>
+  <label class="small" for="pasteText">Copy the block of text next to “show” in the request, from the first { to the last }, and paste it here.</label>
+  <textarea id="pasteText" spellcheck="false" autocomplete="off" style="display:block;width:100%;height:180px;box-sizing:border-box;margin:10px 0 0;font-size:14px"></textarea>
+  <p id="pasteMsg" class="msg err" role="alert" style="max-width:520px;box-sizing:border-box" hidden></p>
+  <div style="display:flex;gap:10px;justify-content:flex-end;margin-top:16px"><button class="btn" type="button" id="pasteCancel">Cancel</button><button class="btn primary">Open show</button></div>
+</form></dialog>
 <dialog id="modeDlg" class="no-print" aria-labelledby="modeTitle">
   <h3 id="modeTitle"></h3>
   <button type="button" class="mode" data-mode="new"><b>Start a new show with it</b><span id="modeNew"></span></button>
@@ -2649,7 +2657,7 @@ function renderHangs(){
           <option value="ground" ${h.mount==='ground'?'selected':''}>Ground stack</option>
           <option value="unknown" ${h.mount==='unknown'?'selected':''}>Unknown</option></select></label>
         <label class="f">Fly bar direction<select data-f="orientation">
-          ${['','Normal (front)','Reversed (rear)'].concat(h.orientation&&!['Normal (front)','Reversed (rear)'].includes(h.orientation)?[h.orientation]:[]).map(o=>`<option ${o===h.orientation?'selected':''} value="${esc(o)}">${o||'—'}</option>`).join('')}
+          ${['','Normal (front)','Reversed (rear)'].concat(h.orientation&&!['Normal (front)','Reversed (rear)'].includes(h.orientation)?[h.orientation]:[]).map(o=>`<option ${o===h.orientation?'selected':''} value="${esc(o)}">${esc(o)||'—'}</option>`).join('')}
         </select></label>
         ${h.mount!=='ground'?`<label class="f" title="Motors / rigging points on the fly bar (from the Soundvision report)">Pickup points<select data-f="points"><option value="1" ${pickPts(h)===1?'selected':''}>1 point</option><option value="2" ${pickPts(h)===2?'selected':''}>2 points</option></select></label>`:''}
         ${pickPts(h)===2?`<label class="f">Front pickup hole<input data-f="hole" value="${esc(h.hole)}" placeholder="e.g. 1"></label><label class="f">Rear pickup hole<input data-f="holeRear" value="${esc(h.holeRear||'')}" placeholder="e.g. 21"></label>`
@@ -3859,8 +3867,41 @@ saveDlg.addEventListener('submit',async e=>{
 });
 saveCancel.onclick=()=>saveDlg.close();
 const isProject=o=>!!o && typeof o==='object' && !Array.isArray(o) && (o.app==='HANGTAG' || (Array.isArray(o.hangs) && o.project && typeof o.project==='object'));
+// A show can come from anyone, so nothing in it may act as code on the page: ids, numbers and colours are held to their own form, and no text keeps an HTML tag.
+function cleanShow(o){
+  const tag=v=>v.replace(/<(?=[a-z\/!?])/gi,'‹'), id=v=>String(v==null?'':v).replace(/[^\w-]/g,''), list=v=>Array.isArray(v)?v.filter(x=>x&&typeof x==='object'&&!Array.isArray(x)):[];
+  const walk=v=>typeof v==='string'?tag(v):Array.isArray(v)?v.map(walk):v&&typeof v==='object'?Object.fromEntries(Object.entries(v).filter(([k])=>k!=='__proto__').map(([k,x])=>[tag(k),walk(x)])):v;
+  const nums=(x,keys)=>keys.forEach(k=>{ if(typeof x[k]==='string'?x[k]!=='':typeof x[k]==='object'&&x[k]) x[k]=num(typeof x[k]==='string'?x[k]:null); });
+  const s=walk(o), obj=k=>{ if(k in s&&(!s[k]||typeof s[k]!=='object'||Array.isArray(s[k]))) delete s[k]; };
+  ['project','dolly','specs','report','amps','ampColours','cableColours','ignored','stickers','logo'].forEach(obj);
+  s.hangs=list(s.hangs); s.hangs.forEach(h=>{ h.boxes=list(h.boxes); if(h.id!=null) h.id=id(h.id); if(h.sec!=null) h.sec=id(h.sec);
+    nums(h,['posX','posY','posZ','frameZ','svTotalKg','svBoxKg','svLength','svWidth','svDepth','frontKg','rearKg','points','motors','azimuth']); h.boxes.forEach(b=>nums(b,['angle','svNum'])); });
+  if('sections' in s){ s.sections=list(s.sections); s.sections.forEach(x=>x.id=id(x.id)); }
+  if('sheetOff' in s) s.sheetOff=Array.isArray(s.sheetOff)?s.sheetOff.map(id):[];
+  if(s.dolly){ if(!['full','half','quarter','sixth'].includes(s.dolly.labelSize)) s.dolly.labelSize='quarter'; s.dolly.filter=id(s.dolly.filter); }
+  for(const k of ['ampColours','cableColours']) for(const [n,x] of Object.entries(s[k]||{})) if(!x||typeof x!=='object') delete s[k][n]; else if(x.c!=null&&!/^#[0-9a-f]{3,8}$/i.test(x.c)) delete x.c;
+  if(s.logo){ if(!/^data:image\/[\w.+-]+;base64,[\w+/=]+$/.test(s.logo.src||'')) delete s.logo; else s.logo.opacity=num(s.logo.opacity)||12; }
+  return s;
+}
+// A show copied out of a message: email may have wrapped its lines or changed its spaces and quotes. Returns the show, or null.
+function showFromText(t){
+  t=String(t).replace(/^\ufeff/,''); if(!/\{\s*"/.test(t)&&/&quot;/.test(t)) t=t.replace(/&quot;/g,'"').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&#0?39;/g,"'").replace(/&amp;/g,'&');
+  const a=t.indexOf('{'), b=t.lastIndexOf('}'); if(a<0||b<a) return null; t=t.slice(a,b+1).replace(/\u00a0/g,' ');
+  for(const f of [x=>x, x=>x.replace(/\r?\n(?:> ?)?/g,''), x=>x.replace(/\r?\n(?:> ?)?/g,' '), x=>x.replace(/\r?\n(?:> ?)?/g,'').replace(/[“”]/g,'"')]) try{ const o=JSON.parse(f(t)); if(isProject(o)) return o; }catch(e){}
+  return null;
+}
+function pasteOpen(t){ pasteText.value=t||''; pasteMsg.hidden=true; pasteDlg.showModal(); pasteText.focus(); }
+btnPaste.onclick=()=>pasteOpen(); pasteCancel.onclick=()=>pasteDlg.close(); pasteText.oninput=()=>{ pasteMsg.hidden=true; };
+pasteForm.onsubmit=async e=>{
+  e.preventDefault(); const t=pasteText.value, o=showFromText(t);
+  if(!o){ pasteMsg.textContent=!t.trim()?'Paste the show’s text first.':/HANGTAG|"hangs"/.test(t)?'Part of the show is missing. Copy it again, from the first { to the last }. If it still won’t open, copy it from the Formspree website instead of the email.':'That isn’t a HANGTAG show. Its text starts with {"app":"HANGTAG"'; pasteMsg.hidden=false; pasteText.focus(); return; }
+  pasteDlg.close(); if(!await putAway()) return; say(); loadProject(o,'Pasted show');
+};
+// pasting a show anywhere that isn't a text box offers to open it
+document.addEventListener('paste',e=>{ if(document.querySelector('dialog[open]')||e.target.closest&&e.target.closest('input,select,textarea')) return;
+  const t=e.clipboardData&&e.clipboardData.getData('text')||''; if(/^\s*\{\s*"app"\s*:\s*"HANGTAG"/.test(t)){ e.preventDefault(); pasteOpen(t); } });
 function loadProject(o,name){
-  const s=Object.assign({},o); delete s.app; delete s.fileVersion;
+  const s=cleanShow(o); delete s.app; delete s.fileVersion;
   const keepLogo=state.logo; state=fromSaved(s); state.begun=true;
   if(!state.logo && keepLogo) state.logo=keepLogo;   // a show saved without a logo keeps your company logo
   if(!state.project.name && name) state.project.name=name.replace(/\.json$/i,'');
