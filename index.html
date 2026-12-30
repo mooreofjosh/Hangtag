@@ -435,6 +435,7 @@
   .l-facts small{display:block;font-size:11.5px;font-weight:500;color:var(--steel)}
   .bumper{display:flex;gap:18px;flex-wrap:wrap;background:var(--ink);color:#fff;padding:7px 12px;border-radius:6px;margin-bottom:8px;font-weight:700;font-size:15px}
   .bumper small{display:block;font-size:11px;font-weight:500;color:#B9C4CD}
+  .label table + .bumper{margin:8px 0 0}
   .l-warn{background:var(--signal-tint);border:1.5px solid var(--signal-deep);border-radius:6px;padding:5px 10px;margin-bottom:8px;font-size:13px;font-weight:600}
   .label table td{padding:5px 6px;border-bottom:1px solid #C9CFD5;font-size:15px}
   .label table td.ang{font:800 28px/1 var(--display);text-align:right}
@@ -1047,6 +1048,8 @@ const shown=()=>state.hangs.filter(h=>!h.hidden);
 const RIG_SUGGEST=['K1-BUMP','K1-BAR','K2-BUMP','K2-BAR','K3-BUMP','K3-BAR','KARADOWNK1','KARADOWNK2','M-BUMP','M-BAR','A-BUMP','KIBU II','KIBU-SB'];
 const rigJoin=(a,b)=>[a,b].map(x=>String(x||'').trim()).filter(Boolean).join(' + ');
 const topRig=h=>rigJoin(h.bumper,h.bar);
+// the fly bar's row in the box table; a ground stack has a base instead, which goes under the last box
+const topRow=h=>`<tr class="rigrow"><td class="rig-ico" aria-hidden="true">▬</td><td colspan="7"><div class="rigcell"><label>${h.mount==='ground'?'Base':'Fly bar'}<input data-f="bumper" list="rigList" value="${esc(h.bumper||'')}" placeholder="${h.mount==='ground'?'none':'e.g. K2-BUMP'}" aria-label="${h.mount==='ground'?'Base':'Fly bar'} of ${esc(h.name)}"></label><label>Bar<input data-f="bar" list="rigList" value="${esc(h.bar||'')}" placeholder="none" aria-label="Bar on the ${h.mount==='ground'?'base':'fly bar'} of ${esc(h.name)}"></label></div></td></tr>`;
 const midRigs=h=>h.boxes.map((b,i)=>({b,i,txt:rigJoin(b.rig,b.rigBar)})).filter(x=>x.i>0 && x.txt);
 function rigParts(str){ return String(str||'').split('+').map(part=>{ const m=part.trim().match(/^(\d+)\s*x\s*(.+)$/i); return [(m?m[2]:part).trim().replace(/^MBAR$/i,'M-BAR'), m?+m[1]:1]; }).filter(x=>x[0]); }
 function rigFix(h){   // old shows kept "K2-BUMP + K2-BAR" in one field: split the bars out
@@ -2557,7 +2560,10 @@ function hangSVG(h, w=170){
     const L=lookOf(q.model), sag=L.fam==='l2'?(L.curve||0)*bh:0;
     s+=`<text x="${f((a[0]+b[0])/2+5+sag)}" y="${f((a[1]+b[1])/2+4)}" font-size="${Math.max(7,Math.min(12,bh*.6)).toFixed(1)}" class="t-ang" style="--fs:${Math.max(7,Math.min(17,bh*.85)).toFixed(1)}px" fill="#B93A2E" font-weight="600" font-family="sans-serif">${fmtA(h.boxes[i].angle)}</text>`;
   });
-  if(ground) s+=`<line x1="${f(minX+tx-10)}" y1="${f(maxY+ty+3)}" x2="${f(maxX+tx+40)}" y2="${f(maxY+ty+3)}" stroke="#8A9AA6" stroke-width="3"/>`;
+  const base=ground&&topRig(h), floorY=maxY+ty+(base?9:3);
+  if(base){ const q=g.polys[g.polys.length-1].p.map(T).map(p=>p[0]), a=Math.min(...q)-6, b=Math.max(...q)+6;   // the base, flat on the floor under the last box
+    s+=`<rect x="${f(a)}" y="${f(maxY+ty+1)}" width="${f(b-a)}" height="6" rx="1" fill="#3D4A55"><title>${esc(base)}</title></rect>`; }
+  if(ground) s+=`<line x1="${f(minX+tx-10)}" y1="${f(floorY)}" x2="${f(maxX+tx+40)}" y2="${f(floorY)}" stroke="#8A9AA6" stroke-width="3"/>`;
   // centre of gravity: plumb line + CoG symbol
   if(g.kg){
     const [cxn,cyn]=T(g.cog), cx=f(cxn), cy=f(cyn), r=7;
@@ -2638,16 +2644,16 @@ function renderHangs(){
       <div class="hang-body">
         <div>
           <table class="boxes"><thead><tr><th style="width:38px">#</th><th>Model</th><th>Angle °</th><th>Panflex</th><th class="th2" title="Last part of the amp's IP">Amp IP</th><th class="th2" title="Which output on the amp this box runs from">Amp output</th><th class="th2" title="Which channel of the amp (1 to 4) drives this box">Amp channel</th><th></th></tr></thead><tbody>
-          <tr class="rigrow"><td class="rig-ico" aria-hidden="true">▬</td><td colspan="7"><div class="rigcell"><label>${h.mount==='ground'?'Base':'Fly bar'}<input data-f="bumper" list="rigList" value="${esc(h.bumper||'')}" placeholder="${h.mount==='ground'?'none':'e.g. K2-BUMP'}" aria-label="${h.mount==='ground'?'Base':'Fly bar'} of ${esc(h.name)}"></label><label>Bar<input data-f="bar" list="rigList" value="${esc(h.bar||'')}" placeholder="none" aria-label="Bar on the ${h.mount==='ground'?'base':'fly bar'} of ${esc(h.name)}"></label></div></td></tr>
+          ${h.mount==='ground'?'':topRow(h)}
           ${h.boxes.map((b,bi)=>(bi>0 && b.rig!=null?`<tr class="rigrow mid" data-rb="${bi}"><td class="rig-ico" aria-hidden="true">▬</td><td colspan="6"><div class="rigcell"><label>Bumper<input data-rf="rig" list="rigList" value="${esc(b.rig||'')}" placeholder="e.g. KARADOWNK2" aria-label="Bumper above box ${bi+1}"></label><label>Bar<input data-rf="rigBar" list="rigList" value="${esc(b.rigBar||'')}" placeholder="none" aria-label="Bar on the bumper above box ${bi+1}"></label><label>Above box<select data-rf="pos" aria-label="Move this bumper">${h.boxes.map((x,k)=>k>0&&(k===bi||x.rig==null)?`<option value="${k}" ${k===bi?'selected':''}>${k+1} (${esc(x.model)})</option>`:'').join('')}</select></label></div></td><td><button class="btn small quiet" data-bact="rigdel" aria-label="Remove the bumper above box ${bi+1}">×</button></td></tr>`:'')+`<tr data-b="${bi}">
             <td><b>${bi+1}</b></td>
             <td><input list="modelList" data-bf="model" value="${esc(b.model)}" aria-label="Box ${bi+1} model"></td>
-            <td><input class="ang" type="number" step="0.25" data-bf="angle" value="${b.angle==null?'':b.angle}" title="${bi===0?'Box 1: angle to bumper (usually 0)':'Splay to box above'}"></td>
+            <td><input class="ang" type="number" step="0.25" data-bf="angle" value="${b.angle==null?'':b.angle}" title="${bi===0?(h.mount==='ground'?'Box 1: the top box (usually 0)':'Box 1: angle to bumper (usually 0)'):'Splay to box above'}"></td>
             <td><input class="pf${(b.panflex||'').includes('|')?' multi':''}" list="pfList" data-bf="panflex" aria-label="Box ${bi+1} Panflex" value="${esc(pfText(h,b.panflex||'',1))}" title="${pfParts(b.panflex)&&pfParts(b.panflex)[0]!==pfParts(b.panflex)[1]?'Soundvision: '+esc(b.panflex)+' · Outer = fin away from centre stage, Inner = fin toward centre':''}" placeholder="${supportsPF(b.model)?'set':'n/a'}"></td>
             <td>${(()=>{ const a=AA.byBox.get(b); return `<input class="ampip" data-bf="ampIp" inputmode="numeric" value="${esc(b.ampIp!=null&&octOf(b.ampIp)!=null?octOf(b.ampIp):(a&&a.ip!=null?a.ip:''))}" placeholder="—" title="${a&&a.ip!=null?esc(a.amp)+' · '+esc(fullIp(a.ip))+'. Clear it to take this box off the amp':'No amp yet: type the last part of its IP, e.g. 12'}">`; })()}</td>
             <td><select class="boxout" data-bf="out" aria-label="Box ${bi+1} amp output">${Object.entries(OUT_LABEL).map(([k,v])=>`<option value="${k}" ${boxOut(b)===k?'selected':''}>${v}</option>`).join('')}</select></td>
             <td><input class="boxch" data-bf="ch" inputmode="numeric" autocomplete="off" value="${chLab(b.ch)}" placeholder="–" aria-label="Box ${bi+1} amp channel" title="1 to 4. Enter goes down to the next box"></td>
-            <td><button class="btn small quiet" data-bact="del" aria-label="Remove box ${bi+1}">×</button></td></tr>`).join('')}
+            <td><button class="btn small quiet" data-bact="del" aria-label="Remove box ${bi+1}">×</button></td></tr>`).join('')}${h.mount==='ground'?topRow(h):''}
           </tbody></table>
           <div class="row" style="margin-top:8px">
             <button class="btn small" data-act="addbox">Add box</button>${h.boxes.length>1?`<button class="btn small" data-act="addrig" title="Add a bumper or adapter between two boxes, e.g. KARA II hung under K2">Add bumper in the stack</button>`:''}
@@ -2993,7 +2999,7 @@ function renderReport(){
   const CPr=cablePlan();
   for(const x of shown()){
     const mix=Object.entries(x.boxes.reduce((a,b)=>(a[b.model]=(a[b.model]||0)+1,a),{})).map(([m,q])=>q+'× '+m).join(', ');
-    h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${esc(topRig(x))||'—'}${midRigs(x).map(r=>`<br><span class="small">${esc(r.txt)} above box ${r.i+1}</span>`).join('')}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(holeText(x))||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes,x))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td>${(()=>{ const r=CPr.rows.find(r=>r.h===x); return r?`<td class="num">${r.loom}</td><td class="num" title="${esc(Object.entries(r.links).map(([m,n])=>n+'× '+m).join(', '))}">${r.linkTotal}</td>`:'<td></td><td></td>'; })()}</tr>`;
+    h+=`<tr><td><b>${esc(x.name)}</b></td><td>${x.mount==='flown'?'Flown':x.mount==='ground'?'Ground stack':'?'}</td><td>${esc(mix)}</td><td>${(l=>x.mount==='ground'?l.reverse():l)([esc(topRig(x))||'—',...midRigs(x).map(r=>`<span class="small">${esc(r.txt)} above box ${r.i+1}</span>`)]).join('<br>')}</td><td>${esc(x.orientation)||'—'}</td><td><b>${esc(holeText(x))||'—'}</b></td><td class="small">${esc(pfSummary(x.boxes,x))||'—'}</td><td class="num">${fmtA(x.site)}</td><td class="num">${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</td>${(()=>{ const r=CPr.rows.find(r=>r.h===x); return r?`<td class="num">${r.loom}</td><td class="num" title="${esc(Object.entries(r.links).map(([m,n])=>n+'× '+m).join(', '))}">${r.linkTotal}</td>`:'<td></td><td></td>'; })()}</tr>`;
   }
   h+='</tbody></table></div>';
   for(const x of shown()){
@@ -3003,7 +3009,7 @@ function renderReport(){
     const hasPF=x.boxes.some(b=>b.panflex), hasNote=x.boxes.some(b=>b.note), AAr=ampAssign();
     h+=`<div class="r-hang" data-part="${hid(x)}" style="${tapeVars(x)}"><h2>${esc(x.name)} ${mountChip(x.mount)}<span class="chip"><span class="dot"></span>Location ID: ${tapeOf(x).n}</span></h2>
       <div class="r-specs">
-        <div><b>${x.mount==='ground'?'Base':'Fly bar'}</b>${esc(topRig(x))||'—'}</div>${midRigs(x).map(r=>`<div><b>Bumper above box ${r.i+1}</b>${esc(r.txt)}</div>`).join('')}<div><b>Direction</b>${esc(x.orientation)||'—'}</div>
+        ${x.mount==='ground'?'':`<div><b>Fly bar</b>${esc(topRig(x))||'—'}</div>`}${midRigs(x).map(r=>`<div><b>Bumper above box ${r.i+1}</b>${esc(r.txt)}</div>`).join('')}${x.mount==='ground'?'':`<div><b>Direction</b>${esc(x.orientation)||'—'}</div>`}
         ${holeList(x).map(([l,v])=>`<div><b>${l}</b>${esc(v)||'—'}</div>`).join('')}<div><b>Site angle / Trim</b>${fmtA(x.site)} / ${x.trim!==''&&x.trim!=null?esc(x.trim)+' m':'—'}</div>
         ${x.svTotalKg?`<div><b>Weight (Soundvision)</b>${x.svTotalKg} kg${x.svBoxKg&&x.svBoxKg!==x.svTotalKg?` (boxes ${x.svBoxKg} kg)`:''}</div>`:''}
         <div style="grid-column:1/-1;color:#1971c2"><b style="color:#1971c2">Centre of gravity (estimate, boxes only)</b>${cogText(x,hangGeom(x))}</div>
@@ -3011,7 +3017,7 @@ function renderReport(){
       </div>
       <div class="r-hang-grid" style="${o.diagram?'':'grid-template-columns:1fr'}"><div>
       <table><thead><tr><th>#</th><th>Model</th><th class="num">Angle</th>${hasPF?'<th>Panflex</th>':''}${o.cumul?'<th class="num">Box site</th>':''}${o.dolly?'<th class="num">Dolly</th>':''}<th class="num">Amp IP</th>${hasNote?'<th>Note</th>':''}</tr></thead><tbody>
-      ${x.boxes.map((b,i)=>{if(i>0) cum-=num(b.angle)||0;return `<tr><td>${i+1}</td><td>${esc(b.model)}</td><td class="num"><b>${fmtA(b.angle)}</b></td>${hasPF?`<td><b>${esc(pfText(x,b.panflex))||'—'}</b></td>`:''}${o.cumul?`<td class="num">${fmtA(cum)}</td>`:''}${o.dolly?`<td class="num">${dollyOf[i+1]}</td>`:''}<td class="num">${(()=>{const a=AAr.byBox.get(b);return a&&a.ip!=null?a.ip:'—';})()}</td>${hasNote?`<td>${esc(b.note)}</td>`:''}</tr>`}).join('')}
+      ${x.boxes.map((b,i)=>{if(i>0) cum-=num(b.angle)||0;return `<tr><td>${i+1}</td><td>${esc(b.model)}</td><td class="num"><b>${fmtA(b.angle)}</b></td>${hasPF?`<td><b>${esc(pfText(x,b.panflex))||'—'}</b></td>`:''}${o.cumul?`<td class="num">${fmtA(cum)}</td>`:''}${o.dolly?`<td class="num">${dollyOf[i+1]}</td>`:''}<td class="num">${(()=>{const a=AAr.byBox.get(b);return a&&a.ip!=null?a.ip:'—';})()}</td>${hasNote?`<td>${esc(b.note)}</td>`:''}</tr>`}).join('')}${x.mount==='ground'?`<tr class="r-base"><td><b>Base</b></td><td colspan="9">${[topRig(x),x.orientation].filter(Boolean).map(esc).join(', ')||'—'}</td></tr>`:''}
       </tbody></table>${x.notes?`<p><b>Notes:</b> ${esc(x.notes)}</p>`:''}</div>
       ${o.diagram?`<div>${hangSVG(x,180)}</div>`:''}</div></div>`;
   }
@@ -3034,16 +3040,17 @@ function renderDolly(){
     if(d.filter && h.id!==d.filter) continue;
     ds.forEach((dl,i)=>{
       const first=dl.boxes[0];
-      const isTop = first.pos===1;
+      const isTop = first.pos===1, ground = h.mount==='ground', hasBar = ground ? dl.boxes[dl.boxes.length-1].pos===h.boxes.length : isTop;   // the dolly with the box on the fly bar, or on a stack's base
       const dPF=dl.boxes.some(b=>b.panflex);
       const rows=dl.boxes.map((b,j)=>{
         const link = j===0 && b.pos>1;
         const bn=`Box ${b.pos}${b.svNum&&b.svNum!==b.pos?` <span class="small muted">(#${b.svNum})</span>`:''}`;
         const card=b.cardioid?`<b class="l-card">↺ Cardioid: faces back</b><br>`:'';
         if(h.layout==='horizontal') return `<tr class="${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}side by side</td>${dPF?`<td class="pf">${b.panflex?'PF '+esc(pfText(h,b.panflex,1)):'—'}</td>`:''}<td class="ang">—</td></tr>`;
-        return `<tr class="${link?'link':''} ${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}${b.pos>1&&rigJoin(b.rig,b.rigBar)?'<b>'+esc(rigJoin(b.rig,b.rigBar))+'</b> above · ':''}${link?'↑ box '+(b.pos-1)+', dolly above':b.pos===1?(h.mount==='ground'?(h.bumper?'to base':'top box'):'to fly bar'):'to box '+(b.pos-1)}</td>${dPF?`<td class="pf">${b.panflex?(b.panflex.includes('|')?'PF<br>'+b.panflex.split('|').map(x=>esc(pfText(h,x.trim(),1))).join('<br>'):'PF '+esc(pfText(h,b.panflex,1))):'—'}</td>`:''}<td class="ang">${fmtA(b.angle)}</td></tr>`;
+        return `<tr class="${link?'link':''} ${b.cardioid?'card':''}"><td>${bn}</td><td>${esc(b.model)}</td><td class="small">${card}${b.pos>1&&rigJoin(b.rig,b.rigBar)?'<b>'+esc(rigJoin(b.rig,b.rigBar))+'</b> above · ':''}${link?'↑ box '+(b.pos-1)+', dolly above':b.pos===1?(ground?'top box':'to fly bar'):'to box '+(b.pos-1)}${ground&&topRig(h)&&b.pos===h.boxes.length?' · on base':''}</td>${dPF?`<td class="pf">${b.panflex?(b.panflex.includes('|')?'PF<br>'+b.panflex.split('|').map(x=>esc(pfText(h,x.trim(),1))).join('<br>'):'PF '+esc(pfText(h,b.panflex,1))):'—'}</td>`:''}<td class="ang">${fmtA(b.angle)}</td></tr>`;
       }).join('');
       const mountTxt=(h.mount==='flown'?'Flown':h.mount==='ground'?'Ground stack':'Not set')+(h.hf?', '+esc(h.hf):'');
+      const bar=hasBar && (topRig(h)||h.hole||h.orientation) ? `<div class="bumper"><div><small>${h.mount==='ground'?'Base':'Fly bar'}</small>${esc(topRig(h)||'Not set')}</div>${h.orientation?`<div><small>Direction</small>${esc(h.orientation)}</div>`:''}${holeList(h).filter(([l,v])=>v).map(([l,v])=>`<div><small>${l}</small>${esc(v)}</div>`).join('')}</div>`:'';
       labs.push(`<div class="label size-${d.labelSize}" data-part="${hid(h)}" style="${tapeVars(h)}">
         <div class="l-band"><div><div class="l-hang">${esc(h.name)}</div>${h.group?`<div class="l-group">${esc(h.group)}</div>`:''}</div><div class="l-dolly">Dolly ${i+1} of ${ds.length}</div></div>
         <div class="l-body">
@@ -3054,9 +3061,9 @@ function renderDolly(){
           <div><small>Location ID</small>${tapeOf(h).n}</div>
         </div>
         ${!isTop && first.pos>1 && rigJoin(first.rig,first.rigBar) ? `<div class="bumper"><div><small>Bumper above box ${first.pos}</small>${esc(rigJoin(first.rig,first.rigBar))}</div></div>`:''}
-        ${isTop && (topRig(h)||h.hole||h.orientation) ? `<div class="bumper"><div><small>${h.mount==='ground'?'Base':'Fly bar'}</small>${esc(topRig(h)||'Not set')}</div>${h.orientation?`<div><small>Direction</small>${esc(h.orientation)}</div>`:''}${holeList(h).filter(([l,v])=>v).map(([l,v])=>`<div><small>${l}</small>${esc(v)}</div>`).join('')}</div>`:''}
+        ${ground?'':bar}
         ${isTop && h.warnings ? `<div class="l-warn">⚠ ${esc(h.warnings)}</div>`:''}
-        <table><tbody>${rows}</tbody></table>
+        <table><tbody>${rows}</tbody></table>${ground?bar:''}
         <div class="l-foot"><span>${LOGO_SVG}${esc(state.project.name)}</span><span>${niceDate(state.project.date)}</span></div>
         </div>
       </div>`);
@@ -3897,8 +3904,8 @@ function buildGrid(){
       put(top,c,h.name,nameSt); put(top,c+1,'',{fill:t.c}); put(top,c+2,'',{fill:t.c}); merges.push([top,c,top,c+2]);
       const hole=/rev/i.test(h.orientation||'')?'HOLE B':/norm/i.test(h.orientation||'')?'HOLE A':'';
       put(top+1,c,'',{}); put(top+1,c+1,'Type',{bold:1,align:'center'}); put(top+1,c+2,'Angle',{bold:1,align:'center'});
-      put(top+2,c,'BAR',{bold:1,align:'center'}); put(top+2,c+1,topRig(h)||(h.mount==='ground'?'Ground stack':''),{bold:1,align:'center'}); put(top+2,c+2,hole,{bold:1,align:'center'});
-      let r=top+2;
+      const ground=h.mount==='ground', barRow=r=>{ put(r,c,ground?'BASE':'BAR',{bold:1,align:'center'}); put(r,c+1,topRig(h)||(ground?'Ground stack':''),{bold:1,align:'center'}); put(r,c+2,hole,{bold:1,align:'center'}); };
+      let r=top+1; if(!ground) barRow(++r);
       h.boxes.forEach((b,i)=>{
         r++;
         const mid=i>0?rigJoin(b.rig,b.rigBar):'';
@@ -3908,6 +3915,7 @@ function buildGrid(){
         put(r,c+1,type,{align:'center',color:b.cardioid?'#B93A2E':null,bold:!!b.cardioid});
         put(r,c+2,h.layout==='horizontal'?'':(num(b.angle)==null?'':num(b.angle)),{align:'center'});
       });
+      if(ground) barRow(++r);   // a stack stands on its base, so it goes under the last box
       outline(top,c,top+2+Math.max(1,h.boxes.length+midRigs(h).length),c+2);
       // fold line
       put(top,c+3,'fold',{small:1,color:'#8A97A3',align:'center'});
